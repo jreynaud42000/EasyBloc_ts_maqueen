@@ -2978,4 +2978,7 @@ window.DICO_EN = {
   "étage 2 · pont": "level 2 · bridge",
   "bascule": "seesaw",
   "● Canette": "● Can",
+  "Vue de la piste": "Track view",
+  "Dessus": "Top",
+  "Vue de dessus : déplacer le robot, poser des obstacles, éditer la piste": "Top view: move the robot, place obstacles, edit the track",
 };

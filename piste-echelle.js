@@ -306,7 +306,6 @@
             '<div class="mode-piste-entete">' +
               '<div class="mode-piste-titres"><h3 id="mode-piste-titre"></h3><span id="mode-piste-sous-titre"></span></div>' +
               '<div class="mode-piste-outils" id="mode-piste-outils"></div>' +
-              '<button type="button" id="vue3d-btn" aria-pressed="false"></button>' +
               '<button type="button" id="mode-piste-fermer"></button>' +
             '</div>' +
             '<div class="mode-piste-barres" id="mode-piste-barres"></div>' +
@@ -330,14 +329,6 @@
         fermer.textContent = tr('Fermer');
         fermer.title = tr('Remettre la piste dans le panneau de la simulation (Échap)');
         fermer.addEventListener('click', () => basculerFenetre(false));
-        const b3d = el.querySelector('#vue3d-btn');
-        b3d.textContent = tr('Vue 3D');
-        b3d.title = tr('Voir la piste et le robot en 3D (étages, rampes, bascule). Glisser pour tourner, molette pour zoomer.');
-        b3d.addEventListener('click', () => {
-            if (!window.vuePiste3D) return;
-            if (edition.actif) terminerEdition();
-            window.vuePiste3D.basculer(!window.vuePiste3D.actif());
-        });
         const libelles = {
             'dalles-pivoter': ['↻ Pivoter', 'Tourner d\'un quart de tour la dalle choisie (clic droit sur une dalle posée : la tourner)'],
             'dalles-gomme': ['Gomme', 'Retirer les dalles sur lesquelles on clique'],
@@ -413,7 +404,7 @@
             setTimeout(() => { const f = $('mode-piste-fermer'); if (f) f.focus(); }, 30);
         } else {
             if (edition.actif) terminerEdition();
-            if (window.vuePiste3D && window.vuePiste3D.actif()) window.vuePiste3D.basculer(false);
+            // La vue choisie (dessus ou 3D) est gardee : la vue 3D suit la piste dans le panneau.
             while (fenetre.places.length) {
                 const { el: noeud, repere } = fenetre.places.pop();
                 repere.parentNode.insertBefore(noeud, repere);
@@ -441,12 +432,23 @@
         if (edition.actif) terminerEdition(); else basculerFenetre(false);
     }
 
-    /** « Vue 3D » : seulement sur les pistes a l'echelle. */
+    /** Bascule « Dessus | 3D » (maquette C) : seulement sur les pistes a l'echelle, dans le panneau comme dans la fenetre. */
+    let choixBranche = false;
     function majBouton3D() {
-        const b = $('vue3d-btn'), a = api();
-        if (!b || !a) return;
+        const choix = $('piste-vue-choix'), a = api();
+        if (!choix || !a) return;
+        if (!choixBranche) {
+            choixBranche = true;
+            choix.addEventListener('click', e => {
+                const b = e.target.closest('button[data-vue]');
+                if (!b || !window.vuePiste3D) return;
+                const en3d = b.dataset.vue === '3d';
+                if (en3d && edition.actif) terminerEdition();
+                if (en3d !== window.vuePiste3D.actif()) window.vuePiste3D.basculer(en3d);
+            });
+        }
         const echelle = Object.prototype.hasOwnProperty.call(PISTES, a.pisteActuelle());
-        b.hidden = !echelle;
+        choix.hidden = !echelle;
         if (!echelle && window.vuePiste3D && window.vuePiste3D.actif()) window.vuePiste3D.basculer(false);
     }
 

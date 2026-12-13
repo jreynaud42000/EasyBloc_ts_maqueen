@@ -4,7 +4,10 @@
 // l'echelle (200 x 150 cm). Le sol est le dessin de la piste (texture recopiee du canevas), souleve aux etages et aux
 // rampes ; les bascules sont des planches qui pivotent, les ponts des tabliers sur quatre piliers ; le robot actif est un
 // petit chassis a sa taille reelle. Reperes : piste en cm (x vers la droite, y vers le bas, z vers le haut) ->
-// Three.js : X = x - 100, Y = z, Z = y - 75. La scene n'est construite qu'au premier clic sur « Vue 3D ».
+// Three.js : X = x - 100, Y = z, Z = y - 75. La scene n'est construite qu'au premier clic sur « 3D ».
+// Maquette C (dec. 2026) : le canevas 3D est pose sur la piste (#maqueen-piste), il la suit donc du panneau a la fenetre
+// « Mode piste ». Le robot affiche glisse vers la position calculee (lissage) au lieu de sauter d'un pas de simulation a
+// l'autre ; la simulation et les capteurs ne changent pas. Sans lissage si le systeme demande moins d'animations.
 (function () {
     'use strict';
     const $ = id => document.getElementById(id);
@@ -15,9 +18,17 @@
     let scene = null, camera, rendu, solMesh, texture, robot3d, robotType = null, obstacles3d, canevas3d = null;
     let bascules3d = [], ponts3d = [];
     let actif = false, solAJour = false, nbObstacles = -1;
+    let affiche = null, roues = [], dernierInstant = 0;   // robot tel qu'il est dessine (lisse) et ses roues
+    const moinsAnimer = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const cam = { lacet: -0.7, site: 0.85, distance: 240 };
     const FORMES = { cube: { l: 22, h: 22 }, 'mur-h': { l: 80, h: 10 }, 'mur-v': { l: 10, h: 80 }, canette: { r: 9 } };   // un.js
-    const COULEURS = { maqueen: '#1e2124', kitrobot: '#2b6cb0', maqueenlite: '#24323f' };
+    // Allure de chaque robot (estimee d'apres les photos ; cm) : couleur du chassis, diametre et largeur des roues,
+    // position de l'essieu (fraction de la longueur depuis le centre, vers l'avant si positive), ultrasons a l'avant.
+    const ALLURE = {
+        maqueen:     { chassis: '#1e2124', bord: '#3a3f46', roueD: 4.3, roueL: 1.8, essieu: -0.12, hauteur: 1.6, sol: 1.1 },
+        kitrobot:    { chassis: '#2b6cb0', bord: '#1f4f85', roueD: 4.2, roueL: 1.6, essieu: -0.05, hauteur: 1.4, sol: 1.2 },
+        maqueenlite: { chassis: '#24323f', bord: '#3b4a59', roueD: 4.3, roueL: 1.7, essieu: -0.1, hauteur: 1.4, sol: 1.1 },
+    };
 
     const versThree = (x, y, z) => [x - PE().LARGEUR / 2, z, y - PE().HAUTEUR / 2];
     function texturer(cv) {
@@ -32,7 +43,10 @@
         canevas3d.id = 'piste-3d-canevas';
         canevas3d.setAttribute('aria-label', tr('Piste du simulateur en 3D'));
         canevas3d.hidden = true;
-        $('mode-piste-zone').appendChild(canevas3d);
+        $('maqueen-piste').appendChild(canevas3d);
+        // Les gestes sur la vue 3D ne doivent pas atteindre la piste (deplacer le robot, poser un obstacle, une dalle).
+        ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'touchstart'].forEach(t =>
+            canevas3d.addEventListener(t, e => e.stopPropagation()));
         scene = new THREE.Scene();
         scene.background = new THREE.Color('#dfe3e8');
         camera = new THREE.PerspectiveCamera(45, 4 / 3, 1, 2000);
@@ -121,32 +135,99 @@
         solAJour = true;
     }
 
-    /** Robot actif : chassis a sa longueur reelle, deux roues, barre des capteurs de ligne a l'avant (en orange). */
+    /** Robot actif a sa longueur reelle : chassis arrondi, deux roues sur les cotes, roulette avant, carte micro:bit
+        debout a l'arriere, deux yeux a ultrasons a l'avant, barre des capteurs de ligne dessous (en orange). L'avant est +x. */
     function creerRobot(etat) {
         if (robot3d) scene.remove(robot3d);
         robotType = etat.robot;
-        const L = etat.longueur, l = L * 0.9;
+        const A = ALLURE[robotType] || ALLURE.maqueen, L = etat.longueur, l = L * 0.82, r = A.roueD / 2;
+        const mat = c => new THREE.MeshLambertMaterial({ color: c });
+        const ombre = m => { m.castShadow = true; return m; };
         robot3d = new THREE.Group();
         robot3d.rotation.order = 'YZX';
-        const chassis = new THREE.Mesh(new THREE.BoxGeometry(L, 2.2, l - 2.6), new THREE.MeshLambertMaterial({ color: COULEURS[robotType] || '#333' }));
-        chassis.position.y = 2.6;
-        chassis.castShadow = true;
-        robot3d.add(chassis);
-        const carte = new THREE.Mesh(new THREE.BoxGeometry(L * 0.35, 0.3, l * 0.5), new THREE.MeshLambertMaterial({ color: '#111827' }));
-        carte.position.set(-L * 0.2, 3.9, 0);
+        // Chassis : plaque aux coins arrondis (forme extrudee), entre les roues.
+        const lc = l - 2 * A.roueL - 0.4, rc = Math.min(2.2, lc / 3);
+        const forme = new THREE.Shape();
+        forme.moveTo(-L / 2 + rc, -lc / 2);
+        forme.lineTo(L / 2 - rc, -lc / 2); forme.quadraticCurveTo(L / 2, -lc / 2, L / 2, -lc / 2 + rc);
+        forme.lineTo(L / 2, lc / 2 - rc); forme.quadraticCurveTo(L / 2, lc / 2, L / 2 - rc, lc / 2);
+        forme.lineTo(-L / 2 + rc, lc / 2); forme.quadraticCurveTo(-L / 2, lc / 2, -L / 2, lc / 2 - rc);
+        forme.lineTo(-L / 2, -lc / 2 + rc); forme.quadraticCurveTo(-L / 2, -lc / 2, -L / 2 + rc, -lc / 2);
+        const plaque = ombre(new THREE.Mesh(new THREE.ExtrudeGeometry(forme, { depth: A.hauteur, bevelEnabled: false }),
+            [mat(A.chassis), mat(A.bord)]));
+        plaque.rotation.x = -Math.PI / 2;
+        plaque.position.y = A.sol;
+        robot3d.add(plaque);
+        const dessus = A.sol + A.hauteur;
+        // Carte micro:bit debout a l'arriere (face avant noire, matrice de LED rouges).
+        const carte = ombre(new THREE.Mesh(new THREE.BoxGeometry(0.25, 4.2, 5.2), mat('#121417')));
+        carte.position.set(-L * 0.28, dessus + 2.1, 0);
         robot3d.add(carte);
-        const capteurs = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, l * 0.45), new THREE.MeshLambertMaterial({ color: '#ff8a00' }));
-        capteurs.position.set(L / 2 - 0.6, 3.9, 0);
-        robot3d.add(capteurs);
-        const matRoue = new THREE.MeshLambertMaterial({ color: '#141414' });
-        for (const cote of [-1, 1]) {
-            const roue = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 1.2, 24), matRoue);
-            roue.rotation.x = Math.PI / 2;
-            roue.position.set(-L * 0.1, 2.1, cote * (l / 2 - 0.6));
-            roue.castShadow = true;
-            robot3d.add(roue);
+        const led = mat('#e53935');
+        for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+            const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.28), led);
+            p.position.set(-L * 0.28 + 0.15, dessus + 1.2 + i * 0.5, -1 + j * 0.5);
+            robot3d.add(p);
         }
+        // Ultrasons : deux cylindres argentes tournes vers l'avant.
+        const metal = mat('#c8ccd2');
+        for (const z of [-1.3, 1.3]) {
+            const oeil = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.1, 20), metal));
+            oeil.rotation.z = Math.PI / 2;
+            oeil.position.set(L / 2 - 0.9, dessus + 1, z);
+            robot3d.add(oeil);
+        }
+        const support = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.9, 4.4), mat('#1565c0'));
+        support.position.set(L / 2 - 1.6, dessus + 0.95, 0);
+        robot3d.add(support);
+        // Capteurs de ligne sous l'avant, roulette avant.
+        const capteurs = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.3, l * 0.45), mat('#ff8a00'));
+        capteurs.position.set(L / 2 - 0.8, A.sol - 0.2, 0);
+        robot3d.add(capteurs);
+        const roulette = new THREE.Mesh(new THREE.SphereGeometry(A.sol * 0.5, 12, 8), metal);
+        roulette.position.set(L * 0.32, A.sol * 0.5, 0);
+        robot3d.add(roulette);
+        // Roues : pneu noir et jante claire ; elles tournent avec la distance parcourue (majScene).
+        const pneu = mat('#141414'), jante = mat('#d9dde2');
+        roues = [];
+        for (const cote of [-1, 1]) {
+            const roue = new THREE.Group();
+            const p = ombre(new THREE.Mesh(new THREE.CylinderGeometry(r, r, A.roueL, 28), pneu));
+            p.rotation.x = Math.PI / 2;
+            const j = new THREE.Mesh(new THREE.BoxGeometry(r * 1.3, r * 0.35, A.roueL + 0.05), jante);   // rayon visible : on voit tourner
+            roue.add(p, j);
+            roue.position.set(L * A.essieu, r, cote * (l / 2 - A.roueL / 2));
+            roue.userData = { cote, r };
+            robot3d.add(roue);
+            roues.push(roue);
+        }
+        robot3d.userData.voie = l - A.roueL;
+        affiche = null;
         scene.add(robot3d);
+    }
+
+    /** Lissage : le robot dessine rejoint la position calculee en ~0,1 s ; un saut (robot replace, deplace a la souris)
+        est suivi d'un coup. Les roues tournent de la distance parcourue par chacune. */
+    function lisser(cible, dt) {
+        const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
+        const saut = !affiche || Math.hypot(cible.x - affiche.x, cible.z - affiche.z) > 15 || cible.tombe !== affiche.tombe;
+        if (saut || moinsAnimer()) { affiche = Object.assign({}, cible); return; }
+        const k = 1 - Math.exp(-dt / 0.09), kc = 1 - Math.exp(-dt / 0.14);
+        const x0 = affiche.x, z0 = affiche.z, c0 = affiche.cap;
+        affiche.x += (cible.x - affiche.x) * k;
+        affiche.y += (cible.y - affiche.y) * k;
+        affiche.z += (cible.z - affiche.z) * k;
+        affiche.cap = c0 + angle(cible.cap - c0) * kc;
+        affiche.tangage += (cible.tangage - affiche.tangage) * k;
+        affiche.echelle = cible.echelle;
+        affiche.tombe = cible.tombe;
+        // Distance parcourue vers l'avant (signe) et rotation : roue gauche / droite (cm), puis angle de chaque roue.
+        const avance = (affiche.x - x0) * Math.cos(c0) - (affiche.z - z0) * Math.sin(c0);   // avant local = (cos, 0, -sin)
+        const dCap = angle(affiche.cap - c0), voie = robot3d.userData.voie || 6;
+        for (const roue of roues) {
+            const d = avance + roue.userData.cote * dCap * voie / 2;
+            roue.rotation.z -= d / (roue.userData.r * (affiche.echelle || 1));
+        }
     }
 
     function majScene() {
@@ -173,12 +254,15 @@
         if (robot3d) {
             robot3d.visible = !!etat;
             if (etat) {
+                const maintenant = performance.now(), dt = Math.min(0.1, (maintenant - (dernierInstant || maintenant)) / 1000);
+                dernierInstant = maintenant;
                 const p = PE().versCm(etat.x, etat.y), [X, Y, Z] = versThree(p.x, p.y, etat.z);
-                robot3d.position.set(X, Y, Z);
-                robot3d.rotation.y = -etat.cap * Math.PI / 180;
-                robot3d.rotation.z = etat.tangage;
-                robot3d.rotation.x = etat.tombe ? 0.5 : 0;   // tombe : couche sur le cote
-                robot3d.scale.setScalar(etat.echelle);
+                lisser({ x: X, y: Y, z: Z, cap: -etat.cap * Math.PI / 180, tangage: etat.tangage, echelle: etat.echelle, tombe: !!etat.tombe }, dt);
+                robot3d.position.set(affiche.x, affiche.y, affiche.z);
+                robot3d.rotation.y = affiche.cap;
+                robot3d.rotation.z = affiche.tangage;
+                robot3d.rotation.x = affiche.tombe ? 0.5 : 0;   // tombe : couche sur le cote
+                robot3d.scale.setScalar(affiche.echelle);
             }
         }
         const etats = Object.fromEntries(PE().bascules().map(bs => [bs.c + ',' + bs.r, bs.t]));
@@ -193,24 +277,27 @@
         camera.lookAt(0, 0, 0);
     }
 
+    /** Le canevas couvre la piste (CSS) ; on n'ajuste que sa resolution, a la taille affichee. */
     function dimensionner() {
-        const zone = $('mode-piste-zone');
-        const l = Math.max(100, zone.clientWidth - 16), h = Math.max(100, zone.clientHeight - 16);
+        const piste = $('maqueen-piste'), ratio = Math.min(2, window.devicePixelRatio || 1);
+        const l = Math.round(piste.clientWidth * ratio), h = Math.round(piste.clientHeight * ratio);
+        if (l < 50 || h < 50) return false;
         if (canevas3d.width !== l || canevas3d.height !== h) {
-            canevas3d.style.width = l + 'px'; canevas3d.style.height = h + 'px';
             rendu.setSize(l, h, false);
             camera.aspect = l / h;
             camera.updateProjectionMatrix();
         }
+        return true;
     }
 
     function boucle() {
         if (!actif) return;
-        // Plus de piste a l'echelle (autre piste choisie) ou fenetre fermee : retour a la vue de dessus.
-        if (!PE().fenetreOuverte() || !PE().estEchelle(api().pisteActuelle())) { basculer(false); return; }
-        dimensionner();
-        majScene();
-        rendu.render(scene, camera);
+        // Plus de piste a l'echelle (autre piste choisie) : retour a la vue de dessus.
+        if (!PE().estEchelle(api().pisteActuelle())) { basculer(false); return; }
+        if (dimensionner()) {   // piste cachee (simulateur replie) : rien a dessiner
+            majScene();
+            rendu.render(scene, camera);
+        }
         requestAnimationFrame(boucle);
     }
 
@@ -238,7 +325,7 @@
     }
 
     function basculer(ouvrir) {
-        const bouton = $('vue3d-btn'), piste = $('maqueen-piste');
+        const choix = $('piste-vue-choix');
         if (ouvrir && !scene) {
             try {
                 if (!window.THREE) throw new Error('Three.js absent');
@@ -250,21 +337,16 @@
         }
         actif = !!ouvrir && !!scene;
         if (canevas3d) canevas3d.hidden = !actif;
-        if (piste) piste.style.visibility = actif ? 'hidden' : '';
-        if (piste) piste.style.position = actif ? 'absolute' : '';
-        if (bouton) {
-            bouton.setAttribute('aria-pressed', String(actif));
-            bouton.textContent = actif ? tr('Vue de dessus') : tr('Vue 3D');
-            bouton.title = actif ? tr('Revenir à la vue de dessus (pour déplacer le robot ou poser des obstacles)')
-                                 : tr('Voir la piste et le robot en 3D (étages, rampes, bascule). Glisser pour tourner, molette pour zoomer.');
-        }
-        if (actif) { solAJour = false; requestAnimationFrame(boucle); }
+        if (choix) choix.querySelectorAll('button[data-vue]').forEach(b =>
+            b.setAttribute('aria-pressed', String((b.dataset.vue === '3d') === actif)));
+        if (actif) { solAJour = false; affiche = null; dernierInstant = 0; requestAnimationFrame(boucle); }
     }
 
     window.vuePiste3D = {
         basculer,
         solChange: () => { solAJour = false; },
         actif: () => actif,
+        affiche: () => (affiche ? Object.assign({}, affiche) : null),   // robot tel qu'il est dessine (tests)
         cam,
     };
 })();

@@ -1560,11 +1560,21 @@
     #mode-piste-sous-titre { font-size: 12px; opacity: 0.85; }
     .mode-piste-outils { flex: 1 1 0; min-width: 260px; }
     #mode-piste-fermer { flex: 0 0 auto; }
-    #vue3d-btn { flex: 0 0 auto; min-height: 44px; padding: 8px 14px; margin: 0; }
-    #vue3d-btn[hidden] { display: none; }
-    #vue3d-btn[aria-pressed="true"] { background: #cf4400; color: #fff; }
+    /* Bascule « Dessus | 3D » (maquette C) : sur sa ligne dans le panneau, a cote du menu dans la fenetre. */
+    .piste-vue-choix { flex: 1 1 100%; display: flex; border: 1px solid var(--bordure-chrome); border-radius: 6px; overflow: hidden; }
+    .piste-vue-choix[hidden] { display: none; }
+    .piste-vue-choix button { flex: 1; margin: 0; border: 0; border-radius: 0; min-height: 36px; font-size: 12px; padding: 6px 10px;
+        background: #4a4a4a; color: #fff; font-weight: normal; }
+    .piste-vue-choix button:hover { background: #5e5e5e; }
+    .piste-vue-choix button[aria-pressed="true"]:hover { background: #ffc46e; }
+    .piste-vue-choix button + button { border-left: 1px solid var(--bordure-chrome); }
+    .piste-vue-choix button[aria-pressed="true"] { background: #ffb74d; color: #3a1d00; font-weight: 600; }
+    .piste-vue-choix button:focus-visible { outline: 2px solid #ffb74d; outline-offset: -2px; }
+    .mode-piste-outils .piste-vue-choix { flex: 0 0 auto; }
+    .mode-piste-outils .piste-vue-choix button { flex: 0 0 auto; min-width: 72px; }
     .mode-piste-zone { position: relative; }
-    #piste-3d-canevas { display: block; border-radius: 6px; cursor: grab; touch-action: none; }
+    #piste-3d-canevas { position: absolute; inset: 0; z-index: 6; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    #piste-3d-canevas[hidden] { display: none; }
     #piste-3d-canevas.glisse { cursor: grabbing; }
     #piste-3d-canevas:focus-visible { outline: 2px solid #ffb74d; outline-offset: 2px; }
     .mode-piste-outils .maqueen-piste-barre { margin: 0; flex-wrap: wrap; }
@@ -3308,6 +3318,12 @@
           <button id="maqueen-piste-editer" class="btn-vue" title="Créer ou modifier une piste personnalisée"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Éditer la piste</button>
           <button id="piste-obstacles-btn" class="btn-vue" title="Poser des obstacles sur la piste pour tester le capteur de distance"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18"/><path d="M3 14h18"/><path d="M9 4v5"/><path d="M15 9v5"/><path d="M9 14v6"/></svg>Obstacles</button>
           <button id="mode-piste-btn" class="btn-vue" aria-pressed="false" title="Agrandir la piste sur la zone de blocs (pistes à l'échelle, dalles)"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg><span class="mode-piste-libelle">Mode piste</span></button>
+          <!-- Vue de la piste (maquette C, dec. 2026) : dessus ou 3D, dans le panneau comme dans la fenetre « Mode piste ».
+               Seulement sur les pistes a l'echelle (piste-echelle.js, majBouton3D). -->
+          <div id="piste-vue-choix" class="piste-vue-choix" role="group" aria-label="Vue de la piste" hidden>
+            <button type="button" data-vue="dessus" aria-pressed="true" title="Vue de dessus : déplacer le robot, poser des obstacles, éditer la piste">Dessus</button>
+            <button type="button" data-vue="3d" aria-pressed="false" title="Voir la piste et le robot en 3D (étages, rampes, bascule). Glisser pour tourner, molette pour zoomer.">3D</button>
+          </div>
         </div>
         <!-- Obstacles (un.js, OBSTACLES DE LA PISTE) : mesures par le capteur de distance du robot actif, qui
              s'arrete a leur contact. Les bords de la piste ne comptent pas comme des murs. -->
