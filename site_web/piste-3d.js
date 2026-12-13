@@ -22,12 +22,14 @@
     const moinsAnimer = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const cam = { lacet: -0.7, site: 0.85, distance: 240 };
     const FORMES = { cube: { l: 22, h: 22 }, 'mur-h': { l: 80, h: 10 }, 'mur-v': { l: 10, h: 80 }, canette: { r: 9 } };   // un.js
-    // Allure de chaque robot (estimee d'apres les photos ; cm) : couleur du chassis, diametre et largeur des roues,
-    // position de l'essieu (fraction de la longueur depuis le centre, vers l'avant si positive), ultrasons a l'avant.
+    // Rendu « realiste » (maquette A choisie par l'utilisateur, dec. 2026, prototypee avec le skill ui-ux-pro-max) :
+    // materiaux physiques (MeshStandardMaterial), circuit mat, trous dores, ultrasons chromes, pneus crantes, LED qui
+    // brillent. Mesures estimees d'apres les photos (cm) : largeur hors roues, couleur du circuit, pile 18650 (Plus),
+    // module a ultrasons (Lite, Kitrobot), nombre de capteurs de ligne.
     const ALLURE = {
-        maqueen:     { chassis: '#1e2124', bord: '#3a3f46', roueD: 4.3, roueL: 1.8, essieu: -0.12, hauteur: 1.6, sol: 1.1 },
-        kitrobot:    { chassis: '#2b6cb0', bord: '#1f4f85', roueD: 4.2, roueL: 1.6, essieu: -0.05, hauteur: 1.4, sol: 1.2 },
-        maqueenlite: { chassis: '#24323f', bord: '#3b4a59', roueD: 4.3, roueL: 1.7, essieu: -0.1, hauteur: 1.4, sol: 1.1 },
+        maqueen:     { largeur: 8.4, circuit: '#141518', pile: true,  ultrasons: false, ligne: 5 },
+        kitrobot:    { largeur: 8.0, circuit: '#2b6cb0', pile: false, ultrasons: true,  ligne: 2 },
+        maqueenlite: { largeur: 7.4, circuit: '#121316', pile: false, ultrasons: true,  ligne: 2 },
     };
 
     const versThree = (x, y, z) => [x - PE().LARGEUR / 2, z, y - PE().HAUTEUR / 2];
@@ -53,13 +55,16 @@
         rendu = new THREE.WebGLRenderer({ canvas: canevas3d, antialias: true });
         rendu.shadowMap.enabled = true;
         if ('outputEncoding' in rendu && THREE.sRGBEncoding) rendu.outputEncoding = THREE.sRGBEncoding;
-        scene.add(new THREE.HemisphereLight('#ffffff', '#8a8f96', 1.1));
-        const soleil = new THREE.DirectionalLight('#ffffff', 0.9);
+        scene.add(new THREE.HemisphereLight('#ffffff', '#6f757d', 0.8));
+        const soleil = new THREE.DirectionalLight('#ffffff', 1.15);
         soleil.position.set(-80, 180, -60);
         soleil.castShadow = true;
         Object.assign(soleil.shadow.camera, { left: -130, right: 130, top: 110, bottom: -110, near: 10, far: 500 });
         soleil.shadow.mapSize.set(1024, 1024);
         scene.add(soleil);
+        const contreJour = new THREE.DirectionalLight('#9cc7ff', 0.45);   // liseré bleuté (rendu realiste)
+        contreJour.position.set(140, 90, 120);
+        scene.add(contreJour);
         texture = texturer(api().canevas());
         // Le canevas couvre 300 x 220 unites ; la piste a l'echelle n'en occupe que la largeur 200 * U, apres X0.
         texture.repeat.set(PE().LARGEUR * PE().U / 300, 1);
@@ -135,73 +140,105 @@
         solAJour = true;
     }
 
-    /** Robot actif a sa longueur reelle : chassis arrondi, deux roues sur les cotes, roulette avant, carte micro:bit
-        debout a l'arriere, deux yeux a ultrasons a l'avant, barre des capteurs de ligne dessous (en orange). L'avant est +x. */
+    /** Plaque aux coins arrondis (forme extrudee) couchee a plat : longueur selon x, largeur selon z. */
+    function plaque(L, W, h, r) {
+        const f = new THREE.Shape(), a = L / 2, b = W / 2;
+        f.moveTo(-a + r, -b); f.lineTo(a - r, -b); f.quadraticCurveTo(a, -b, a, -b + r);
+        f.lineTo(a, b - r); f.quadraticCurveTo(a, b, a - r, b); f.lineTo(-a + r, b); f.quadraticCurveTo(-a, b, -a, b - r);
+        f.lineTo(-a, -b + r); f.quadraticCurveTo(-a, -b, -a + r, -b);
+        const g = new THREE.ExtrudeGeometry(f, { depth: h, bevelEnabled: false, curveSegments: 10 });
+        g.rotateX(-Math.PI / 2);
+        return g;
+    }
+
+    /** Robot actif a sa longueur reelle, rendu realiste ; l'avant est +x. Les roues sont des groupes qui tournent
+        autour de z avec la distance parcourue (lisser). */
     function creerRobot(etat) {
         if (robot3d) scene.remove(robot3d);
         robotType = etat.robot;
-        const A = ALLURE[robotType] || ALLURE.maqueen, L = etat.longueur, l = L * 0.82, r = A.roueD / 2;
-        const mat = c => new THREE.MeshLambertMaterial({ color: c });
+        const A = ALLURE[robotType] || ALLURE.maqueen, L = etat.longueur, W = A.largeur * L / ({ maqueen: 10.2, kitrobot: 9, maqueenlite: 8.5 }[robotType] || L);
+        const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? 0.55, metalness: o.m ?? 0, emissive: o.em || 0x000000 });
         const ombre = m => { m.castShadow = true; return m; };
+        const sol = 1.1, h = 1.2, rw = 2.15, lw = 1.7, seg = 32;
         robot3d = new THREE.Group();
         robot3d.rotation.order = 'YZX';
-        // Chassis : plaque aux coins arrondis (forme extrudee), entre les roues.
-        const lc = l - 2 * A.roueL - 0.4, rc = Math.min(2.2, lc / 3);
-        const forme = new THREE.Shape();
-        forme.moveTo(-L / 2 + rc, -lc / 2);
-        forme.lineTo(L / 2 - rc, -lc / 2); forme.quadraticCurveTo(L / 2, -lc / 2, L / 2, -lc / 2 + rc);
-        forme.lineTo(L / 2, lc / 2 - rc); forme.quadraticCurveTo(L / 2, lc / 2, L / 2 - rc, lc / 2);
-        forme.lineTo(-L / 2 + rc, lc / 2); forme.quadraticCurveTo(-L / 2, lc / 2, -L / 2, lc / 2 - rc);
-        forme.lineTo(-L / 2, -lc / 2 + rc); forme.quadraticCurveTo(-L / 2, -lc / 2, -L / 2 + rc, -lc / 2);
-        const plaque = ombre(new THREE.Mesh(new THREE.ExtrudeGeometry(forme, { depth: A.hauteur, bevelEnabled: false }),
-            [mat(A.chassis), mat(A.bord)]));
-        plaque.rotation.x = -Math.PI / 2;
-        plaque.position.y = A.sol;
-        robot3d.add(plaque);
-        const dessus = A.sol + A.hauteur;
-        // Carte micro:bit debout a l'arriere (face avant noire, matrice de LED rouges).
-        const carte = ombre(new THREE.Mesh(new THREE.BoxGeometry(0.25, 4.2, 5.2), mat('#121417')));
-        carte.position.set(-L * 0.28, dessus + 2.1, 0);
+        // Circuit entre les roues, trous de fixation dores
+        const circuit = ombre(new THREE.Mesh(plaque(L, W - 2 * lw - 0.3, h, 1.2), mat(A.circuit, { r: 0.75 })));
+        circuit.position.y = sol;
+        robot3d.add(circuit);
+        const dessus = sol + h, or = mat('#c9a04a', { m: 1, r: 0.3 });
+        for (const [x, z] of [[L / 2 - 1, 1.8], [L / 2 - 1, -1.8], [-L / 2 + 1, 1.8], [-L / 2 + 1, -1.8]]) {
+            const t = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 16), or);
+            t.position.set(x, dessus + 0.02, z);
+            robot3d.add(t);
+        }
+        // Pile 18650 (Maqueen Plus) : corps bleu, borne argentee
+        if (A.pile) {
+            const pile = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 4.6, seg), mat('#1d3f78', { r: 0.4, m: 0.2 })));
+            pile.rotation.z = Math.PI / 2;
+            pile.position.set(-0.3, dessus + 0.9, 0);
+            const borne = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.6, seg), mat('#c9ced4', { m: 0.9, r: 0.25 }));
+            borne.rotation.z = Math.PI / 2;
+            borne.position.set(1.9, dessus + 0.9, 0);
+            robot3d.add(pile, borne);
+        }
+        // Carte micro:bit debout a l'arriere, matrice de LED rouges lumineuses (un sourire)
+        const carte = ombre(new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.2, 5.2), mat('#121417', { r: 0.4 })));
+        carte.position.set(-L / 2 + 0.9, dessus + 2.1, 0);
         robot3d.add(carte);
-        const led = mat('#e53935');
-        for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
-            const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.28), led);
-            p.position.set(-L * 0.28 + 0.15, dessus + 1.2 + i * 0.5, -1 + j * 0.5);
+        const led = mat('#ff3b30', { em: 0xff2a1a });
+        for (const [i, j] of [[0, 1], [0, 3], [2, 0], [2, 4], [3, 1], [3, 2], [3, 3]]) {
+            const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.32, 0.32), led);
+            p.position.set(-L / 2 + 1.08, dessus + 3.4 - i * 0.5, -1 + j * 0.5);
             robot3d.add(p);
         }
-        // Ultrasons : deux cylindres argentes tournes vers l'avant.
-        const metal = mat('#c8ccd2');
-        for (const z of [-1.3, 1.3]) {
-            const oeil = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.1, 20), metal));
-            oeil.rotation.z = Math.PI / 2;
-            oeil.position.set(L / 2 - 0.9, dessus + 1, z);
-            robot3d.add(oeil);
+        // Module a ultrasons : support bleu, deux capteurs chromes et leur grille sombre
+        if (A.ultrasons) {
+            const support = new THREE.Mesh(new THREE.BoxGeometry(0.35, 2, 4.6), mat('#1565c0'));
+            support.position.set(L / 2 - 1.4, dessus + 1, 0);
+            robot3d.add(support);
+            for (const z of [-1.3, 1.3]) {
+                const oeil = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.2, seg), mat('#d5d9de', { m: 0.9, r: 0.25 })));
+                oeil.rotation.z = Math.PI / 2;
+                oeil.position.set(L / 2 - 0.8, dessus + 1.1, z);
+                const grille = new THREE.Mesh(new THREE.CircleGeometry(0.55, seg), mat('#3a3f46'));
+                grille.rotation.y = Math.PI / 2;
+                grille.position.set(L / 2 - 0.19, dessus + 1.1, z);
+                robot3d.add(oeil, grille);
+            }
         }
-        const support = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.9, 4.4), mat('#1565c0'));
-        support.position.set(L / 2 - 1.6, dessus + 0.95, 0);
-        robot3d.add(support);
-        // Capteurs de ligne sous l'avant, roulette avant.
-        const capteurs = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.3, l * 0.45), mat('#ff8a00'));
-        capteurs.position.set(L / 2 - 0.8, A.sol - 0.2, 0);
-        robot3d.add(capteurs);
-        const roulette = new THREE.Mesh(new THREE.SphereGeometry(A.sol * 0.5, 12, 8), metal);
-        roulette.position.set(L * 0.32, A.sol * 0.5, 0);
-        robot3d.add(roulette);
-        // Roues : pneu noir et jante claire ; elles tournent avec la distance parcourue (majScene).
-        const pneu = mat('#141414'), jante = mat('#d9dde2');
+        // Capteurs de ligne a l'avant (orange, legerement lumineux)
+        const capteur = mat('#ff8a00', { em: 0x401a00 });
+        for (let k = 0; k < A.ligne; k++) {
+            const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 0.5), capteur);
+            c.position.set(L / 2 - 0.6, dessus + 0.12, (k - (A.ligne - 1) / 2) * 1.1);
+            robot3d.add(c);
+        }
+        // Roues : pneu cranté et jante metallique
+        const pneu = mat('#1a1a1a', { r: 0.95 }), jante = mat('#cfd4da', { m: 0.8, r: 0.3 });
         roues = [];
         for (const cote of [-1, 1]) {
             const roue = new THREE.Group();
-            const p = ombre(new THREE.Mesh(new THREE.CylinderGeometry(r, r, A.roueL, 28), pneu));
+            const p = ombre(new THREE.Mesh(new THREE.CylinderGeometry(rw, rw, lw, seg), pneu));
             p.rotation.x = Math.PI / 2;
-            const j = new THREE.Mesh(new THREE.BoxGeometry(r * 1.3, r * 0.35, A.roueL + 0.05), jante);   // rayon visible : on voit tourner
+            const j = new THREE.Mesh(new THREE.CylinderGeometry(rw * 0.55, rw * 0.55, lw + 0.08, seg), jante);
+            j.rotation.x = Math.PI / 2;
             roue.add(p, j);
-            roue.position.set(L * A.essieu, r, cote * (l / 2 - A.roueL / 2));
-            roue.userData = { cote, r };
+            for (let k = 0; k < 18; k++) {
+                const cran = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, lw * 0.85), pneu), a = k / 18 * Math.PI * 2;
+                cran.position.set(Math.cos(a) * rw, Math.sin(a) * rw, 0);
+                cran.rotation.z = a;
+                roue.add(cran);
+            }
+            roue.position.set(-L * 0.08, rw, cote * (W / 2 - lw / 2));
+            roue.userData = { cote, r: rw };
             robot3d.add(roue);
             roues.push(roue);
         }
-        robot3d.userData.voie = l - A.roueL;
+        const roulette = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 8), mat('#c8ccd2', { m: 0.8, r: 0.3 }));
+        roulette.position.set(L * 0.33, 0.55, 0);
+        robot3d.add(roulette);
+        robot3d.userData.voie = W - lw;
         affiche = null;
         scene.add(robot3d);
     }
