@@ -78,7 +78,7 @@ navigateur, c'est que le serveur a ete lance depuis un autre dossier.
   Bouton lune/soleil (a cote de "Simulateur") : bascule entre theme sombre
   (par defaut) et theme clair - barre d'outils, panneaux lateraux, panneau de
   code et panneau administrateur. Choix mémorisé d'une session a l'autre. Les
-  couleurs "d'appareil" (sprites de robots, carte micro:bit, DEL) ne changent
+  couleurs "d'appareil" (sprites de robots, carte micro:bit, LED) ne changent
   pas avec le theme : elles representent quelque chose de reel, comme les
   couleurs des boutons d'action.
 
@@ -97,9 +97,9 @@ navigateur, c'est que le serveur a ete lance depuis un autre dossier.
   modifie les blocs.
 
   Le repli ne concerne QUE l'affichage : le .hex et le .py contiennent toujours
-  les pilotes en entier. D'autres editeurs ecrivent leurs
-  pilotes dans des modules separes sur la carte (from lcd_i2c import LCD1602) :
-  leur transcription est courte parce que le pilote est ailleurs, pas parce
+  les pilotes en entier. D'autres editeurs ecrivent leurs pilotes dans des
+  modules separes sur la carte (from lcd_i2c import LCD1602) : leur
+  transcription est courte parce que le pilote est ailleurs, pas parce
   qu'il est plus petit. Notre choix garde un main.py autonome, donc un .py
   telechargeable qui fonctionne seul.
 - Panneau de droite : le simulateur. Les boutons A, B, le logo et les broches
@@ -472,6 +472,16 @@ Cote simulateur, la section "Radio : message a recevoir" apparait des qu'un bloc
 "lorsque ... recu" est pose. On y saisit le message et on clique "Simuler la
 reception" : le dispatcher le classe et appelle le bon gestionnaire, exactement
 comme sur la carte. La force du signal simulee vaut -42.
+
+Extensions (nov. 2026, variante B choisie par l'utilisateur) : Fichier > Blocs > "Extensions..." ouvre une
+fenetre de cartes (Radio, Servos, Cartes d'extension, Grove, Graphique, IA). Un clic sur une carte ajoute ou retire
+la categorie de la colonne des categories (effet immediat). Tout est affiche au depart ; le choix est retenu sur le
+PC (localStorage, cle easybloc_ts_extensions_retirees), a part du panneau administrateur (une categorie masquee par
+l'administrateur reste masquee). Retirer une extension n'efface pas ses blocs poses ; un programme qui en utilise
+une (fichier ouvert, exemple, exercice, Annuler, programme restaure) la remet toute seule (un.js, "EXTENSIONS").
+Puis (meme jour, demande de l'utilisateur) : la liste EXTENSIONS est VIDE pour l'instant ; la fenetre affiche
+"Aucune extension pour l'instant" et servira a proposer des fonctionnalites futures. Le mecanisme reste en
+place : ajouter une entree { nom, desc } a EXTENSIONS (les six categories testees sont en commentaire dans un.js).
 
 Proposition du multi-editeur radio (oct. 2026) : quand l'eleve glisse un bloc
 Radio dans la zone de programmation, un bandeau propose d'ouvrir le
@@ -867,7 +877,7 @@ garde.
 ---------------------------------------------------------
 Nouvelle categorie de blocs pour le chassis robot DFRobot Maqueen Plus (I2C,
 adresse 0x10) : moteurs gauche/droit, cinq capteurs de ligne, phares,
-DEL RGB, capteur a ultrason. Des qu'un bloc de cette categorie est pose, un
+LED RGB, capteur a ultrason. Des qu'un bloc de cette categorie est pose, un
 panneau "Piste" apparait sous le simulateur habituel, avec une piste et le
 robot dessus.
 
@@ -956,8 +966,8 @@ memes lignes qui pilotent le vrai chassis.
 Le robot dessine s'inspire d'une photo du vrai chassis (coque sombre, bord
 dore, vis aux coins, compartiment a pile 18650 avec son "+", liseré de
 circuit imprime vert cote broches) sans etre une image : tout est en CSS,
-comme le reste du simulateur. Les deux DEL visibles sur le robot
-refletent en direct les couleurs reellement programmees (blocs "DEL RGB"),
+comme le reste du simulateur. Les deux LED visibles sur le robot
+refletent en direct les couleurs reellement programmees (blocs "LED RGB"),
 pas juste decoratives.
 
 ---------------------------------------------------------
@@ -987,7 +997,7 @@ Les blocs disponibles :
   piloter un seul moteur, avancer/reculer d'une case, pivoter d'un quart de
   tour, tout arreter.
 - Controle : jouer un son (frequence, duree), clignoter en blanc.
-- LED RGB : allumer une DEL du ruban par couleur ou par R/V/B, effet
+- LED RGB : allumer une LED du ruban par couleur ou par R/V/B, effet
   "Arc-en-ciel" sur tout le ruban.
 
 Comme les autres modules, le pilote reel est ecrit dans le programme genere
@@ -1024,7 +1034,7 @@ ordinaires) ; le suiveur de ligne autopilote et le codeur de roue n'ont
 pas d'equivalent visuel, faute de modele physique pour un pilotage
 entierement automatique.
 
-DEL DE CARROSSERIE : distinctes du ruban RGB adressable (registres 11/12
+LED DE CARROSSERIE : distinctes du ruban RGB adressable (registres 11/12
 au lieu du NeoPixel sur P15) - un jeu de couleurs simples (rouge, vert,
 jaune, bleu, violet, cyan, blanc, eteint), pas un choix de teinte libre.
 
@@ -1067,12 +1077,12 @@ qu'une vraie matrice de distances.
 Chassis DFRobot plus simple, distinct du Maqueen Plus (categorie separee,
 protocole different) : meme adresse I2C 0x10 pour les moteurs, mais
 seulement 2 capteurs de ligne (gauche/droit, lus directement sur des
-broches, pas de registre dedie), 2 DEL simples marche/arret (pas de RGB),
+broches, pas de registre dedie), 2 LED simples marche/arret (pas de RGB),
 et un capteur ultrason a broches fixes (pas de choix de broche).
 
 Blocs disponibles : moteur (vitesse -255 a 255, comme le Maqueen Plus),
 arreter le moteur, distance (cm), capteur de ligne (0 ou 1, sens non
-verifie sur une vraie carte), DEL allumee/eteinte, servo (S1/S2), et un
+verifie sur une vraie carte), LED allumee/eteinte, servo (S1/S2), et un
 bloc "lorsque le capteur de ligne ... passe a l'etat ..." pour reagir aux
 changements sans avoir a le lire soi-meme dans une boucle.
 
@@ -1189,7 +1199,7 @@ est le bruit de fond).
 20. VISITES GUIDEES (MENU AIDE)
 ---------------------------------------------------------
 L'entree "Visite guidee (tuto)" du menu Aide (elle relance toujours depuis
-le debut) lance une visite en 12 etapes : une bulle
+le debut) lance une visite en 14 etapes (section 55) : une bulle
 explicative se place a cote de l'element presente (mis en evidence, le reste de
 l'ecran est assombri). Le voile ne bloque pas les clics : on manipule les vrais
 outils pendant la visite. Boutons Precedent / Suivant / Quitter, touche Echap
@@ -1275,7 +1285,7 @@ site #ff5501 ; le logo va du rouge #e02010 a l'orange #e87000), ANTHRACITE / NOI
 - Titres de panneaux : orange clair #ff7a33 (lisible sur fond sombre).
 - Conserves : couleurs des categories de blocs (§21, hors charte, pour leur lisibilite),
   vert des etats "ok" (carte connectee, classe reconnue), rouge des erreurs, couleurs
-  "d'appareil" (carte micro:bit, robots, DEL).
+  "d'appareil" (carte micro:bit, robots, LED).
 - Le logo logo.png (barre d'outils) n'a PAS ete change.
 Pour modifier la charte : remplacer ces codes hexadecimaux dans le bloc <style> de
 index.html et dans les themes Blockly de un.js (THEME_SOMBRE_*).
@@ -1796,3 +1806,828 @@ Demandes de l'utilisateur :
   seulement une fois zoome). montage.js : placerZoom(). Repris d'Easybloc_ts_microbit.
 - Theme clair (essai B choisi par l'utilisateur) : meme bandeau Educatech qu'en sombre, et fonds gris doux au lieu
   du blanc (zone de blocs #f2f2ef, colonne du simulateur #ececea, cadre du montage #dadad5).
+
+47. EXTENSION KITRONIK STOP:BIT (nov. 2026)
+Premiere extension de la fenetre Fichier > Blocs > "Extensions..." (voir §8, fin). Feu tricolore Kitronik STOP:bit
+(ref. 5642) : rouge = P0, orange = P1, vert = P2, LED allumee au niveau haut (brochage de la bibliotheque officielle
+pxt-kitronik-stopbit). Contrairement aux categories ordinaires, la categorie "STOP:bit" est ABSENTE au depart
+(parDefaut: false dans EXTENSIONS, un.js) : un clic sur sa carte l'ajoute a la colonne ; ce choix est retenu sur le PC
+(localStorage, cle easybloc_ts_extensions_ajoutees). Un programme qui contient un bloc STOP:bit la remet toute seule.
+Blocs (couleur #6B7280) :
+- "STOP:bit : mettre le feu sur" Stop (rouge) / Pret a demarrer (rouge et orange) / Passez (vert) / Pret a s'arreter
+  (orange) - les quatre etats de Kitronik ; les autres feux s'eteignent. Code : _stopbit_feu(r, o, v).
+- "STOP:bit : feu" rouge / orange / vert, allume / eteint : un seul feu, les autres inchanges. Code : _stopbit_led(pinX, 0|1).
+- "STOP:bit : eteindre les trois feux" : _stopbit_feu(0, 0, 0).
+Le pilote "stopbit" est du Python pur (write_digital sur P0, P1, P2) : le simulateur le GARDE, comme le pilote "ia".
+Simulateur : section "Feu STOP:bit" de "Peripheriques" (feu dessine, legende rouge / orange / vert allume ou eteint),
+allumee d'apres l'etat des broches P0, P1, P2 (un.js : dessinerStopbit, appele par dessinerLeds) ; un bloc "ecrire sur
+la broche" allume donc le feu aussi, comme sur la vraie carte. Aide (clic droit), deux exemples (feu de circulation,
+orange clignotant) et reconstruction en blocs a l'import d'un .py. Non verifie sur une vraie carte STOP:bit.
+
+48. EXTENSIONS KITRONIK LAMP:BIT ET ACCESS:BIT (nov. 2026)
+Deux extensions de plus dans Fichier > Blocs > "Extensions...", absentes de la colonne au depart comme la STOP:bit
+(§47). Brochages des bibliotheques officielles pxt-kitronik-lampbit et pxt-kitronik-accessbit.
+LAMP:bit (lampadaire, ref. 5643) : lampe = P0 (allumee au niveau haut), capteur de lumiere = P1 en analogique,
+0 a 1023, valeur BASSE = sombre. Blocs : "LAMP:bit : lampe allumee / eteinte" (_lampbit_lampe), "niveau de lumiere"
+(_lampbit_lumiere), "il fait sombre (lumiere sous 350)" (seuil de l'exemple Kitronik). Les blocs "deadband" de
+Kitronik ne sont pas repris : aucune fonction de leur bibliotheque ne s'en sert.
+ACCESS:bit (barriere, ref. 5646) : servomoteur 180 deg = P0 (levee = 0 deg, baissee = 90 deg ; 1 s de mouvement puis
+P0 a 0, comme Kitronik), buzzer = P1, 1025 Hz. Blocs : "ACCESS:bit : lever / baisser la barriere"
+(_accessbit_barriere), "ACCESS:bit : bip court (200 ms) / long (800 ms) N fois", 1 a 10, silence de meme duree apres
+chaque bip (_accessbit_bip, music.pitch(..., pin=pin1)).
+Simulateur : le pilote est remplace (index.html : _lampbit_lampe -> simu_led('0'), _lampbit_lumiere -> curseur,
+_accessbit_barriere -> action "accessbit" de la file, _accessbit_bip -> simu_jouerNote). Sections "Lampadaire
+LAMP:bit" (lampadaire dessine, eclaire d'apres P0, curseur "Lumiere ambiante (P1)", 600 au depart) et "Barriere
+ACCESS:bit" (bras rouge et blanc qui pivote en 1 s ; baissee au depart et a la reinitialisation). Aide, exemples
+(lampadaire automatique, barriere de parking sur le bouton A), textes anglais, reconstruction depuis un .py.
+Non verifie sur les vraies cartes.
+Correctif (nov. 2026) : quand le montage est dans la colonne, les sections "Feu STOP:bit", "Lampadaire LAMP:bit" et
+"Barriere ACCESS:bit" ne sont plus rangees sous "Reglages des capteurs" (replier ce volet les faisait disparaitre).
+Le montage ne les dessine pas : elles s'affichent toujours, dans leur propre rangee AU-DESSUS du volet (montage.js,
+rangerTableau : rangee .tab-extensions ; SECTIONS_EXTENSIONS). Sans capteur a regler, le volet disparait et elles restent.
+
+49. CARTES KITRONIK CABLEES PAR FILS : LES TROIS ENSEMBLE, AVEC LA MOTOR:BIT (nov. 2026)
+Vissees sur la micro:bit, STOP:bit, LAMP:bit et ACCESS:bit prennent toutes P0 a P2 : impossible de les utiliser
+ensemble, ni avec la Motor:bit (P0 = son buzzer, P1 et P8 = moteur M1, P2 et P12 = moteur M2). Reliees par des fils
+(pinces crocodile ou cavaliers depuis les broches G-V-S de la Motor:bit vers les pastilles 0, 1, 2, 3V et GND de la
+carte Kitronik), elles peuvent prendre d'autres broches. Un bloc par carte, a la fin de sa categorie, facultatif :
+- "STOP:bit : cabler rouge sur P.. orange sur P.. vert sur P.." (pastilles 0, 1, 2) ;
+- "LAMP:bit : cabler lampe sur P.. capteur de lumiere sur P.." (capteur : entree analogique P0, P1, P2, P3, P4, P10) ;
+- "ACCESS:bit : cabler servomoteur sur P.. buzzer sur P..".
+Sans ce bloc : brochage de Kitronik. Broches proposees : P0 a P4, P6 a P10, P12 a P16 (P5 et P11 = boutons A et B).
+Le code est ecrit avec les broches choisies (un.js : cablageKitronik, lu en generant le code ; _STOPBIT = (...)),
+le bloc lui-meme ne produit qu'un commentaire ("pass  # STOP:bit : rouge sur P4, ..."). Une broche de la matrice de
+LED (P3, P4, P6, P7, P9, P10) ajoute display.off() en tete du programme : la matrice est eteinte.
+Simulateur : le feu et la lampe suivent les broches cablees (window.simu_kitronikBroche), les legendes les
+indiquent ; broches P3, P4, P6, P7, P9, P10 ajoutees au simulateur, display.off() / on() sans effet.
+Montage : un bloc "cabler" fait apparaitre la carte Kitronik (carte noire, pastilles 0 1 2 3V GND, feu, lampadaire ou
+barriere en petit) reliee par ses fils a la carte d'extension choisie (Motor:bit imposee par ses blocs, ou choisie
+dans le menu) ; feu, lampe et barriere suivent la simulation. Conflits signales comme pour les autres modules
+("P8 : moteur M1", "P0 : buzzer de la carte", "broche partagee").
+Exemple (aide du bloc "cabler") : "Trois cartes Kitronik sur la Motor:bit", moteurs libres : barriere P13 et buzzer
+P14 (G-VCC-S, 5 V possible pour le servo), lampe P15, capteur de lumiere P3, feu P4, P6, P7.
+Non verifie sur les vraies cartes. A l'import d'un .py, le cablage n'est pas reconstruit (broches de Kitronik).
+Cablage automatique (nov. 2026, demande de l'utilisateur) : des que deux ou trois cartes Kitronik sont utilisees, ou
+une seule avec la Motor:bit (blocs Motor:bit, ou "Motor:bit V1.6" choisie dans le menu du montage), chaque carte SANS
+bloc "cabler" recoit des broches libres, sans rien poser. Broches evitees : celles des autres blocs du programme
+(Grove, servos, entrees/sorties : tout champ "pinN"), celles des blocs "cabler", P0 / P1 / P2 / P8 / P12 avec la
+Motor:bit (buzzer, moteurs), P5 / P11 (boutons). Preference : P13 a P16, P8, P12, P0 a P2, puis la matrice de LED en
+dernier (P3, P4, P10, P6, P7, P9 ; display.off()). Capteur du LAMP:bit sur une entree analogique (P0, P1, P2, puis
+P3, P4, P10). Ordre fixe LAMP:bit, ACCESS:bit, STOP:bit : le meme programme donne toujours le meme cablage, mais
+ajouter un bloc qui prend une broche peut le deplacer ; poser un bloc "cabler" fige le cablage d'une carte.
+Une carte seule, sans Motor:bit : broches de Kitronik (carte vissee). Le code l'indique ("# Servomoteur P14, buzzer
+P15 (cablage automatique)"), les legendes de "Peripheriques" donnent les broches, et le montage dessine les cartes
+avec leurs fils et la mention "cablage automatique" (un.js : calculerCablageKitronik, window.kitronikCables).
+Exemple, trois cartes + moteur Motor:bit : LAMP:bit lampe P13, capteur P3 ; ACCESS:bit servo P14, buzzer P15 ;
+STOP:bit P16, P4, P10 (matrice eteinte).
+"Cabler automatiquement" (nov. 2026) : un bloc "cabler" l'emporte sur le cablage automatique ; laisse sur ses broches
+par defaut (P0, P1, P2), il cree des conflits (meme broche, moteurs ou buzzer de la Motor:bit). Le bandeau rouge du
+montage propose alors le bouton "Cabler automatiquement", et le clic droit sur un bloc "cabler" l'entree "Cabler
+automatiquement (broches libres)" : tous les blocs "cabler" recoivent les broches que choisirait le cablage
+automatique (memes regles, sans tenir compte de leurs anciennes broches), en une seule action annulable (un.js :
+cablerKitronikAuto). Exemple : trois blocs "cabler" sur P0 a P2 avec la Motor:bit -> STOP:bit P16, P4, P10 ;
+LAMP:bit P13, P3 ; ACCESS:bit P14, P15.
+Fils sur les pastilles (nov. 2026, demande de l'utilisateur) : dans le montage, les pastilles 0, 1, 2, 3V et GND d'une
+carte Kitronik cablee sont dessinees sur le bord tourne vers la carte d'extension (colonne a gauche ou a droite, rangee
+en haut sinon) et chaque fil s'y termine, avec un point de sa couleur : signal de la 1re broche sur 0, puis 1 et 2,
+fil rouge sur 3V, fil noir sur GND (montage.js : pastillesKitronik, pastilleDuFil). Sur la vraie carte, ces pastilles
+sont le long du bord ou se visse la micro:bit.
+
+50. CABLAGE AUTOMATIQUE DE TOUT LE PROGRAMME (nov. 2026)
+Generalisation du "Cabler automatiquement" des cartes Kitronik (§49) a tous les modules a broches au choix : modules
+Grove, servomoteurs, cartes Kitronik cablees par un bloc "cabler". Deux acces :
+- le bouton "Cabler automatiquement" du bandeau rouge du montage, des qu'il y a un conflit (meme broche ou meme port)
+  ou un module mal place pour la carte d'extension (broche des moteurs ou du buzzer de la Motor:bit, P13 des LED de
+  la BitMaker, broche sans port...) ;
+- le clic droit sur un bloc qui a des broches : "Cabler automatiquement (tout le programme)".
+Fonctionnement (montage.js : cablerTout) : on lit le montage (memes regles que le dessin, fonctions branchement* de
+la carte choisie : Grove Shield, BitMaker, Motor:bit, DFR0548). Les modules bien places gardent leurs broches, dans
+l'ordre du programme (de deux modules en conflit, le premier reste). Les autres recoivent la combinaison de broches
+la moins couteuse parmi les choix des menus de LEURS blocs (un capteur analogique reste sur une entree analogique, un
+module a deux broches sur un port qui les porte), sans conflit ni alerte. Couts : pince crocodile hors port Grove +50,
+broche de la matrice de LED +100, sur la Motor:bit P13 a P16 d'abord, ordre des menus sinon. Tous les blocs d'un meme
+module changent ensemble (LED etat + luminosite sur la meme broche). Restent en place : modules I2C, moteurs, servos
+de la DFR0548, cartes Kitronik en cablage automatique, broches des autres blocs (entrees/sorties...), P5 et P11.
+Une seule action annulable. Module sans solution : bandeau "Pas de broche libre pour : ..." (exemple : servomoteur sur
+la Motor:bit, son menu ne propose que P0 a P2, prises par la carte).
+Verifie : Grove (LED, relais, capteur de lumiere sur P0 -> P0, P1, P2), BitMaker (LED sur P13 -> P0), Motor:bit
+(LED sur P1 et trois cartes Kitronik sur P0 a P2 -> broches libres).
+
+51. DESSIN FIDELE DES CARTES KITRONIK DANS LE MONTAGE (nov. 2026, variante A choisie par l'utilisateur)
+Les cartes Kitronik cablees sont dessinees d'apres les photos du fabricant (icones des depots pxt-kitronik-* sur
+GitHub ; le site kitronik.co.uk impose une verification anti-robots) : silhouette en hauteur (204 unites reservees au
+lieu de 74, montage.js : HAUTEUR_KITRONIK, hauteurModule), carte noire a inscriptions blanches, pied en croix
+"Kitronik".
+- STOP:bit : tete cerclee de blanc, trois LED bombees (rouge, jaune, verte) avec reflet, poteau ; pastilles
+  "0 RED", "1 YLW", "2 GRN", "3V", "GND".
+- LAMP:bit : poteau, capteur de lumiere transparent en haut, crosse cerclee de blanc, LED blanche diffusante au bout
+  (laiteuse eteinte, eclairee avec un halo allumee) ; pastilles "0 LAMP", "1 DETECT", "2", "3V", "0V".
+- ACCESS:bit : buzzer rond noir, servomoteur bleu, barriere rouge "KITRONIK" qui pivote (baissee a l'horizontale,
+  levee a la verticale) ; pastilles "0 SERVO", "1 BUZZ", "2", "3V", "GND".
+Pastilles le long du bord tourne vers la carte d'extension ; module a gauche de la carte : dessin retourne (crosse et
+barriere vers l'exterieur, data-s), inscriptions toujours lisibles. Les fils finissent sur les pastilles (verifie :
+13 fils sur 13 avec la Motor:bit, 7 sur 7 a gauche de la Grove Shield).
+Fils qui contournent les cartes Kitronik (nov. 2026, demande de l'utilisateur) : une carte placee sous la carte
+d'extension recevait ses fils par le haut, a travers la tete du feu ou la carte de l'ACCESS:bit. Ses fils descendent
+maintenant dans un couloir du cote des pastilles, hors du dessin (montage.js : cxK - k * (52 + 5 i)), a des hauteurs
+decalees de 5 unites, puis entrent dans leur pastille a l'horizontale. Les cartes placees a gauche ou a droite gardent
+leur arrivee laterale directe. Verifie (Motor:bit, trois cartes) : aucun des 13 fils ne traverse une forme pleine
+d'une carte Kitronik (test isPointInFill sur le trace, hors les 16 dernieres unites qui entrent dans la pastille).
+Repli du tableau retabli (nov. 2026, demande de l'utilisateur) : le montage dessinant en direct les cartes Kitronik
+cablees, le bouton en tete du tableau sous le montage replie de nouveau TOUT le tableau, feu, lampadaire et barriere
+compris (choix memorise, cle montageReglagesReplies). Il apparait des qu'il y a une section a montrer, avec un titre
+selon le contenu : "Peripheriques" (cartes Kitronik seules), "Reglages des capteurs" (capteurs seuls), "Peripheriques
+et reglages des capteurs" (les deux). La rangee des cartes Kitronik est placee juste sous le bouton.
+Menu "Carte d'extension" et cablage automatique (nov. 2026, correctif) : le choix du menu du montage (memorise dans
+le navigateur, cle montageCarte) ne regle que l'affichage. Il ne declenche plus le cablage automatique : une carte
+Kitronik seule, sans bloc Motor:bit, reste vissee sur la micro:bit (P0 a P2, pas de fils ni de montage), meme si
+"Motor:bit V1.6" est choisi dans le menu. Le cablage automatique se declenche avec deux ou trois cartes Kitronik, ou
+une carte avec des blocs Motor:bit ; dans le premier cas, "Motor:bit V1.6" choisi dans le menu fait eviter les
+broches de ses moteurs et de son buzzer. (Remplace "ou une seule avec la Motor:bit (blocs Motor:bit, ou carte choisie
+dans le menu du montage)" plus haut.)
+
+52. CARTE KITRONIK VISSEE SUR LA MICRO:BIT, DANS LE MONTAGE (nov. 2026, variante A ajustee par l'utilisateur)
+Programme sans carte d'extension qui utilise UNE carte Kitronik sur son brochage d'origine (pas de fils) : le montage
+la dessine vissee sur la micro:bit, comme sur les photos de Kitronik, au lieu de la micro:bit seule. Cinq vis
+argentees sur les anneaux 0, 1, 2, 3V, GND ; les pastilles de la carte se voient par les trous des anneaux (le dessin
+est derriere la micro:bit, les vis devant). Titre : "Carte micro:bit V2 vissee sur la carte STOP:bit" (ou LAMP:bit,
+ACCESS:bit).
+- STOP:bit et LAMP:bit : poteau debout (tete du feu ; crosse vers la gauche et LED du lampadaire), micro:bit tournee
+  d'un quart de tour dans le sens horaire, bord a anneaux le long du poteau, anneau 0 en haut, bouton A en haut.
+  L'ecran tourne avec la carte, comme en vrai. Inscriptions du poteau : RED, YLW, GRN, 3V, GND / LAMP, DETECT, 2,
+  3V, 0V. La micro:bit reste cliquable (boutons, broches) ; la rotation est une classe CSS de sa place
+  (#montage-carte.montage-carte-tournee, position posee par montage.js).
+- ACCESS:bit : micro:bit droite, au-dessus de la carte (pastilles 0 SERVO, 1 BUZZ, 2, 3V, GND sous les anneaux),
+  buzzer, servomoteur bleu et barriere rouge qui pivote sous la micro:bit.
+Feu, lampe et barriere suivent la simulation. Deux cartes ou plus, ou une carte cablee par fils : montage habituel,
+micro:bit droite. Une carte vissee avec des modules Grove (carte d'extension) n'est pas dessinee.
+montage.js : dessinVissee, visVissee, anneauxVissee ; un.js : window.kitronikVissees.
+ACCESS:bit redessinee d'apres la photo du kit fournie par l'utilisateur (nov. 2026) : carte noire en T. Barre du
+haut : cinq grosses pastilles "P0 BARRIER", "P1 BUZZER", "P2", "3V", "0V" ; tige centrale cerclee de blanc (profil en
+I) avec trois petites pastilles, le buzzer rond et l'interrupteur ON ; etiquette a bandes noires et blanches
+"ACCESS:bit / Access barrier for BBC micro:bit" ; deux ecrous ; logo "Kitronik" ; la carte s'elargit a droite dans le
+bas. Servomoteur bleu vertical a gauche de la tige (fils orange et rouge) ; barriere rouge avec un disque "sens
+interdit", qui pivote sur l'axe du servo. Un seul dessin (montage.js : accessbitT, coordonnees mesurees sur la photo) :
+- vissee : sous la micro:bit droite, a l'echelle qui met les grosses pastilles sur les anneaux (ecart < 1 unite),
+  barriere vers la gauche ;
+- cablee par fils : module de 150 x 272, barriere vers l'exterieur ; ses fils passent au-dessus du module et
+  descendent sur la rangee de pastilles du haut (verifie : 18 fils sur 18 sur leurs pastilles, aucun ne traverse une
+  carte).
+
+53. RENDU DES CARTES KITRONIK REVU AVEC LE SKILL UI-UX-PRO-MAX (nov. 2026)
+Audit (regles du skill : contraste 4,5:1 pour les textes, respect de "reduire les animations", style a plat sans
+lueur ni ombre, l'etat ne doit pas reposer sur la couleur seule) puis corrections :
+- inscriptions des pastilles agrandies et en gras (10 unites au lieu de 7, 12 sur une carte vissee ; ACCESS:bit 9) ;
+- contour gris clair (#7a7f87) autour des cartes noires : elles se detachaient a peine du fond sombre (1,2:1) ;
+- halo plat autour du feu allume (cercle de sa couleur, opacite 0,35, sans flou) ;
+- etat ecrit sous la carte, comme la valeur des autres modules : "feu rouge", "rouge et orange", "feux eteints",
+  "lampe allumee / eteinte", "barriere levee / baissee" (montage.js : etatKitronik, LECTEURS ; carte vissee :
+  .mv-ketat) ; traduit en anglais ;
+- "reduire les animations" demande par le systeme : la barriere prend sa position sans pivoter (index.html).
+Deux defauts de fonctionnement trouves pendant l'audit et corriges :
+- l'ACCESS:bit cablee chevauchait le module voisin : sa place fait 280 de large (barriere comprise), la carte y est
+  decalee du cote oppose au bras (montage.js : LARGEUR_ACCESSBIT, largeurModule) ;
+- le cablage automatique ignorait les ports de la Grove Shield (P0 / P14, P1 / P15, P2 / P16 sur le meme port) : il
+  pouvait mettre deux cartes sur un port partage. Une broche prise reserve maintenant sa partenaire, sauf entre
+  broches d'une meme carte (un.js : PARTENAIRE_GROVE, finirCarte).
+Verifie (trois cartes sur la Grove Shield) : aucun conflit, aucun chevauchement, 19 fils sur 19 sur leurs pastilles,
+aucun ne traverse une carte.
+LAMP:bit redessine d'apres la photo du fabricant (nov. 2026, demande de l'utilisateur) : poteau etroit au sommet
+arrondi (capteur au bout), crosse effilee cerclee de blanc terminee par une tete arrondie qui porte la LED (halo dessous
+quand elle est allumee), "LAMP:bit" et ovale "Kitronik" sur le poteau, inscriptions courtes P0, P1, P2, 3V, 0V comme
+sur la carte, pied etroit. Vissee : 30 unites de poteau visibles a gauche de la micro:bit au lieu de 55 (les anneaux
+etant a 37 unites du bord de la micro:bit, le reste du poteau passe dessous) ; montage.js : dessinLampbitVisse.
+Cablee par fils : meme forme en petit (dessinKitronik). Les autres cartes ne changent pas.
+Ameliorations suivantes (nov. 2026, points 1 a 4 retenus par l'utilisateur) :
+1. Import d'un .py : le cablage des cartes Kitronik n'est plus perdu. Les blocs "cabler" n'ecrivent qu'un commentaire,
+   mais les pilotes du fichier portent les vraies broches ; un.js (cablagesDuCode) les relit avant de retirer les
+   pilotes et recree les blocs "cabler" en tete de "au demarrage" (seulement si les broches different de celles de
+   Kitronik et que le pilote n'est pas en "cablage automatique", que l'appli retrouve seule). "Feu ... allume / eteint"
+   retrouve sa couleur d'apres ce cablage. Le display.off() des broches de la matrice est maintenant dans un pilote
+   ("matrice") : il ne revient plus en "code personnalise". Verifie : cablage manuel, automatique et carte vissee.
+2. Montage : les mentions sous un module (alerte, "hors port Grove", "cablage automatique"...) sont ecrites une par
+   ligne, l'alerte seule en rouge ; sur une ligne, elles debordaient sous le module voisin. Inscriptions de l'ACCESS:bit
+   cablee (BARRIER / BUZZER, etiquette) espacees. Verifie : aucun texte ne se chevauche (trois cartes, cartes vissees).
+3. STOP:bit vissee : poteau etroit comme le LAMP:bit (30 unites visibles), tete du feu et pied centres sur le poteau.
+4. "Pas de broche libre pour : ..." traduit en anglais (phrase et noms des modules traduits a part).
+
+54. VERIFICATIONS ET CORRECTIONS DE FIN (nov. 2026, points 5 a 10 retenus par l'utilisateur)
+5. Theme clair : montage lisible (cartes noires sur fond clair, textes fonces, etat ecrit en bleu-vert fonce).
+   Corrige : les titres des sections de "Peripheriques" (.grove-titre, gris #b8b8b8 du theme sombre) n'atteignaient
+   que 1,85:1 sur le fond clair ; #4a4d55 en theme clair (7,9:1), noir en contraste eleve. Concerne toutes les
+   sections, pas seulement les cartes Kitronik.
+6. "Cabler automatiquement" avec la DFR0548 : verifie (LED, relais, capteur de lumiere et STOP:bit sur P0 -> LED P0,
+   relais P1, capteur P2, STOP:bit P8 + P12 + P13 ; 5 fils sur les pastilles, aucun a travers la carte).
+7. Annulation : verifiee. "Cabler automatiquement" sur 4 modules = 5 modifications dans UN groupe ; un seul
+   "Annuler" remet toutes les broches. (Dans le volet de test masque, les evenements de Blockly partent avec
+   retard : il faut attendre quelques dizaines de secondes avant de lire la pile d'annulation.)
+8. Montage : un fil qui sort vers le bas d'une broche a gauche de la Motor:bit (P3 a P11) vers une carte Kitronik
+   placee sur le cote descend sous la carte d'extension, la longe par le bas et remonte le long du poteau, au lieu
+   de la traverser en diagonale (montage.js : parDessous). Verifie : 0 fil des broches de gauche sur la carte.
+10. Code inutile retire : ancien dessin de l'ACCESS:bit (dessinKitronik), cas [-26, 62] de pastillesKitronik,
+   cablerKitronikAuto et l'option ignorerManuel de calculerCablageKitronik (remplaces par cablerTout, §50).
+9. Carte Kitronik vissee (une seule, brochage d'origine) ET carte d'extension (modules Grove...) : deux variantes au
+   choix de l'utilisateur, dans le menu "Carte d'extension" du montage, rubrique "Carte Kitronik vissee" (visible
+   seulement dans ce cas ; choix memorise, cle montageKitronikVissee ; A par defaut) :
+   A "Reliee par pinces crocodile" : la carte est dessinee a cote, reliee par pinces crocodile aux pastilles P0, P1,
+     P2 et 3V3 de la Grove Shield, le fil GND passant sous la carte (montage.js : branchementPincesGrove) ; sur les
+     autres cartes, fils vers leurs broches. Mention "pinces crocodile" sous le module.
+   B "Simple mention" : rien n'est dessine, une ligne sous la carte d'extension le signale ("STOP:bit vissee sur la
+     micro:bit (P0, P1, P2) : non dessinee").
+   Verifie (STOP:bit + LED Grove sur P8) : A, 5 fils sur les pastilles, aucun a travers un module ; B, mention sous
+   la carte ; le choix est retenu. Textes traduits en anglais.
+ACCESS:bit cablee par fils, version reduite plus lisible (nov. 2026, demande de l'utilisateur) : a l'echelle du module
+(150 de large), l'etiquette ne garde que "ACCESS:bit" dans un fin liseré (les deux lignes "Access barrier / for BBC
+micro:bit" et les bandes epaisses la rendaient illisible), les inscriptions des pastilles tiennent sur une ligne (P0, P1,
+P2, 3V, 0V ; "BARRIER" / "BUZZER" n'y tiennent pas), les trois petites pastilles et le texte "ON" disparaissent, et le
+servomoteur, plus etroit, est colle a la tige a droite de l'axe : la barriere part nettement du palonnier
+(montage.js : accessbitT, option simplifie). La version vissee sous la micro:bit garde tous ses details.
+Cablage automatique Kitronik selon la carte d'extension (nov. 2026, correctif) : il ne connaissait que les ports de la
+Grove Shield ; sur la BitMaker, il pouvait mettre deux cartes sur le port P8 et une broche sans port (P3). Il applique
+maintenant les regles de la carte du montage (montage.js : window.montageRegles, memes fonctions branchement* que le
+dessin et "Cabler automatiquement") : pour chaque carte Kitronik, la combinaison de broches la moins couteuse sans
+alerte (broche sans port, moteur, LED de la BitMaker...) ni port deja pris, sur un port plutot qu'en pince crocodile,
+matrice de LED en dernier (un.js : calculerCablageKitronik, choisir). Sans montage, ancienne attribution simple.
+Verifie avec les trois cartes, sans conflit ni alerte : BitMaker (LAMP:bit P14, P0 ; ACCESS:bit P15, P16 ; STOP:bit
+P12, P1, P2), Grove Shield (P14, P0 ; P15, P16 ; P13, P8, P12 : la matrice reste allumee), Motor:bit avec moteur
+(P13, P3 ; P14, P15 ; P16, P4, P10 : matrice eteinte, pas d'autre solution), DFR0548 (P13, P0 ; P14, P15 ; P16, P8, P12).
+
+54. AIDE D'UN BLOC : REMPLACER OU AJOUTER L'EXEMPLE (nov. 2026, comme mBot1)
+Dans la fenetre d'aide d'un bloc (clic droit > "Expliquer ce bloc" quand le bloc n'a pas de fiche illustree), sous
+l'exemple :
+- programme deja en place : "Remplacer mon programme" (bouton secondaire ; efface le programme et met l'exemple a la
+  place, apres confirmation ; un seul Ctrl+Z rend le programme d'avant) et "Ajouter a mon programme" (bouton
+  principal ; l'exemple s'ajoute sous les blocs existants, comme avant) ;
+- espace de depart ("au demarrage" et "repeter indefiniment" vides, ou rien) : le seul bouton "Inserer cet exemple dans
+  mon espace de travail".
+Le remplacement quitte l'edition manuelle du code si elle est active. index.html : #aide-actions-exemple,
+#aide-remplacer ; un.js : ouvrirAideBloc, insererExemple(ex, remplacer). Textes traduits en anglais.
+Les fiches illustrees (aide/<bloc>.html) gardent leur bouton "Essayer ce programme".
+Fiches illustrees (aide/<bloc>.html) : memes choix (nov. 2026). Avec un programme deja en place, EasyBloc adapte les
+boutons de l'exemple a l'ouverture de la fiche : le bouton vert de la fiche devient "Remplacer mon programme" (bouton
+secondaire blanc ; confirmation, Ctrl+Z le retablit) et un bouton vert "Ajouter a mon programme" apparait a cote (un
+seul Ctrl+Z). Espace de depart : le bouton "Essayer ce programme dans EasyBloc" de la fiche, inchange. Les 394 fiches
+(francaises et anglaises) ne sont pas modifiees ; ouvertes seules, hors d'EasyBloc, elles gardent leur unique bouton
+(un.js : adapterBoutonsFiche, window.ajouterExempleFiche).
+
+55. VISITES GUIDEES MISES A JOUR, VISITE "TRANSFERER SUR LA CARTE" (nov. 2026)
+Visite generale (menu Aide > "Visite guidee") : 14 etapes au lieu de 12. Deux etapes ajoutees : "5. Le montage et la
+carte d'extension" (montage, menu de choix de la carte, bandeau rouge et "Cabler automatiquement" ; cible : le menu de
+carte quand il est affiche, sinon le simulateur) et "9. Les extensions" (Fichier > Extensions..., STOP:bit, LAMP:bit,
+ACCESS:bit). Textes actualises : "11. Envoyer sur la carte" renvoie a la nouvelle visite ; "14. De l'aide partout"
+cite l'exemple a ajouter au programme ou a mettre a sa place.
+Nouvelle visite : menu Aide > "Visite guidee Transferer sur la carte" (tuto.js : ETAPES_TRANSFERT, 8 etapes +
+introduction et conclusion) : programme pret (attend un bloc dans "au demarrage" ou "repeter indefiniment"), l'essayer
+dans le simulateur, brancher la carte (LED jaune, lecteur MICROBIT, cable de donnees), "Televerser" (attend le clic :
+l'envoi demarre vraiment), choisir le lecteur MICROBIT (premiere fois, choix retenu), fenetre d'envoi (trois etapes,
+pourcentage, annulation), redemarrage de la carte (ne pas debrancher pendant le clignotement), autre methode du
+fichier .hex, problemes courants (bouton grise, mauvais dossier, erreur affichee par la carte). Sans carte, "Suivant"
+permet de tout parcourir.
+Correctif : une cible dans la colonne de categories (categorie IA, en bas depuis les extensions) est ramenee a
+l'ecran ; elle en sortait a 1280 x 720. Message d'accueil : cite la visite du transfert. Textes traduits en anglais.
+Verifie (1280 x 720) : les cinq visites, chaque cible presente et a l'ecran, demarrage par le menu, detection de
+l'etape "Un programme pret". Pas verifie avec une vraie carte (etapes Televerser a redemarrage).
+
+56. THEMES DE SAISON : HALLOWEEN RETIRE, PRINTEMPS, ETE, AUTOMNE, MICRO:BIT ET METEO (nov. 2026)
+Menu Affichage > Saison : Aucune, Printemps, Ete, Automne, Noel, micro:bit, Meteo, Salon Educatech Expo, Selon la date.
+Halloween est retire (menu, date automatique, couleurs, decor, theme Blockly, traduction).
+Comme Noel et le salon, chaque theme est une variante du sombre en contraste normal ; les couleurs des blocs ne changent
+pas ; le decor (#deco-saison, bandeau.js) n'est jamais cliquable et ses animations s'arretent si le systeme demande de
+reduire les animations. Les decors du bas restent a gauche de la corbeille et du zoom.
+- Printemps "Jardin en fleurs" (bandeau vert, accent rose) : prairie, tulipes et marguerites, petales qui tombent,
+  papillon qui volette.
+- Ete "Bord de mer" (bandeau bleu ocean, accent jaune) : soleil qui pulse, mouettes, vagues qui ondulent, plage, palmier.
+- Automne "Foret d'automne" (bandeau rouille, accent orange) : feuilles d'erable qui tombent en tournoyant, sol de
+  feuilles, champignon, gland.
+- micro:bit "Circuit imprime" (bandeau ardoise, accent vert) : matrice 5 x 5 dont le coeur bat, pistes qui s'allument,
+  connecteur dore. Sans le logo officiel.
+"Selon la date" : printemps du 20 mars au 20 juin, ete du 21 juin au 22 septembre, automne du 23 septembre au
+30 novembre, salon du 2 au 4 decembre 2026, Noel le reste de decembre, aucun theme du 1er janvier au 19 mars
+(meme regle dans le script en tete de index.html et dans bandeau.js : saisonDuJour). micro:bit et Meteo : choix manuel.
+Theme Meteo : le decor suit le temps local. Avant la premiere demande, une fenetre explique ce qui est envoye
+(#meteo-accord ; accord retenu dans meteoAccord) ; puis le navigateur demande la position (sa propre autorisation).
+La position est arrondie a 0,1 degre (environ 10 km) et envoyee seulement a Open-Meteo (api.open-meteo.com, gratuit,
+sans cle ni compte : temperature, code meteo OMM, jour ou nuit), toutes les 30 minutes tant que le theme est affiche.
+Elle n'est jamais enregistree ; seul le dernier releve (ambiance, temperature, heure) l'est, dans meteoReleve.
+Sept ambiances (attribut data-meteo) : soleil, nuit (lune et etoiles), nuages, pluie, orage (eclair), neige,
+brouillard (brume), chacune avec la couleur de son bandeau ; badge du bandeau "8 °C · Pluie" (#tb-meteo).
+Sans autorisation ni connexion : dernier releve de moins de 3 h, sinon ambiance neutre et "Meteo indisponible".
+Fonctionne aussi dans l'exe : il ouvre l'application dans le navigateur a l'adresse localhost, ou la geolocalisation
+est permise. Fichiers : index.html (couleurs, decors, menu), bandeau.js (decors, saisonDuJour, theme Meteo), un.js
+(themes Blockly), montage.js (capture : data-meteo), langue-en.js (textes anglais).
+Verifie (1280 x 720) : les sept themes, les sept ambiances meteo, la fenetre d'accord, un vrai releve Open-Meteo
+(position de test), "Selon la date" le 22 novembre (automne), retour a "Aucune" en choisissant le theme clair, aucune
+erreur JavaScript. Pas verifie : la demande de position du navigateur (refusee dans l'apercu), l'exe.
+
+57. CATEGORIE "KITRONIK" ET EXERCICES PAS A PAS KITRONIK (nov. 2026, variante A choisie par l'utilisateur)
+Colonne des categories : STOP:bit, LAMP:bit et ACCESS:bit sont rangees dans une categorie "Kitronik" (un tiroir par
+carte, comme "Cartes d'extension" et "Grove"). La categorie n'apparait que si au moins une carte est ajoutee
+(Fichier > Extensions) et ne montre que les cartes ajoutees. La fenetre Extensions ne change pas ; un programme qui
+utilise un bloc Kitronik reactive toujours sa carte (recherche des blocs d'extension dans les sous-categories).
+un.js : categorie "Kitronik" dans la boite a outils, ORDRE_CATEGORIES, PALETTE_CATEGORIES, construireToolbox
+(sansRetirees), indexerBlocs, window.extensionActive(nom).
+Exercices pas a pas (exercices.json, 12 exercices) : quatre niveaux apres le niveau 8, avec indices, solution et
+validation automatique comme les autres :
+- "Kitronik — STOP:bit" : K1.1 Le feu au rouge, K1.2 Le cycle du feu, K1.3 Le bouton pieton, K1.4 Le feu orange
+  clignotant ;
+- "Kitronik — LAMP:bit" : K2.1 Allumer le lampadaire, K2.2 Mesurer la lumiere, K2.3 Le lampadaire automatique ;
+- "Kitronik — ACCESS:bit" : K3.1 Lever la barriere, K3.2 Lever et baisser, K3.3 Attention, la barriere descend,
+  K3.4 L'entree du parking ;
+- "Kitronik — Projet" : K4.1 Le passage a niveau (STOP:bit et ACCESS:bit).
+Nouvelles cles de niveau : "extensions" (le niveau n'est propose que si ces extensions sont toutes ajoutees : liste,
+resultats, evaluation, exercice suivant) et "independant" (premier exercice ouvert sans avoir fini les niveaux
+precedents). exercices.js : niveauxProposes, majPlat (a chaque ouverture), accessible. Visite generale, etape
+"9. Les extensions" : cite la categorie "Kitronik" et ses exercices. Textes traduits en anglais.
+Verifie : categorie absente sans carte, une ou deux cartes selon les ajouts, reactivation par un bloc pose ; niveaux
+affiches selon les cartes ajoutees, premiers exercices ouverts ; les 12 solutions validees, un espace vierge refuse ;
+aucune erreur JavaScript. Pas verifie : un eleve qui fait les exercices de bout en bout dans le simulateur.
+
+58. MODELE IA : EXPORT EN .ZIP AVEC LES PHOTOS, REIMPORT (nov. 2026, demande de l'utilisateur)
+Demande : pouvoir exporter le modele IA puis le reimporter, fichiers compris (le .json seul perdait les photos des
+"objets ou images" : vignettes vides apres import).
+- ia-immediat.js : chaque exemple d'objet ou d'image garde aussi une photo de 320 x 240 (JPEG, meme cadrage que la
+  vignette), en memoire. "Exporter le modele" : objets ou images avec photos -> NOM.zip = modele.json (meme format que
+  le .json, plus un tableau "photos" par classe) + photos/<classe>/001.jpg... ; autres types (mains, bras, sons) ou
+  sans photo -> NOM.json comme avant. Zip ecrit sans compression (les photos sont deja du JPEG), noms en UTF-8.
+- "Importer un modele" accepte .zip et .json : un .zip avec modele.json recharge le modele PUIS ses photos (vignettes
+  refaites) ; un .zip sans modele.json, fait de dossiers d'images (un dossier = une classe, par exemple un projet
+  Teachable Machine ou un dossier de photos zippe par l'Explorateur Windows), recree les classes et recalcule les
+  empreintes. Lecture des zips stockes ou compresses (DecompressionStream du navigateur). Les anciens .json restent
+  lisibles.
+- Le .py garde seulement les empreintes (pas de photos) ; le .hex rien. Bulles des boutons, aide de la fenetre IA,
+  visite guidee "8. Exporter et importer un modele" et traductions anglaises mises a jour.
+Verifie dans l'editeur : export de 2 classes x 3 images -> test.zip (modele.json + 6 photos, noms accentues) ;
+reimport : 6 exemples, 6 photos et vignettes ; ancien .json relu ; zip de dossiers sans modele.json (stocke, et
+compresse par Python) -> classes nommees d'apres les dossiers, empreintes recalculees. Pas verifie : un export
+avec la camera, et l'ouverture du .zip dans l'Explorateur Windows.
+
+59. MODELE IA : FICHIER .EBIA (EasyBloc IA) A LA PLACE DU .JSON ET DU .ZIP (nov. 2026, demande de l'utilisateur)
+Demande : ne plus produire de fichier de type JSON, en gardant les memes fonctions (export, reimport, photos).
+- "Exporter le modele" produit toujours NOM.ebia, pour les 4 types. C'est un conteneur zip (comme un .docx) :
+  modele.bin + pour les objets et images, photos/<classe>/001.jpg... Aucun texte JSON dedans.
+- modele.bin (ia-immediat.js, ecrireModeleBin / lireModeleBin), petit-boutiste : "EBIA", version 1, type (0 images,
+  1 mains, 2 bras, 3 sons), nom du modele, nombre de classes ; par classe : nom, dossier des photos (vide sans photo),
+  nombre d'exemples, taille d'une empreinte, codage (0 = un octet signe par nombre pour les objets et images, comme
+  le .py ; 1 = flottant 4 octets pour les autres) ; par exemple : l'empreinte puis 1 octet "photo presente".
+  Textes : longueur sur 2 octets puis UTF-8. Un fichier etranger ou d'une version plus recente est refuse avec un
+  message clair. Environ 3 fois plus petit que le JSON (base64) pour les objets et images.
+- "Importer un modele" : .ebia, et toujours les anciens .zip (modele.json) et .json du §58, et un .zip de dossiers
+  d'images. Le .py garde son annexe de commentaires (inchangee).
+- Bulles, aide de la fenetre IA, visite guidee "8. Exporter et importer un modele", traductions anglaises a jour.
+Verifie dans l'editeur : objets ou images 2 x 3 images -> test.ebia (17,8 Ko : modele.bin de 6,2 Ko + 6 photos),
+reimport : 6 exemples et 6 photos, empreintes conservees (cosinus 0,997) ; positions des bras -> bras.ebia
+(modele.bin seul), valeurs exactes au reimport ; fichier etranger refuse ; ancien .json et ancien .zip relus.
+Pas verifie : export avec la camera ; Windows n'associe pas l'extension .ebia (ouvrir par "Importer un modele").
+
+60. BLOCS EN C : PETIT TRAIT SOUS LE COIN BAS DROIT SUPPRIME (nov. 2026, signale par l'utilisateur)
+Defaut : sous le coin bas droit d'un bloc en C (« si », « repeter »...), un fin trait vertical clair. Cause : la partie
+basse, agrandie a 14 px par formeDesBlocs (un.js), depassait le bas du bloc de la hauteur de la languette (4 px) ; le
+contour descendait puis remontait (« V 80 V 76 ») et ce trait d'aller-retour etait dessine avec le lisere clair.
+Correction : drawRightSideRow_ du dessin thrasos ne descend jamais plus bas que le bas du bloc (bottomRow.baseline).
+Verifie : les 255 types de blocs dessines, aucun contour qui remonte ; bloc « si » range dans « au demarrage » et seul.
+
+61. FICHES ILLUSTREES POUR TOUS LES BLOCS (nov. 2026, demande de l'utilisateur)
+Demande : "Expliquer ce bloc" doit presenter TOUS les blocs comme les fiches illustrees (aide/<type>.html), et non
+avec l'ancienne fenetre "Aide sur ce bloc" (encore utilisee quand la fiche manque).
+- 13 fiches ajoutees, en francais (aide/) et en anglais (aide/en/) : STOP:bit (stopbit_etat, stopbit_led,
+  stopbit_eteindre, stopbit_cablage), LAMP:bit (lampbit_lampe, lampbit_lumiere, lampbit_sombre, lampbit_cablage),
+  ACCESS:bit (accessbit_barriere, accessbit_bip, accessbit_cablage), code brut (code_brut, expression_brute).
+- Textes dans outils/fiches/fiches-data.js et fiches-data-en.js ; exemples repris de l'aide d'avant (Kitronik) ou
+  ecrits dans la fiche (code brut) ; generees par outils/fiches/generer-fiches.js (serveur easybloc_fiches).
+- Verifie : les 197 blocs de la boite a outils (et les blocs Kitronik ajoutes par Fichier > Extensions) ont leur
+  fiche en francais et en anglais ; clic droit "Expliquer ce bloc" sur "STOP:bit : mettre le feu sur" -> fiche.
+  Les autres types sans fiche (blocs natifs de Blockly non proposes, pieces des fenetres d'engrenage) ne sont
+  jamais poses par l'eleve.
+
+62. FICHE "EXPLIQUER CE BLOC" SANS ASCENSEUR (nov. 2026, maquette validee par l'utilisateur)
+Demande : toute la fiche doit tenir dans la fenetre, sans ascenseur ; l'ascenseur reste accepte quand l'eleve deplie
+une rubrique, et sur un ecran trop petit.
+- aide/style-aide.css (toutes les fiches, sans les refaire) : en-tete sur une ligne (nom du bloc + identifiant),
+  marges resserrees, pied "Technologie Services" en une ligne discrete.
+- index.html : fenetre de la fiche haute de presque tout l'ecran (100vh - 24 px, 1100 px au plus).
+- un.js, ajusterFiche : a l'ouverture (rubriques repliees), le dessin de l'exemple est reduit juste assez pour que
+  tout tienne ; jamais agrandi, jamais sous 60 % ; refait quand la police arrive et quand la fenetre change de
+  taille ; plus de reduction une fois une rubrique depliee.
+Verifie (fenetre de 1024 x 768) : 206 fiches sur 210 tiennent sans ascenseur ; les 4 autres (logic_boolean et les
+3 blocs de cablage Kitronik, dont l'exemple est tres long) gardent l'ascenseur ; en 1080 px de haut, les 210.
+
+63. BANDEAU : NOMS DE CONSOLE, SIMULATION ET CODE SELON LA PLACE (nov. 2026, maquette validee par l'utilisateur)
+Demande : selon le zoom, les icones Console, Simulation et Code doivent etre accompagnees de leur nom.
+- index.html : ces trois boutons montrent icone ET nom tant que le bandeau a la place ; des le palier de compactage 2
+  (bandeau.js, deja utilise pour les autres boutons), ils repassent en icones seules (34 px), nom dans la bulle.
+  Capture reste en icone seule. Pastille claire du panneau ouvert inchangee (elle s'elargit au nom).
+Verifie (largeur du bandeau) : 1440 px et plus, et 1366 px (palier 1) : noms affiches ; 1280 px (zoom 150 % sur un
+ecran de 1920 px) et moins : icones seules ; jamais de debordement.
+
+64. TITRES DES PANNEAUX ET CONSOLE EN VIOLET (nov. 2026, variante B choisie par l'utilisateur)
+Demande : remplacer l'orange de "Simulateur visuel", des onglets CONSOLE / GRAPHIQUE et de "Aucune mesure pour
+l'instant" par le violet du bandeau (#6a2c91).
+- index.html : variables --violet-trait (#6a2c91, traits), --violet-onglet (#8e44c0, soulignement de l'onglet actif),
+  --violet-texte (#c08ae6 sur fond sombre : contraste 6,4:1, le violet exact n'y fait que 1,9:1). Theme clair : texte
+  et soulignement en #6a2c91. Contraste eleve : blanc.
+- Concernes : titres "Simulateur visuel" et "Code", onglet actif de la console, trait sous l'en-tete de la console,
+  titre "Aucune mesure pour l'instant". Boutons orange pleins (Lancer la simulation...) inchanges.
+Verifie : couleurs calculees dans les trois modes (sombre, clair, contraste eleve).
+
+65. TELEVERSER ET CONSOLE PAR WEBUSB, SANS CHOIX DE DOSSIER (nov. 2026, demande et etude validees par l'utilisateur)
+Demande : « Connecter » puis « Televerser » (choix de la carte, autorisation du navigateur, envoi), sans la fenetre
+« Selectionnez ou ce site peut enregistrer des modifications » (choix du lecteur MICROBIT).
+- lib/microbit/microbit-connection.js : @microbit/microbit-connection 1.0.3 (Fondation micro:bit, MIT, bibliotheque
+  de python.microbit.org) + @microbit/microbit-universal-hex 0.3.1 (MIT) + nrf-intel-hex 1.4.0 (BSD), paquet unique
+  (esbuild, IIFE, global window.MicrobitConnexion), licences en tete du fichier. Charge par index.html avant un.js.
+- un.js, « Vraie carte par WebUSB » : une seule connexion USB (appareil « BBC micro:bit CMSIS-DAP ») pour la console
+  (lecture : serialdata ; ecriture : serialWrite, console et panneau IA) ET le televersement (flash partiel : seules
+  les pages changees ; barre de progression 25 a 99 %). Autorisation demandee la premiere fois seulement
+  (UseAnyAllowed). « Televerser » se connecte tout seul si besoin ; la console reste connectee apres l'envoi.
+  Fenetre d'envoi : etape du milieu « Connexion » (au lieu de « Lecteur MICROBIT ») ; « Annuler » grise pendant
+  l'ecriture (non interruptible). Erreurs traduites en messages clairs (carte occupee, logiciel USB trop ancien,
+  pas de reponse...).
+- Sans WebUSB (ou sans la bibliotheque) : ancienne voie inchangee (Web Serial pour la console, lecteur MICROBIT).
+- bandeau.js : le menu des cartes liste les micro:bit autorisees (navigator.usb.getDevices) et finit par
+  « + Ajouter une carte… » (requestDevice), comme ⟳. Limite : avec plusieurs cartes autorisees branchees, la
+  bibliotheque prend la premiere disponible.
+- Aide de la console, visite « Transferer sur la carte » (etapes 3 a 7 et problemes ; etape 5 « Autoriser la
+  carte »), visite Console (etape 9), bulles et messages : textes mis a jour, traduits en anglais.
+- Campus : si l'editeur est dans un cadre (iframe), le cadre doit autoriser l'USB : allow="usb" (en plus de serial).
+Verifie dans l'editeur, sans carte : bibliotheque chargee, menu « micro:bit / + Ajouter une carte… », etape
+« Connexion » ; televersement avec fenetre d'autorisation fermee -> « Envoi annule » ; carte qui refuse la connexion
+-> message d'erreur ; jamais de fenetre de choix de dossier ; aucune erreur JavaScript.
+PAS verifie : l'envoi et la console sur une VRAIE carte (a essayer avant diffusion).
+
+66. PANNEAU DU CODE TOUT A DROITE (nov. 2026, maquette validee par l'utilisateur)
+Demande : le panneau « Transcription MicroPython » s'ouvrait entre les blocs et la simulation ; il doit s'ouvrir sur
+la partie droite.
+- index.html : ordre d'affichage par CSS (order) : blocs | poignee | simulation | code. L'ordre du HTML ne change pas.
+- un.js : la poignee de la simulation est affichee des que la simulation l'est (son bord gauche touche toujours les
+  blocs), code ouvert ou non ; sa largeur maximale retire celle du code ouvert (les blocs gardent 260 px).
+Verifie (1024 et 1600 px) : code ouvert -> a droite de la simulation ; simulation fermee -> code a droite des
+blocs ; poignee utilisable code ouvert (384 -> 484 px), largeur maximale sans debordement.
+
+67. EXTENSION ELECFREAKS IOT:BIT (nov. 2026, maquette validee par l'utilisateur)
+Carte d'extension WiFi ELECFREAKS IoT:bit (EF03426 ; fiche produit et wiki ELECFREAKS) : module WiFi Ai-WB2-12F
+(ESP-12F jusqu'a la V1.4) relie a la micro:bit par P8 (envoi vers le module) et P12 (reception), 115 200 bauds,
+commandes AT ; buzzer passif sur P0 (+ prise casque) ; horloge DS1307 (I2C, pile CR1220) ; rangees G/V/S : P1, P2, P3,
+P4, P6, P7, P9 a gauche, P10, P13, P14, P15, P16, P19 (SCL), P20 (SDA) a droite ; connecteur I2C (G, V, 19, 20).
+Extension a ajouter par Fichier > Extensions (absente au depart), tiroir "IoT:bit" (olive #5C5C1E, comme les autres cartes ; variante A choisie par l'utilisateur) de la categorie
+"Cartes d'extension" (deplace a la demande de l'utilisateur ; reste visible si "Cartes d'extension" est retiree) :
+- "se connecter au WiFi nom ... mot de passe ..." (AT+RESTORE, AT+RST, AT+CWMODE=1, AT+CWJAP ; jusqu'a 8 s) et
+  "WiFi connecte ?" ;
+- "envoyer a ThingSpeak cle ... champ 1 / 2 / 3" (AT+CIPSTART vers api.thingspeak.com:80, AT+CIPSEND, GET /update ;
+  champ vide non envoye) ;
+- MQTT : "se connecter au serveur MQTT hote ... port ..." (AT+MQTTUSERCFG, AT+MQTTCONN), "publier ... sur le sujet ..."
+  (AT+MQTTPUB), "s'abonner au sujet ..." (AT+MQTTSUB), "dernier message MQTT recu" (+MQTTSUBRECV).
+Buzzer et horloge : blocs existants (Musique sur P0, Grove > Horloge (RTC), meme puce DS1307).
+Commandes AT reprises de la bibliotheque MicroPython officielle (EF_Produce_MicroPython, IoTbit.py), ecrite pour
+l'ancien module ESP8266 : NON VERIFIE sur une vraie carte, notamment avec l'Ai-WB2-12F. L'uart est pretee au module le
+temps de chaque echange puis rendue a l'USB (comme le lecteur MP3) : la console ne recoit rien pendant un echange, et un
+message MQTT n'est lu que pendant un bloc IoT:bit (utiliser "dernier message" dans une boucle).
+Simulation (aucune vraie connexion) : le WiFi reussit si le nom n'est pas vide, MQTT si le WiFi est connecte ; un
+message publie sur un sujet auquel la carte est abonnee lui revient ; section "IoT:bit" de "Peripheriques" : etat du
+WiFi, dernier envoi ThingSpeak, connexion MQTT et journal (publications, abonnements, receptions), champ "message a
+recevoir" + "Simuler la reception" (index.html : _iot_* ; un.js : simu_iot, dessinerIot).
+Montage : la carte IoT:bit, dessinee d'apres la photo du fabricant (fente bleue, USB, interrupteur ON, pile, DS1307,
+buzzer, module WiFi, rangees G/V/S numerotees, connecteur I2C), est imposee par les blocs IoT:bit (apres la DFR0548) ;
+modules branches sur les rangees, modules I2C sur le connecteur I2C. P0 (buzzer), P8 et P12 (WiFi) et les broches sans
+rangee donnent une alerte ; "Cabler automatiquement" les deplace (verifie : buzzer sur P8 -> P2).
+Aide integree aux blocs (pas encore de fiche dans aide/), deux exemples (temperature sur ThingSpeak, messages MQTT),
+textes anglais, reconstruction depuis un .py.
+
+68. SIMULATION DE RESEAU TYPE FILIUS AVEC L'IOT:BIT (nov. 2026, maquette B choisie par l'utilisateur)
+Reprise de la vue Reseau d'EasyBloc Galaxia (commit b58e5a2), adaptee a la micro:bit : reseau-vue.js, reseau.css.
+Ouverture : Fichier > Simulation de reseau (toujours), bouton "Reseau" de la barre de la simulation (seulement avec
+l'extension IoT:bit). Vue plein ecran : modes Conception et Simulation, palette (micro:bit + IoT:bit, ordinateur,
+commutateur, routeur, serveur web, serveur MQTT, serveur ThingSpeak), outil "Relier" (WiFi en pointilles pour une
+micro:bit), reglages a droite (adresse IP, masque, passerelle ; interfaces et table de routage d'un routeur ; page d'un
+serveur web), ping et requete web animes (orange aller, vert retour, rouge perte), journal des paquets, pannes nommees.
+Exemple : classe 192.168.1.0 (micro:bit 1 et 2, PC prof, Switch 1), Routeur (192.168.1.1 / 10.0.0.1), Switch 2,
+serveur MQTT 10.0.0.5, serveur ThingSpeak 10.0.0.6 ; micro:bit 1 executee par "Carte principale" (Carte 1 / Carte 2
+dans le multi-editeur radio).
+Maquette B : un serveur MQTT choisi montre ses SUJETS (abonnes = micro:bit dont le programme tourne, connectees a ce
+serveur et abonnees ; dernier message) et "Publier depuis le serveur" (remise animee aux abonnes) ; un serveur
+ThingSpeak montre les dernieres valeurs recues.
+Blocs IoT:bit relies au plan (window.EB_iotPlan, appele par les substituts Brython _iot_* d'index.html) quand une
+micro:bit du plan execute le programme de cet editeur ; sinon la simulation simple d'avant (section 67) reste :
+- WiFi : reussit si la micro:bit est reliee et a une adresse et un masque valides dans le plan ;
+- MQTT : hote = adresse IP ou nom d'un serveur MQTT du plan ; un nom inconnu designe le seul serveur du plan (note au
+  journal), une adresse IP que personne n'a fait echouer la connexion (panne d'identifiant) ;
+  aller-retour par le reseau ;
+- publier : aller jusqu'au serveur, puis remise a chaque abonne par le reseau (canal "microbit-reseau-v1" entre les
+  editeurs du multi-editeur) ; "dernier message MQTT recu" lit la file de la carte ;
+- ThingSpeak : aller-retour jusqu'au serveur ThingSpeak du plan (cle vide refusee), valeurs sur son panneau.
+Les programmes en marche s'annoncent toutes les 1,5 s (WiFi, serveur MQTT, sujets) ; le plan est partage par le canal
+"microbit-plan-v1" (le plus recemment modifie fait foi) ; les etapes d'un programme s'ecrivent dans le journal de
+l'editeur qui detient le plan. Plan garde sur le PC (localStorage "reseau_plan_v1", a part pour chaque carte du
+multi-editeur) et dans le programme exporte (ligne "# reseau : {...}" apres celle du montage, relue a l'import, un.js).
+Aide : aide/vue-reseau.html et aide/en/vue-reseau.html (bouton Aide de la vue, fenetre integree : window.ouvrirPageAide,
+un.js). Textes anglais dans langue-en.js. Verifie dans l'apercu : acheminement, WiFi / MQTT / abonnement / publication
+remise a la carte elle-meme / ThingSpeak avec un vrai programme lance, publication depuis le serveur. Non verifie :
+deux cartes dans le multi-editeur ; pas encore d'exercices "Simulation de reseau" (Galaxia en a 6, niveau 9).
+Fenetre flottante (maquette A choisie par l'utilisateur) : ouverte au centre (72 % x 78 % de la place sous le bandeau),
+deplacee par sa barre de titre, redimensionnee par son coin bas droit (resize CSS, 640 x 420 au moins), barre de titre
+toujours a l'ecran ; place et taille retenues (localStorage "reseau_fenetre_v1"). "Reduire" : pastille en bas a droite
+("Reseau · n paquets", paquets envoyes pendant la reduction, sans animation) ; un clic la rouvre a sa place. "Plein
+ecran" : vue d'origine sous le bandeau ; impose si la page fait moins de 760 x 480 (multi-editeur). Panneaux ranges
+selon la largeur de la fenetre (requetes @container).
+En-tete de la fenetre et pastille en lavande #E9E1F7, texte violet fonce #3B1F5C (variante A choisie par
+l'utilisateur : le violet du bandeau principal s'y confondait) ; noir et blanc en contraste eleve (reseau.css).
+Exercices pas a pas en spirale (progression validee par l'utilisateur) : niveaux independants "Reseau 5e" (R5.1 a
+R5.5), "Reseau 4e" (R4.1 a R4.5), "Reseau 3e" (R3.1 a R3.5) dans exercices.json, proposes avec l'extension IoT:bit.
+Trois fils repris chaque annee : construire le reseau (relier, ajouter un objet / adresser / passerelle), faire
+circuler l'information (suivre un paquet, liaison coupee / conflit, autre reseau / table de routage, serveur web),
+l'objet connecte (ThingSpeak / publier et s'abonner en reseau local / publier a travers le routeur, deux cartes du
+multi-editeur qui dialoguent). Regles "reseau" (exercices.js -> EB_reseauVue.verifier) : sur le plan (appareils_min,
+ping, web, sans_conflit, carte_associee, page_sauf) et sur ce qui s'est vraiment passe depuis le dernier plan pose
+(ping_envoye, web_envoye, ts_recu, mqtt_publie, mqtt_remis ; partages entre les editeurs, evenement
+"eb-reseau-change") ; depart_reseau, solution_reseau, ouvrir_reseau comme dans Galaxia. Verifie dans l'apercu : plan
+de depart jamais valide, solution valide (ou valide apres l'action demandee), R3.5 avec deux cartes, R4.3 corrige a la
+main dans l'interface. Consignes en francais seulement.
+
+69. EXTENSION "PERGOLA" : KIT PERGOLA MICRO:BIT TECHNOLOGIE SERVICES (dec. 2026, maquette validee par l'utilisateur)
+Kit TS ref. 277922 / 277925 (notice et programme MakeCode du site Technologie Services) : pergola en bois a 4 lames
+orientables (servomoteur SG90), ruban de 10 LED (WS2812) sur le mur de la maison, capteur d'eau (module a pistes),
+carte d'extension a prises Grove.
+Brochage par defaut, valide par l'utilisateur : servomoteur P2 et ruban P1 comme le programme du kit (la notice
+branche le servo sur P0), capteur de pluie P0 (broche non indiquee). Lames fermees a 0 deg, ouvertes a 85 deg (angles
+du programme du kit). Le mode "RGB" de neopixel dans MakeCode est l'ordre GRB habituel : module neopixel tel quel.
+Colonne : categorie "Technologie Services" (orange brique #C2410C), tiroir "Pergola", absente tant que l'extension
+"Pergola" n'est pas ajoutee (Fichier > Extensions), comme "Kitronik". Blocs (un.js) : ouvrir / fermer les lames,
+orienter les lames a ... deg, eclairage en (couleur), LED n deg 1 a 10 en (couleur), eteindre l'eclairage, il pleut
+(niveau d'eau > 300), niveau d'eau (0 a 1023), "Pergola : cabler" (facultatif, change les trois broches ; broche de la
+matrice de LED -> display.off() comme pour Kitronik). Pilote MicroPython "pergola" (_pergola_lames, _pergola_eclairage,
+_pergola_led, _pergola_eteindre, _pergola_eau). Fiches d'aide et deux exemples (programme du kit, pergola automatique).
+Simulateur : section "Pergola" de "Peripheriques" (index.html) : mur, poutre, 4 lames qui pivotent selon l'angle,
+10 LED colorees, capteur bleu, pluie dessinee et curseur "Pluie" (0 a 1023) ; substituts Brython _pergola_* et file
+d'actions "pergola" (un.js : dessinerPergola, simu_pergola, simu_pergolaEau). Montage (montage.js) : servomoteur,
+ruban RGB de 10 LED et capteur de pluie branches sur les broches du kit ; ils ne s'animent pas pendant la simulation
+(la section "Pergola" de "Peripheriques", si).
+Exercices (exercices.json, niveau "ts1" "Technologie Services — Pergola", extension "Pergola", independant) :
+P1 Ouvrir la pergola, P2 A ouvre, B ferme (le programme du kit), P3 Trois LED de couleur, P4 Fermer quand il pleut,
+P5 La pergola automatique. Textes traduits en anglais (langue-en.js).
+Verifie dans l'apercu : categorie et extension, code genere, programme du kit (bouton A : lames a 85 deg, 10 LED
+rouges), P5 avec le curseur Pluie (lames fermees, eclairage bleu), les 5 solutions validees, un espace vide refuse.
+Pas verifie : le vrai kit (sens du servomoteur, seuil du capteur d'eau), l'import d'un .py contenant le pilote pergola.
+Correctif (capture de l'utilisateur, montage sur Motor:bit V1.6 sans aucun fil) : la carte du kit est remplacee par la
+carte d'extension choisie dans le montage ; quand celle-ci n'a pas de place pour P2, P1, P0 (Motor:bit : P0 = buzzer,
+P1 / P2 = moteurs ; IoT:bit, DFR0548...), la pergola passe en cablage automatique comme les cartes Kitronik
+(un.js : CABLAGE_KITRONIK.pergola, calculerCablageKitronik) : sur Motor:bit, servomoteur P13, LED P14, capteur de pluie
+P3 (seule entree analogique libre : la matrice de LED s'eteint). Pilote, simulateur et montage suivent ces broches,
+notees "cablage automatique". Grove Shield et BitMaker gardent P2, P1, P0. Un bloc "Pergola : cabler" fige les broches.
+Second correctif (capture de l'utilisateur : bloc "Pergola : cabler" sur P2, P1, P0 avec la Motor:bit) : les trois
+modules de la pergola sont relies a leur menu du bloc (SERVO, LED, PLUIE ; montage.js) ; le bandeau rouge et son
+bouton "Cabler automatiquement" (cablerTout) apparaissent et changent le bloc (P13, P14, P3 sur Motor:bit).
+Vue 3D (dec. 2026, maquette A Three.js validee par l'utilisateur, d'apres les photos du kit) : la section "Pergola" de
+"Peripheriques" montre la pergola en 3D (pergola-3d.js, Three.js r128 en local dans lib/three : l'exe fonctionne hors
+ligne). Mur de briques avec porte-fenetre, terrasse sur socle en bois, poutre au logo "Technologie Services", 4 lames
+qui pivotent en douceur, servomoteur bleu avec palonnier et bielle, ruban de 10 LED (couleur de chaque LED, lumiere
+d'ambiance), capteur de pluie sur son support, table, six chaises et deux plantes. Pluie en trainees selon le curseur
+"Pluie" (plus d'eau = plus de gouttes, plus rapides) : elle s'arrete sur le toit ferme et sur le capteur, eclaboussures.
+Glisser : tourner autour ; molette : zoom. La legende (lames, eclairage, pluie et broches) et le curseur restent.
+La scene n'est construite qu'a la premiere apparition de la section et ne s'anime que quand elle est visible (onglet
+au premier plan). Sans WebGL, l'ancien dessin SVG reste affiche. Mouvement reduit respecte.
+Exe : pergola-3d.js ajoute aux fichiers de app.spec ; reseau-vue.js et reseau.css y manquaient (la fenetre "Reseau"
+ne pouvait pas se charger dans l'exe), ajoutes aussi.
+Verifie dans l'apercu : P5 avec Pluie 700 (lames fermees, 10 LED bleues, pluie arretee par le toit), Pluie 0 (lames
+a 85 deg, eclairage eteint), aucune erreur. Pas verifie : un poste sans WebGL (dessin SVG de secours).
+Agrandir la vue 3D (variante C validee par l'utilisateur) : poignee sous la vue (glisser, fleches haut / bas, Maj = pas
+de 80 px ; double-clic = hauteur d'origine 220 px), de 160 a 720 px, hauteur memorisee (localStorage pergola3dHauteur) ;
+bouton en haut a droite de la vue : la section Pergola s'ouvre en grand par-dessus l'application (voile sombre), avec la
+legende et le curseur Pluie ; Echap, clic sur le voile ou le bouton "Reduire" referment. Verifie dans l'apercu.
+
+70. EXTENSION "PORTAIL" : KIT PORTAIL A BRAS ARTICULE TECHNOLOGIE SERVICES (dec. 2026, variante B choisie par l'utilisateur)
+Kit TS ref. 277914 (avec micro:bit) / 277939 (sans), pieces 3D 277940 (notice et programme MakeCode du site Technologie
+Services, telecharges avec l'accord de l'utilisateur) : deux plaques en bois, un servomoteur Grove sur P0, carte
+d'extension a prises Grove. Le pignon du servomoteur (16 dents) fait tourner un secteur dente dont le bras pousse le
+vantail par une biellette. Programme du kit : bouton A -> servomoteur a 175 deg (portail ouvert), bouton B -> 0 deg
+(ferme). Rapport pignon / secteur et course du vantail (environ 90 deg) estimes d'apres la notice.
+Colonne : categorie "Technologie Services", tiroir "Portail", absent tant que l'extension "Portail" n'est pas ajoutee
+(Fichier > Extensions). Blocs (un.js) : "Portail : ouvrir / fermer le portail" (175 / 0 deg), "Portail : servomoteur
+a ... deg", "Portail : ouvert" (dernier angle demande >= 90 deg : le servomoteur ne renvoie pas sa position),
+"Portail : angle du servomoteur", "Portail : cabler" (facultatif, broche du servomoteur). Pilote MicroPython
+"portail" (_portail_servo, _portail_angle ; set_analog_period(20) puis write_analog). Fiches d'aide et deux exemples
+(programme du kit, portail a fermeture automatique).
+Simulateur : section "Portail" de "Peripheriques" : vue 3D (portail-3d.js, Three.js local) avec le boitier rouge
+semi-transparent qui laisse voir le mecanisme (servomoteur bleu, pignon, secteur dente, bras, biellette, vantail) et un
+bouton "Boitier opaque" / "Voir le mecanisme" ; la carte Grove et la micro:bit sont sur le boitier. Le servomoteur
+tourne de 3 deg par image vers l'angle demande ; legende : etat du portail (ferme / entrouvert / ouvert) et angle du
+servomoteur avec sa broche. Poignee de hauteur et bouton plein cadre comme la pergola : l'agrandissement est devenu
+commun aux vues 3D (window.EB_vue3D.preparerAgrandissement dans pergola-3d.js, classes CSS .vue3d*). Hauteur memorisee
+(localStorage portail3dHauteur). Substituts Brython _portail_* et file d'actions "portail" (un.js : dessinerPortail,
+simu_portail, simu_portailAngle). Sans WebGL, seule la legende s'affiche (pas de dessin de secours).
+Montage (montage.js) : servomoteur "portail" sur la broche du kit, relie au bloc "Portail : cabler" s'il est present.
+Cablage automatique comme la pergola (un.js : CABLAGE_KITRONIK.portail) : sur Motor:bit, servomoteur P13 ; Grove
+Shield et BitMaker gardent P0.
+Exercices (exercices.json, niveau "ts2" "Technologie Services — Portail a bras articule", extension "Portail",
+independant) : G1 A ouvre, B ferme ; G2 Ouverture en douceur (boucle "compter avec", pas de 5 deg, 50 ms) ;
+G3 Fermeture automatique ; G4 Ouvert ou ferme ? (visage heureux / triste) ; G5 Depannage : le portail a l'envers
+(programme de depart en panne, boutons inverses, a reparer). Textes traduits en anglais (langue-en.js) ; legende en
+anglais sans espace avant les deux-points.
+Verifie dans l'apercu : les 5 solutions validees, le programme de depart de G5 et un espace vide refuses, code genere,
+ouverture lente (70 deg a mi-course), vue 3D (ouverture, fermeture, boitier opaque / transparent, Echap), cablage P0
+(Grove Shield) et P13 (Motor:bit automatique), montage, pergola inchangee apres la mise en commun, textes en anglais.
+Pas verifie : le vrai kit (175 deg ouvre-t-il bien le portail ? course reelle du vantail), un poste sans WebGL.
+Correctif (capture de l'utilisateur : a 0 deg, la vue 3D montrait le portail ouvert) : ferme, le vantail est replie le
+long du bord des plaques, comme sur la notice ; ouvert (175 deg), il a pivote de 90 deg vers l'exterieur. Verifie dans l'apercu.
+Correctif (capture de l'utilisateur : panneau etroit et vue haute, plaques coupees a gauche et a droite) : quand la vue
+est plus etroite que 1,4 fois sa hauteur, l'angle vertical de la camera s'elargit pour garder toute la maquette en
+largeur (portail-3d.js et pergola-3d.js : cadrer). Verifie dans l'apercu (vue de 185 x 420 px).
+Mecanisme refait d'apres la photo du kit (variante "parallelogramme" choisie par l'utilisateur) : pignon de 18 dents
+avec moyeu et palonnier sur le servomoteur bleu (entre les plaques) ; secteur dente d'une seule piece (eventail dente
+cote pignon, long bras effile au bout arrondi), vis filetee et ecrou au pivot ; biellette plate de longueur fixe, vis a
+tete bleu clair au bout du bras, patte en bas du vantail ; vantail a panneau plein, 6 barreaux et traverse arrondie,
+relie par deux pattes a l'axe de la charniere (tenon carre dessus) ; logo TS et "Technologie Services" graves sur la
+plaque. Bras, biellette, vantail et plaques forment un parallelogramme : le vantail tourne exactement comme le bras
+(90 deg pour 175 deg au servomoteur, rapport des rayons 90 / 175). Camera recentree pour voir le vantail ouvert.
+Verifie dans l'apercu : ferme, mi-course, ouvert.
+
+71. SCENE 3D COMMUNE PERGOLA + PORTAIL (dec. 2026, demande de l'utilisateur : les deux variantes au choix)
+Quand le programme utilise la pergola ET le portail, une section "Maquettes" (index.html, avant la section Pergola)
+remplace leurs deux vues 3D par une seule scene (maquettes-3d.js) ; les legendes et le curseur "Pluie" restent dans
+les sections Pergola et Portail, dont seule la vue 3D est masquee (classe .vue3d-commune posee par un.js,
+rafraichirPanneauGrove). Avec un seul des deux kits, sa vue d'origine revient.
+Deux decors, au choix par les boutons "Table" / "Jardin" en bas a gauche de la vue (choix memorise, localStorage
+maquettes3dDecor) : "Table" (variante A) pose les deux kits cote a cote sur un plan de travail, le portail a 0,62 fois
+la taille de la pergola ; "Jardin" (variante B) met la pergola sur une pelouse et le portail, agrandi (1,1) et tourne
+d'un demi-tour, dans l'ouverture d'une haie : son boitier sert de pilier cote exterieur et le vantail s'ouvre vers le
+jardin ; allee de gravier, buissons et fleurs, ciel bleu. Boutons "Boitier opaque", poignee de hauteur (localStorage
+maquettes3dHauteur) et plein cadre comme les autres vues.
+Code : chaque kit se construit dans un groupe (pergola-3d.js et portail-3d.js : fabriquer, window.EB_kits) ; la creation
+d'une vue (renderer, camera, commandes, lumieres, cadrage, boucle) est commune (window.EB_vue3D.creerVue). Les vues
+seules ne se construisent ni ne s'animent quand la scene commune les remplace (reevaluer). Montage : la section
+"Maquettes" est rangee avec les extensions (montage.js : SECTIONS_EXTENSIONS). Exe : maquettes-3d.js ajoute a app.spec.
+Verifie dans l'apercu : les deux decors (lames ouvertes, pluie, portail ouvert), le bouton de decor, le retour a la vue
+du portail seul, aucune erreur. Pas verifie : un poste sans WebGL (les vues separees et leurs dessins de secours restent).
+Retour en arriere (remarque de l'utilisateur : orientation "comme un vrai portail" refusee ; maquette proposee, variante B
+retenue) : le mode "vrai portail" est retire. Le decor Jardin reprend sa version precedente : mouvement du kit, portail
+tourne d'un demi-tour dans l'ouverture de la haie, allee menant au boitier. Un seul portail dans la scene.
+Correctif (capture de l'utilisateur : piece du secteur incorrecte, deux formes superposees laissaient une encoche en
+pointe) : secteur et bras ne forment plus qu'un contour (portail-3d.js) : arc dente, bord droit jusqu'a la racine du
+bras, bras effile, bout arrondi, retour par l'autre bord. Verifie dans l'apercu : secteur d'une seule piece (vue du
+portail seul), decor Jardin ferme, aucune erreur.
+Correctif (capture de l'utilisateur : dans le Jardin, le portail ouvert rentrait dans la terrasse de la pergola) :
+ouvert, le bout du vantail arrive vers x = -0,5 alors que le socle de la pergola allait jusqu'a x = +0,2. Pergola reculee
+(x = -4,2 au lieu de -3,0), allee allongee jusqu'a la terrasse, un massif decale, camera recentree. Verifie dans
+l'apercu : portail ouvert (171 deg) devant la terrasse, sans la toucher.
+Remarque : avec les deux kits sur leurs broches par defaut, capteur de pluie de la pergola et servomoteur du portail sont
+tous deux sur P0 ; le bandeau rouge du montage le signale et propose "Cabler automatiquement".
+
+72. EXTENSION "PORTE D'ENTREE" : KIT SYSTEME DOMOTIQUE PORTE D'ENTREE TECHNOLOGIE SERVICES (dec. 2026, ref. 277864 / 277867)
+Demande de l'utilisateur (page produit du kit). Sources : notice de montage et programme MakeCode du kit (telecharges avec
+l'accord de l'utilisateur ; le .hex contient la source "Domotique Bordas"). Mur et porte imprimes en 3D, Shield Grove
+micro:bit V2, capteur de mouvement PIR Grove, aimant 5 x 2 mm colle dans le coin de la porte. Pas d'ILS : la boussole de la
+micro:bit mesure le champ de l'aimant (programme du kit : input.magneticForce(Dimension.X) > 100, porte fermee).
+Blocs (Technologie Services > Porte d'entree, un.js) : "Porte : fermee" (champ > 100 uT sur l'axe x), "Porte : mouvement
+detecte", "Porte : champ de l'aimant (uT)", "Porte : cabler detecteur de mouvement sur ...". Pilote MicroPython :
+pinN.read_digital() == 1 et compass.get_x() / 1000 (MicroPython donne des nanoteslas).
+Broche du PIR : P1 par defaut (prise P1/P15 de la notice, choix de l'utilisateur) ; le programme du kit lit P0, d'ou le
+bloc "cabler". Cablage automatique et montage comme les autres kits (CABLAGE_KITRONIK.porte, montage.js : module
+"Detecteur de mouvement" ; l'aimant n'est pas un module).
+Simulateur (Peripheriques > Porte d'entree, vue 3D + boutons, choix de l'utilisateur) : porte-3d.js (mur noir, volets,
+carte Grove et micro:bit, PIR, cable, porte sur charniere qui s'ouvre de 100 deg, dome du PIR qui s'allume) ; boutons
+"Fermee / Ouverte" (aimant : 150 uT fermee, 30 uT ouverte, champ terrestre) et "Passage devant le detecteur" (PIR actif
+3 secondes). La position de la porte reste celle choisie entre deux simulations. Exemple d'aide : le programme du kit
+(visage heureux / triste, fantome au passage ; le kit affiche l'icone "en colere", absente des blocs). Traductions anglaises.
+Verifie dans l'apercu : code Python genere, boutons et legende (force, mouvement), vue 3D fermee, ouverte et pendant un
+passage, montage (detecteur sur P1/P15), aucune erreur. Pas fait : exercices du kit.
+
+73. SCENE 3D COMMUNE A TROIS KITS : PERGOLA, PORTAIL, PORTE D'ENTREE (dec. 2026, demande de l'utilisateur)
+Choix de l'utilisateur : la scene "Maquettes" remplace les vues separees des que le programme utilise au moins deux des
+trois kits, et ne montre que les kits utilises (un.js : kitsUtilises, maquettes3D.kits) ; dans le Jardin, la porte
+d'entree sert de facade a la maison, au bout d'une allee (variante A). La vue seule de la porte s'efface comme les autres
+(classe vue3d-commune) ; le bouton "Boitier opaque" n'apparait qu'avec le portail.
+Table : pergola (x = -3,4), porte reduite (e = 0,45) au milieu, portail (x = 5,6). Jardin : facade en z = -4,6, de x = -3,6
+a -0,4, derriere la terrasse ; sa porte ouverte (jusqu'a z = -3,7) ne touche pas le vantail du portail ouvert (z = -3,2)
+et reste a gauche de ce vantail, qui la cachait depuis la camera dans les essais plus a droite. Embranchement d'allee
+jusqu'a la porte, haie raccourcie et reliee a la facade, un massif deplace.
+Verifie dans l'apercu : trois kits (Table et Jardin, portail et porte ouverts), deux kits (porte + portail), porte seule
+(retour a sa vue), aucune erreur. Remarque : le haut de la facade passe derriere le toit de la pergola depuis la camera
+de depart ; tourner la vue la degage.
+Correctif (capture de l'utilisateur, vue du dessus) : dans le Jardin, la porte d'entree est tournee de 90 deg et placee
+dans le prolongement du mur rouge de la pergola (x = -7,05 ; son mur de z = -6,75 a -3,55, micro:bit cote maison), face
+au jardin, avec un seuil de gravier devant la porte. Haie d'origine remise (ouverture de z = -3,7 a 0,6), embranchement
+d'allee et bout de haie retires, un massif deplace. Verifie dans l'apercu (vue du dessus, porte ouverte). Depuis la
+camera de depart, la porte est derriere la maison : tourner la vue pour la voir.
+
+Correctif (capture de l'utilisateur) : dans le Jardin, la porte d'entree est remontee au niveau de la terrasse (y = 0).
+Elle repose sur une dalle claire de 2,3 x 3,25 (dessus en y = 0) qui porte le kit et ses volets, sert de seuil devant la
+porte et touche la terrasse ; elle remplace le seuil de gravier et n'apparait qu'avec ce kit. Verifie dans l'apercu
+(porte ouverte, vues avant et arriere) : le vantail et le kit sont poses sur la dalle, au ras du plancher de la terrasse.
+Correctif (capture de l'utilisateur) : dans le tableau des modules, les servomoteurs des kits pergola et portail ne
+bougeaient pas. Leur angle ne passe pas par le panneau des servos (blocs du kit : simu_pergola, simu_portail), que le
+montage lisait seul. montage.js : lecteurs servoPergola et servoPortail (champ vivant du module), qui lisent l'angle dans
+pergolaTest et portailTest, tournent la croix du servo et ecrivent l'angle sous le module. Verifie dans l'apercu :
+lames a 85 degres et portail a 175 degres recopies sur les deux servos du montage.
+
+74. SCENE 3D COMMUNE DES CARTES KITRONIK : STOP:bit, LAMP:bit, ACCESS:bit (dec. 2026, demande de l'utilisateur : les trois decors)
+Des que le programme utilise au moins deux des trois cartes Kitronik (feu STOP:bit, lampadaire LAMP:bit, barriere
+ACCESS:bit), la section "Cartes Kitronik" de Peripheriques (#grove-sec-kitronik) les montre dans une meme scene 3D
+(kitronik-3d.js, moteur commun EB_vue3D de pergola-3d.js) ; seules les cartes utilisees y apparaissent. Une seule carte :
+son petit dessin 2D habituel. Trois decors au choix (boutons en bas a gauche, choix memorise : kitronik3dDecor) :
+  - Parking : route qui entre dans un parking, barriere a l'entree (son bras traverse la route), feu avant la barriere,
+    lampadaire qui eclaire l'acces, voitures garees ;
+  - Passage pieton : rue avec passage pieton, feu et lampadaire sur le trottoir d'en face, barriere a la sortie d'un
+    parking voisin ;
+  - Table : les trois cartes posees cote a cote, a leur taille, comme en classe.
+Chaque carte est dessinee comme le produit (carte noire cerclee de blanc, pied en croix, micro:bit vissee ; LED de 10 mm
+sous leur visiere ; crosse et LED blanche du lampadaire, capteur transparent ; carte en T, buzzer, servomoteur bleu et
+bras rouge et blanc de la barriere). Elle est agrandie (x 1,4) dans les decors de rue.
+L'etat est lu a chaque image dans les sections des cartes (un.js : dessinerStopbit, dessinerLampbit, dessinerAccessbit) :
+feux allumes, lampe allumee (spot et cone de lumiere), angle de la barriere (mouvement adouci). Le curseur "Lumiere
+ambiante" du LAMP:bit fait passer la scene du jour a la nuit (ciel, soleil) : on voit la lampe eclairer la route quand
+il fait sombre. Les legendes et le curseur restent dans les sections des cartes ; leurs dessins 2D sont masques.
+un.js (rafraichirPanneauGrove) : window.kitronik3D.cartes(...), classes replie / vue3d-commune. Correctif commun : une
+scene retiree pendant qu'elle est agrandie est reduite (le plein cadre et son voile restaient a l'ecran), pour celle-ci
+et pour la scene des kits Technologie Services. index.html : section, CSS (dessins masques ; section admise dans le
+tableau des modules), script. montage.js : SECTIONS_EXTENSIONS. langue-en.js : traductions. Exe : kitronik-3d.js ajoute
+a app.spec. Verifie dans l'apercu : trois decors, feu rouge, lampe allumee de jour et de nuit, barriere levee et
+baissee, retour au dessin 2D avec une seule carte.
+
+Correctif (capture de l'utilisateur) : dans le tableau des modules, la scene "Cartes Kitronik" debordait a droite du
+panneau (vue coupee, barre de defilement horizontale). La rangee des extensions (.tab-extensions) est en flex : la
+section prenait la largeur de son canevas, qui se regle sur elle. index.html : les deux scenes communes (cartes Kitronik,
+kits Technologie Services) occupent une rangee entiere a la largeur du panneau (flex 1 1 100%, min-width 0), canevas
+borne a 100%. Verifie dans l'apercu : vue a la largeur du panneau (242 px pour 268), puis panneau elargi et retreci
+(618 px pour 643, 278 px pour 303), sans debordement.
+Ajout (demande de l'utilisateur) : taille des vues 3D au glisser. Poignee d'angle en bas a droite de chaque vue 3D
+(pergola-3d.js : preparerAngle, appelee par preparerAgrandissement ; donc scenes communes et vues seules) : glisser regle
+la largeur et la hauteur. Largeur bornee a celle de Peripheriques (pas de debordement) ; une fois choisie, la section
+prend la largeur de la vue et les legendes des cartes peuvent se placer a cote (rangee des extensions), ou sa colonne
+s'elargit (colonnes, :has). Taille memorisee (cle de hauteur + "Largeur") ; double-clic : taille d'origine ; clavier :
+fleches gauche / droite pour la largeur, haut / bas pour la hauteur (Maj : 80 px). Plein cadre : poignee masquee et
+largeur libre. Audit ui-ux-pro-max (dragging movements) : clavier et bouton plein cadre comme alternatives au glisser.
+Verifie dans l'apercu : glisser a la souris (vue retrecie et allongee, legende du lampadaire a cote), largeur bornee
+a 678 px dans un panneau de 703 sans debordement, memorisation, clavier, double-clic, plein cadre.
+Correctif (capture de l'utilisateur, vue du dessus) : dans le Jardin, le portail est pivote de 90 deg dans le sens
+trigonometrique (maquettes-3d.js : r = 1,5 pi au lieu de pi, meme position). Son vantail, qui fermait l'ouverture de la
+haie (cote x negatif du module), est maintenant du cote z positif. Verifie dans l'apercu (vue du dessus).
+Ajout (demande de l'utilisateur) : disposer les modules des scenes communes (kits Technologie Services et cartes
+Kitronik, tous decors). pergola-3d.js : EB_vue3D.preparerDisposition. Bouton "Disposer" en haut a gauche de la vue ; en
+mode disposition : clic sur un module = selection (cadre jaune, liste "Module a deplacer"), glisser = deplacement sur
+le sol (hors des modules, le glisser tourne toujours la vue) ; boutons sens trigonometrique / horaire : 15 deg par clic,
+90 deg avec Maj (choix de l'utilisateur) ; "Positions d'origine" remet le decor ; clavier depuis la barre : fleches
+pour deplacer (Maj : plus loin). Disposition retenue sur ce poste pour chaque decor (choix de l'utilisateur) :
+maquettes3dDisposition, kitronik3dDisposition (x, z, r). maquettes-3d.js et kitronik-3d.js appliquent la disposition
+memorisee en placant leurs modules. index.html : styles ; langue-en.js : traductions. Verifie dans l'apercu : portail
+glisse a la souris et tourne de 30 deg, disposition retrouvee apres rechargement, positions d'origine, lampadaire
+deplace au clavier et tourne de 90 deg (Maj) dans le decor Parking.
+Correctif (capture de l'utilisateur) : dans le Jardin, les deux haies (x = 1,55) vont jusqu'aux bords de l'allee de
+gravier (z = -2,6 et -0,8) au lieu de s'arreter a z = -3,7 et 0,6 : haie de z = -7,0 a -2,6 (longueur 4,4) et de -0,8 a
+6,0 (longueur 6,8). Verifie dans l'apercu (vue du dessus).Correctif (capture de l'utilisateur, montage) : le ruban RGB se deplace a la souris comme les autres modules. Par
+defaut il reste au-dessus de la carte ; une fois deplace, son cable et sa fiche Grove suivent comme pour un module
+ordinaire, et sa place est enregistree dans la ligne « # montage » du programme. Deplacer un autre module ne fige
+plus le ruban. Verifie dans l'apercu (ruban de 16 LED sur P0, pose sous la carte Grove).
+
+75. DEUX FEUX STOP:bit DANS LE MEME PROGRAMME (dec. 2026, demande de l'utilisateur, capture : deux blocs « STOP:bit :
+cabler », un seul feu dessine)
+Avant, une seule STOP:bit etait geree : le deuxieme bloc « cabler » etait ignore. Maintenant, deux feux :
+- Blocs : chaque bloc STOP:bit (cabler, mettre le feu sur, feu, eteindre) a un champ « numero du feu » (1 ou 2), montre
+  seulement quand le programme a deux feux (deux blocs « cabler », ou un bloc deja sur le feu 2). Un deuxieme bloc
+  « cabler » pose a cote du premier prend le feu 2 tout seul ; deux blocs « cabler » du meme feu : triangle
+  d'avertissement (un seul compte). Programme a un seul feu : blocs et code Python inchanges.
+- Code Python : _STOPBIT (feu 1) et _STOPBIT2 (feu 2) ; _stopbit_feu(rouge, orange, vert, feu=1) ; « feu 2 » ajoute
+  l'argument 2. L'import d'un .py relit le numero du feu et recree les deux blocs « cabler ».
+- Cablage automatique : le feu 2 compte comme une carte de plus (pseudo-extension stopbit2 de CABLAGE_KITRONIK) ; il est
+  toujours relie par des fils.
+- Peripheriques : deuxieme feu a cote du premier, legendes « Feu 1 » / « Feu 2 ».
+- Montage : modules « STOP:bit 1 » et « STOP:bit 2 », chacun avec son etat (attribut data-v vers son dessin).
+- Scene 3D Kitronik : deux feux suffisent a l'afficher ; feu 2 place dans chaque decor (Table : derriere le feu 1 ;
+  Parking : a la sortie ; Passage pieton : trottoir d'en face), deplacable avec « Disposer ».
+Verifie dans l'apercu : programme de la capture (feu 1 sur P13-P15, feu 2 sur P0-P2), feu 1 au rouge et feu 2 au vert
+pendant la simulation, montage Motor:bit et Grove, trois decors 3D avec LAMP:bit et ACCESS:bit.
+
+76. JUSQU'A TROIS EXEMPLAIRES DE CHAQUE CARTE KITRONIK ET DE CHAQUE KIT TECHNOLOGIE SERVICES (dec. 2026, demande de
+l'utilisateur : STOP:bit, LAMP:bit, ACCESS:bit, pergola, portail, porte d'entree ; affichage cote a cote)
+Generalise la section 75 a tous ces modules, et jusqu'a trois exemplaires.
+- Blocs : chaque bloc du module recoit un menu numero (1 a 3 ; champ FEU pour la STOP:bit, NUM pour les autres), place
+  apres le nom du module (« LAMP:bit [2] : lampe »). Il n'est montre que si le programme a plusieurs exemplaires (deux
+  blocs « cabler », ou un bloc deja sur le numero 2 ou 3). Un bloc « cabler » du meme numero qu'un autre prend le
+  premier numero libre ; au-dela de trois blocs « cabler », triangle d'avertissement. « Porte : fermee » et « Porte :
+  champ de l'aimant » n'ont pas de numero : la boussole de la micro:bit ne mesure que la porte 1 (choix de
+  l'utilisateur) ; les detecteurs de mouvement des portes sont numerotes. un.js : enveloppe de init des blocs,
+  majChampsNumeros (ecouteur), numeroModule.
+- Cablage : cles ext2 et ext3 de CABLAGE_KITRONIK (stopbit2, lampbit3, pergola2...) ; un exemplaire 2 ou 3 est
+  toujours relie par des fils (cablage automatique).
+- Code Python : un programme a un seul exemplaire garde exactement le meme code. Avec plusieurs : une ligne de broches
+  par exemplaire (_LAMPBIT, _LAMPBIT2...), un numero sans aucun bloc vaut None, le tuple _LAMPBITS, et un dernier
+  argument n=1 aux fonctions du pilote (_lampbit_lampe(1, 2) pour le lampadaire 2). L'import d'un .py relit ces lignes,
+  recree un bloc « cabler » par exemplaire et le numero de chaque appel.
+- Peripheriques : dans chaque section, les exemplaires sont cote a cote (grille, deux ou trois par ligne selon la
+  largeur), titres « Feu 1 », « Lampadaire 2 »... ; chacun a sa legende, son curseur (lumiere, pluie) ou ses boutons.
+  Portes 2 et 3 : seulement « Passage devant le detecteur » (aimant non mesure). Copies creees par exemplairesSection.
+- Montage : un module par exemplaire (« LAMP:bit 2 », servomoteur, ruban et capteur de pluie notes « pergola 2 »...),
+  chacun avec son etat.
+- Scenes 3D : deux exemplaires suffisent a afficher la scene commune. Maquettes : exemplaires 2 et 3 construits a la
+  demande, un rang derriere sur la table (plateau allonge, camera reculee) et vers le jardin sinon. Cartes Kitronik :
+  jusqu'a trois cartes de chaque sorte, decalees dans chaque decor. Tous deplacables avec « Disposer » (« Pergola 2 »...).
+Verifie dans l'apercu : code Python avec et sans blocs « cabler », aller-retour Python -> blocs identique, trois feux en
+cablage automatique (rouge, vert, orange sur des broches differentes), deux lampadaires, deux pergolas, deux portes et un
+portail en simulation, montage, scenes Table et Jardin.
+
+77. PLAN RESEAU « MATERIEL REALISTE » (dec. 2026, demande de l'utilisateur : « quelque chose de plus joli / realiste »,
+    maquette A choisie parmi trois)
+    - reseau-vue.js, icone() : chaque appareil est dessine comme le vrai materiel, sans boite pleine : micro:bit sur sa
+      carte IoT:bit (matrice LED, boutons, connecteur dore, ondes WiFi), ecran + clavier pour l'ordinateur, switch 1U a
+      8 prises RJ45 et voyants, routeur a deux antennes, serveurs en tour avec une pastille du service (web, MQTT,
+      ThingSpeak). La couleur du type reste en touche (bandeau, pastille) ; nom et IP sous l'appareil.
+    - Cables : gaine sombre + trait colore par sous-reseau (reseauDuLien(), via segment()), WiFi en pointilles ronds ;
+      legende « Cables par reseau » placee sous les appareils. Lien sans adresse connue : gris.
+    - reseau.css : .rv-lien-gaine, .rv-legende-*, nom en currentColor ; langue-en.js : « Câbles par réseau ».

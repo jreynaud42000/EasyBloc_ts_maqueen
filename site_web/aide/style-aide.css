@@ -9,6 +9,7 @@ body {
   background: #fff;
   line-height: 1.5;
 }
+/* En-tete comme EasyBloc R4 WiFi (dec. 2026) : nom du bloc en 23 px gras, puis a la ligne « Bloc : type ». */
 .aide-entete {
   padding: 18px 24px;
   color: #fff;
@@ -20,12 +21,12 @@ body {
   opacity: 0.85;
   font-family: 'Consolas', monospace;
 }
-.aide-corps { padding: 20px 24px 40px; max-width: 820px; }
+.aide-corps { padding: 12px 24px 14px; max-width: 820px; }
 .aide-corps h2 {
   font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  margin: 22px 0 6px;
+  margin: 16px 0 6px;
   color: #444;
 }
 .aide-corps h2:first-child { margin-top: 4px; }
@@ -51,7 +52,7 @@ body {
 }
 /* Rubriques « Comment l'utiliser ? » et « À savoir » : repliées à l'ouverture,
    un clic sur le titre (ou sur la flèche) les déplie, un second clic les replie. */
-.aide-repli { margin: 14px 0 0; }
+.aide-repli { margin: 10px 0 0; }
 .aide-repli > summary {
   display: flex;
   align-items: center;
@@ -104,16 +105,16 @@ body {
 .aide-essayer:hover { background: #3d8e2f; }
 @media print { .aide-essayer { display: none; } }
 .aide-pied {
-  margin: 26px 24px 0;
-  padding-top: 12px;
+  margin: 0 24px;
+  padding: 6px 0 8px;
   border-top: 1px solid #eee;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   font-size: 11px;
   color: #aaa;
 }
-.aide-pied .aide-logo { height: 34px; width: auto; flex: none; }
+.aide-pied .aide-logo { height: 20px; width: auto; flex: none; }
 .aide-pied .aide-mention { line-height: 1.4; }
 
 /* Petits schémas (serveur web, listes…) */

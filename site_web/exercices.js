@@ -44,33 +44,44 @@ function profil(nom = donnees.profil) {
 
 // ---------------------------------------------------------------- exercices
 let defs = null;          // contenu de exercices.json
-let plat = [];            // tous les exercices, dans l'ordre, avec leur niveau
+let plat = [];            // exercices des niveaux proposes, dans l'ordre, avec leur niveau
+// Niveau lie a des extensions (« extensions » : ["STOP:bit", ...], nov. 2026) : propose seulement si elles sont toutes
+// ajoutees (Fichier > Extensions, voir window.extensionActive dans un.js). Les autres niveaux le sont toujours.
+const niveauPropose = n => !n.extensions || typeof window.extensionActive !== 'function' ||
+    [].concat(n.extensions).every(nom => window.extensionActive(nom));
+const niveauxProposes = () => (defs && defs.niveaux || []).filter(niveauPropose);
+function majPlat() {   // a chaque ouverture : les extensions ont pu changer
+    plat = [];
+    for (const n of niveauxProposes()) for (const e of n.exercices || []) plat.push(Object.assign({ niveau: n, points: 1 }, e));
+}
 async function chargerExercices() {
-    if (defs) return defs;
     if (seance) {
-        defs = { titre: 'Séance « ' + seance.def.titre + ' »',
+        if (!defs) defs = { titre: 'Séance « ' + seance.def.titre + ' »',
                  niveaux: [{ id: 'seance', titre: seance.def.titre, notion: seance.def.classe || '', exercices: seance.def.exercices || [] }] };
         plat = defs.niveaux[0].exercices.map(e => Object.assign({ niveau: defs.niveaux[0], points: 1 }, e));
         return defs;
     }
-    try {
-        const reponse = await fetch('exercices.json', { cache: 'no-store' });
-        if (!reponse.ok) throw new Error('HTTP ' + reponse.status);
-        defs = await reponse.json();
-        plat = [];
-        for (const n of defs.niveaux || []) for (const e of n.exercices || []) plat.push(Object.assign({ niveau: n, points: 1 }, e));
-    } catch (erreur) {
-        defs = null;
-        alert('Les exercices n\'ont pas pu être chargés (fichier exercices.json introuvable ou invalide).\n' + erreur.message);
+    if (!defs) {
+        try {
+            const reponse = await fetch('exercices.json', { cache: 'no-store' });
+            if (!reponse.ok) throw new Error('HTTP ' + reponse.status);
+            defs = await reponse.json();
+        } catch (erreur) {
+            defs = null;
+            alert('Les exercices n\'ont pas pu être chargés (fichier exercices.json introuvable ou invalide).\n' + erreur.message);
+        }
     }
+    if (defs) majPlat();
     return defs;
 }
 const exo = id => plat.find(e => e.id === id);
 const fait = id => profil().faits[id];
-// Un niveau qui porte « apres » (id d'un exercice) est une serie independante : son premier exercice s'ouvre des que
-// cet exercice est fait, sans attendre les niveaux places avant lui (Mode classe : un niveau par robot, apres 8.4).
+// Deux sortes de series independantes, dont le premier exercice s'ouvre sans avoir fini les niveaux d'avant :
+// « apres » (id d'un exercice) l'ouvre des que cet exercice est fait (Mode classe : un niveau par robot, apres 8.4) ;
+// « independant » (niveaux Kitronik, Technologie Services, Reseau) l'ouvre d'emblee.
 const debutSerie = i => i > 0 && !!plat[i].niveau.apres && plat[i - 1].niveau !== plat[i].niveau;
-const accessible = i => donnees.libre || i === 0 || !!fait(debutSerie(i) ? plat[i].niveau.apres : plat[i - 1].id);
+const accessible = i => donnees.libre || i === 0 || !!fait(debutSerie(i) ? plat[i].niveau.apres : plat[i - 1].id) ||
+    (!!plat[i].niveau.independant && plat[i].niveau.exercices[0].id === plat[i].id);
 
 // ---------------------------------------------------------------- lecture des blocs (validation)
 const blocs = () => (ws() ? ws().getAllBlocks(false) : []);
@@ -110,6 +121,8 @@ function regleOk(r) {
     if (!r) return false;
     if (r.tous) return r.tous.every(regleOk);
     if (r.ou) return r.ou.some(regleOk);
+    // Vue Reseau (reseau-vue.js, nov. 2026) : regle sur le plan et sur ce qui s'y est passe (EB_reseauVue.verifier).
+    if (r.reseau) return !!(window.EB_reseauVue && window.EB_reseauVue.verifier(r.reseau));
     return blocs().filter(b => correspond(b, r)).length >= (r.min || 1);
 }
 
@@ -124,6 +137,7 @@ const espaceVierge = () => !blocs().some(b => !['au_demarrage', 'boucle_infinie'
 function reinitialiserEspace() { charger(BLOCS_DEPART); }
 // Seance : on reprend le programme deja commence par l'eleve pour cet exercice, sinon ses blocs de depart.
 function espaceDe(e, reprendre = true) {
+    planDe(e.depart_reseau, e.ouvrir_reseau);
     const p = profil().programmes && profil().programmes[e.id];
     if (seance && reprendre && p && p.blocs) { Blockly.serialization.workspaces.load(p.blocs, ws()); return; }
     if (e.depart && e.depart.blocks) { charger(e.depart.blocks, e.depart.variables); return; }
@@ -142,6 +156,12 @@ function memoriserProgramme(id) {
 function idEnCours() {
     if (!session) return null;
     return session.mode === 'tp' ? session.id : (session.termine ? null : session.liste[session.idx]);
+}
+// Vue Reseau : plan de depart (ou solution) d'un exercice, et ouverture de la vue si l'exercice se fait sur le plan.
+function planDe(plan, ouvrir) {
+    if (!plan || !window.EB_reseauVue) return;
+    window.EB_reseauVue.restaurer(JSON.parse(JSON.stringify(plan)));
+    if (ouvrir) window.EB_reseauVue.ouvrir();
 }
 
 // ---------------------------------------------------------------- session en cours
@@ -207,10 +227,11 @@ function indiceSuivant() {
 }
 function voirSolution() {
     const e = exo(session.id);
-    if (!e.solution) return;
+    if (!e.solution && !e.solution_reseau) return;
     if (!confirm('Afficher la solution remplace ton programme actuel et rapporte moins d\'étoiles. Continuer ?')) return;
     session.solution = true;
-    charger(e.solution.blocks, e.solution.variables);
+    planDe(e.solution_reseau, e.ouvrir_reseau);
+    if (e.solution) charger(e.solution.blocks, e.solution.variables);
     planifierVerification();
     afficherPanneau();
 }
@@ -220,7 +241,8 @@ function suivant() {
     const i = plat.findIndex(e => e.id === session.id);
     const prochain = plat[i + 1];
     // Fin d'une serie independante (ou entree dans l'une d'elles) : retour a la liste pour choisir la suite.
-    const finSerie = prochain && prochain.niveau !== plat[i].niveau && (prochain.niveau.apres || plat[i].niveau.apres);
+    const serie = n => !!(n.apres || n.independant);
+    const finSerie = prochain && prochain.niveau !== plat[i].niveau && (serie(prochain.niveau) || serie(plat[i].niveau));
     if (!prochain || finSerie) { session = null; masquerPanneau(); ouvrirFenetre('exercices'); return; }
     espaceDe(prochain);
     session = { mode: 'tp', id: prochain.id, debut: Date.now(), indices: 0, solution: false, essais: 0, valide: false };
@@ -415,13 +437,13 @@ function afficherPanneau() {
             html += '<p class="ex-attente">Cet exercice sera corrigé par ton professeur : clique sur « J\'ai terminé » quand ton programme est prêt.</p>';
             html += '<div class="ex-boutons"><button class="ex-primaire" data-act="termine">✓ J\'ai terminé</button>' +
                 (session.indices < indices.length ? '<button data-act="indice">' + window.icone('ampoule') + 'Indice (' + session.indices + '/' + indices.length + ')</button>' : '') +
-                (e.solution ? '<button data-act="solution">Solution</button>' : '') +
+                (e.solution || e.solution_reseau ? '<button data-act="solution">Solution</button>' : '') +
                 '<button data-act="recommencer">Recommencer</button><button data-act="passer">Passer</button><button data-act="liste">Liste</button></div>';
         } else {
             html += '<p class="ex-attente">Le contrôle se fait tout seul : pose tes blocs, la validation apparaît quand c\'est bon.</p>';
             html += '<div class="ex-boutons">' +
                 (session.indices < indices.length ? '<button data-act="indice">' + window.icone('ampoule') + 'Indice (' + session.indices + '/' + indices.length + ')</button>' : '') +
-                (e.solution ? '<button data-act="solution">Solution</button>' : '') +
+                (e.solution || e.solution_reseau ? '<button data-act="solution">Solution</button>' : '') +
                 '<button data-act="recommencer">Recommencer</button><button data-act="passer">Passer</button><button data-act="liste">Liste</button></div>';
         }
         html += '</div>';
@@ -537,12 +559,11 @@ async function ouvrirFenetre(onglet = 'exercices') {
 
 function htmlExercices() {
     let h = '';
-    let i = 0;
-    for (const n of defs.niveaux) {
+    for (const n of niveauxProposes()) {
         const faitsNiveau = n.exercices.filter(e => fait(e.id) && !fait(e.id).passe).length;
         h += '<h3>' + esc(n.titre) + ' <small>' + faitsNiveau + '/' + n.exercices.length + ' · ' + esc(n.notion || '') + '</small></h3><div class="ex-cartes">';
         for (const e of n.exercices) {
-            const idx = i++;
+            const idx = plat.findIndex(p => p.id === e.id);
             const f = fait(e.id), ouvert = accessible(idx);
             const marque = f ? (f.passe ? '↷ passé' : etoiles(f.etoiles)) : ouvert ? '▶ à faire' : '<span class="ex-verrou" role="img" aria-label="verrouillé" title="verrouillé">' + window.icone('cadenas') + '</span>';
             h += '<button class="ex-carte' + (f && !f.passe ? ' fait' : '') + '" data-exo="' + esc(e.id) + '"' + (ouvert ? '' : ' disabled') + '>' +
@@ -569,7 +590,7 @@ function htmlEvaluation() {
         'Un exercice réussi du premier coup rapporte tous ses points, du deuxième 75 %, du troisième 50 %. ' +
         'Le résultat (note sur 20, temps, essais) est enregistré et un rapport imprimable est proposé à la fin.</p>' +
         '<div class="ex-eval-form"><label>Exercices <select id="ex-eval-niveau"><option value="tous">Tous les niveaux (' + plat.length + ' exercices)</option>' +
-        defs.niveaux.map(n => '<option value="' + esc(n.id) + '">' + esc(n.titre) + ' (' + n.exercices.length + ')</option>').join('') + '</select></label>' +
+        niveauxProposes().map(n => '<option value="' + esc(n.id) + '">' + esc(n.titre) + ' (' + n.exercices.length + ')</option>').join('') + '</select></label>' +
         '<label>Durée maximale (minutes, 0 = illimitée) <input id="ex-eval-min" type="number" min="0" max="180" value="0"></label>' +
         '<button class="ex-primaire" data-a="eval">Démarrer l\'évaluation de « ' + esc(donnees.profil) + ' »</button></div>' +
         '<p class="ex-note">Le programme en cours sera remplacé par un espace vierge. L\'évaluation ne se quitte qu\'avec « Arrêter ».</p>';
@@ -757,6 +778,8 @@ function brancher() {
     const aide = $('#ex-menu-btn'), evalu = $('#ex-eval-menu-btn');
     if (aide) aide.addEventListener('click', () => ouvrirFenetre('exercices'));
     if (evalu) evalu.addEventListener('click', () => ouvrirFenetre('evaluation'));
+    // Plan de la vue Reseau modifie, ou evenement du reseau (ping, message MQTT...) : meme verification.
+    document.addEventListener('eb-reseau-change', () => planifierVerification());
     if (ws()) ws().addChangeListener(ev => {
         if (ev.isUiEvent) return;
         planifierVerification();

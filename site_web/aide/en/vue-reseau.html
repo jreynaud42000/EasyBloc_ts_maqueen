@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help - Network simulation</title>
+<link rel="stylesheet" href="../style-aide.css">
+<style>
+  .tuto-encadre { border-left: 4px solid #0e7c86; background: #eef7f8; padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+  .tuto-encadre p { margin: 4px 0; }
+  table.tuto-pannes { border-collapse: collapse; width: 100%; font-size: 14px; margin: 6px 0 12px; }
+  table.tuto-pannes th, table.tuto-pannes td { border: 1px solid #d0d4da; padding: 6px 10px; text-align: left; vertical-align: top; }
+  table.tuto-pannes th { background: #eef7f8; }
+  .aide-corps ul { margin: 6px 0 10px; padding-left: 22px; } .aide-corps li { margin: 3px 0; }
+  code { font-family: Consolas, 'Courier New', monospace; font-size: 13px; background: #eef7f8; padding: 1px 4px; border-radius: 3px; }
+</style>
+</head><body>
+<div class="aide-entete" style="background:#0e7c86">
+<h1>Network simulation</h1><div class="aide-type">File &gt; Network simulation · “Network” button of the simulation (IoT:bit extension)</div>
+</div>
+<div class="aide-corps">
+
+<h2>What is it for?</h2>
+<p>Build a <b>computer network</b> (micro:bit boards fitted with the IoT:bit, computers, switches, routers, web, MQTT and
+ThingSpeak servers), set the <b>IP addresses</b>, then follow a <b>packet</b> from device to device, as in Filius. The
+micro:bit boards on the plan can run your programs: their <b>IoT:bit</b> blocks then go through the plan.</p>
+
+<h2>The window</h2>
+<ul>
+  <li>The Network view opens in a <b>floating window</b>: drag its title bar to <b>move</b> it, its bottom right corner to
+  change its <b>size</b>. Position and size are kept for the next time.</li>
+  <li>The <b>Minimise</b> button (line) replaces it with a <b>badge</b> at the bottom right: you can program and run the
+  simulation; the badge counts the packets sent meanwhile. Clicking the badge reopens the window.</li>
+  <li>The <b>Full screen</b> button (arrows) stretches it under the banner; a second click makes it float again. In the radio
+  multi-editor, each board only has half the width: the view is always full screen there.</li>
+</ul>
+
+<h2>Building the network (Design mode)</h2>
+<ul>
+  <li><b>Add</b> a device: click its name in the palette on the left, then drag it on the plan.</li>
+  <li><b>Connect</b> two devices: turn on “Connect”, click the first one then the second. A micro:bit connects over <b>WiFi</b>
+  (dotted line): its IoT:bit board has no network socket.</li>
+  <li><b>Set up</b> a device: click it; its settings appear on the right. A badly written field is outlined in red.</li>
+  <li><b>Delete</b>: select the device or the link, then press Delete (or the “Delete” button).</li>
+  <li><b>Example</b> restores the starting network: a classroom (192.168.1.0) with two micro:bit boards and a PC, a router,
+  and the server network (10.0.0.0) with an MQTT server and a ThingSpeak server.</li>
+</ul>
+
+<h2>Devices</h2>
+<table class="tuto-pannes">
+  <tr><th>Device</th><th>Role</th><th>Settings</th></tr>
+  <tr><td>micro:bit + IoT:bit, computer</td><td>End devices: they send and receive information.</td>
+      <td>IP address, mask, gateway. A micro:bit can run a board's program (“Program run”).</td></tr>
+  <tr><td>Switch</td><td>Connects the devices of one local network.</td><td>None: it has no IP address.</td></tr>
+  <tr><td>Router</td><td>Connects several networks and chooses the packets' path.</td>
+      <td>One address per link (interface) and a routing table for networks that are not directly connected to it.</td></tr>
+  <tr><td>Web server</td><td>Sends a page back to whoever asks for it.</td><td>IP address, mask, gateway and page text.</td></tr>
+  <tr><td>MQTT server</td><td>The <b>broker</b>: it receives the messages published on a <b>topic</b> and delivers them to the devices subscribed to that topic.</td>
+      <td>IP address, mask, gateway. Its panel shows the topics, their subscribers and the last message.</td></tr>
+  <tr><td>ThingSpeak server</td><td>Stores the measurements sent by connected objects.</td>
+      <td>IP address, mask, gateway. Its panel shows the last values received.</td></tr>
+</table>
+<div class="tuto-encadre">
+<p><b>Address, mask, gateway.</b> With the mask 255.255.255.0, the first three numbers of the address name the network and
+the last one the device: 192.168.1.10 and 192.168.1.11 are on the same network (192.168.1.0), 10.0.0.5 is not. To reach
+another network, a device sends the packet to its <b>gateway</b>: the router of its network.</p>
+</div>
+
+<h2>Following packets (Simulation mode)</h2>
+<ul>
+  <li>Click a device, choose a <b>ping</b> (question and answer) or a <b>web request</b>, type the destination IP address, then “Send”.</li>
+  <li>The packet moves across the plan: orange on the way out, green on the way back, red where it is lost.</li>
+  <li>The <b>packet log</b> explains each decision: direct sending or through the gateway, routing table line used, arrival…
+  and the reason for a fault.</li>
+  <li>On the <b>MQTT server</b>: the list of topics, and “Publish from the server” to send a message to every subscriber of a topic.</li>
+</ul>
+
+<h2>With your programs (IoT:bit blocks)</h2>
+<p>In Design mode, choose the <b>program run</b> by a micro:bit: “Main board” (this editor), or “Board 1”, “Board 2” of the
+radio multi-editor (File menu). Then start the simulation: the IoT:bit blocks go through the plan.</p>
+<ul>
+  <li>“connect to WiFi”: the micro:bit takes the address set on the plan; it must be connected and have a valid address.</li>
+  <li>“connect to MQTT server”: the host is the IP address or the name of an MQTT server on the plan (if there is only one,
+  it is used); the connection makes the round trip through the network.</li>
+  <li>“subscribe to topic”: the board appears among the topic's subscribers, on the MQTT server's panel.</li>
+  <li>“publish”: the message goes to the MQTT server, which delivers it to each subscribed micro:bit whose program is
+  running; “last MQTT message received” reads it.</li>
+  <li>“send to ThingSpeak”: the values go to the plan's ThingSpeak server and appear on its panel.</li>
+</ul>
+
+<h2>Most common faults</h2>
+<table class="tuto-pannes">
+  <tr><th>The log says</th><th>Likely cause</th></tr>
+  <tr><td>no device has the address … on the local network</td><td>Destination mistyped, device not connected, or device with an address from another network.</td></tr>
+  <tr><td>its gateway … is not in its own network</td><td>Gateway set wrongly: it must be the router's address on this network.</td></tr>
+  <tr><td>no gateway is set</td><td>The device cannot leave its local network.</td></tr>
+  <tr><td>no route to …</td><td>A line is missing in a router's routing table (on the way out, or for the reply on the way back).</td></tr>
+  <tr><td>address conflict</td><td>Two devices have the same IP address.</td></tr>
+  <tr><td>no subscriber to topic …</td><td>No running program has subscribed to this topic (exact spelling, capitals included).</td></tr>
+</table>
+
+<h2>Step-by-step exercises</h2>
+<p>File &gt; Step-by-step exercises offers three levels (with the IoT:bit extension), one per year group (French 5e, 4e,
+3e: ages 12 to 15), independent of each other. They follow a spiral progression: each level revisits the same three
+strands, one step further.</p>
+<table class="tuto-pannes">
+  <tr><th>Strand</th><th>5e</th><th>4e</th><th>3e</th></tr>
+  <tr><td>Building the network</td><td>Connect the devices, add an object</td><td>Give each one an address</td><td>The gateway</td></tr>
+  <tr><td>Moving information</td><td>Follow a packet, repair a link</td><td>Address conflict, board from another network</td><td>Routing table, web server</td></tr>
+  <tr><td>The connected object</td><td>Send a measurement to ThingSpeak</td><td>Publish, subscribe (MQTT, local network)</td><td>Publish through the router, two objects talking</td></tr>
+</table>
+<p>Each exercise sets its starting plan. Some are validated as soon as the plan is right; those of the “connected object”
+strand, following a packet and the web server require real action (running the simulation, sending a ping or a request).
+The exercise texts are in French.</p>
+
+<h2>Saving</h2>
+<p>The plan is kept on this PC and travels with the exported program (.py or .hex): a comment line <code># reseau : …</code>,
+ignored by the board, restores it when the file is opened.</p>
+<p>No real Internet connection is made: everything happens in the simulation.</p>
+</div>
+<div class="aide-pied">EasyBloc micro:bit help - Technologie Services. Editable: edit this HTML file.</div>
+</body></html>

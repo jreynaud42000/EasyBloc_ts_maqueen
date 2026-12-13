@@ -15,7 +15,7 @@
       if (ed !== '1' && ed !== '2') return;
       document.documentElement.dataset.editeur = ed;
       var COMMUNES = ['themeApp', 'contrasteApp', 'saisonApp', 'easybloc_ts_config_admin', 'blockly_ts_config_admin', 'tuto-accueil-masque',
-                      'console_hauteur_v1', 'ia_onglets_teachable_v1', 'code_enseignant_v1'];
+                      'meteoAccord', 'meteoReleve', 'console_hauteur_v1', 'ia_onglets_teachable_v1', 'code_enseignant_v1'];
       var prefixe = 'multi' + ed + ':', S = Storage.prototype, lire = S.getItem, ecrire = S.setItem, effacer = S.removeItem;
       var cle = function (k) { k = String(k); return COMMUNES.indexOf(k) >= 0 ? k : prefixe + k; };
       S.getItem = function (k) { return lire.call(this, cle(k)); };
@@ -29,15 +29,21 @@
       if (localStorage.getItem('contrasteApp') === 'high') {
         document.documentElement.dataset.contrast = 'high';
       }
-      // Theme de saison (bandeau.js) : « auto » = Halloween du 15 octobre au 2 novembre, salon Educatech Expo
-      // du 2 au 4 decembre 2026, Noel le reste de decembre.
+      // Theme de saison (bandeau.js) : « auto » = printemps du 20 mars au 20 juin, ete du 21 juin au 22 septembre,
+      // automne du 23 septembre au 30 novembre, salon Educatech Expo du 2 au 4 decembre 2026, Noel le reste de
+      // decembre, aucun theme de janvier au 19 mars. micro:bit et Meteo : seulement choisis a la main.
       var saison = localStorage.getItem('saisonApp');
       if (saison === 'auto') {
-        var d = new Date(), m = d.getMonth() + 1, j = d.getDate();
-        saison = (m === 10 && j >= 15) || (m === 11 && j <= 2) ? 'halloween'
-          : (d.getFullYear() === 2026 && m === 12 && j >= 2 && j <= 4) ? 'salon' : (m === 12 ? 'noel' : '');
+        var d = new Date(), m = d.getMonth() + 1, j = d.getDate(), q = m * 100 + j;
+        saison = (d.getFullYear() === 2026 && m === 12 && j >= 2 && j <= 4) ? 'salon' : m === 12 ? 'noel'
+          : q >= 320 && q <= 620 ? 'printemps' : q >= 621 && q <= 922 ? 'ete' : q >= 923 ? 'automne' : '';
       }
-      if (saison === 'halloween' || saison === 'noel' || saison === 'salon') document.documentElement.dataset.saison = saison;
+      if (['printemps', 'ete', 'automne', 'noel', 'microbit', 'meteo', 'salon'].indexOf(saison) >= 0) document.documentElement.dataset.saison = saison;
+      // Meteo : dernier releve (moins de 3 h) en attendant le nouveau, sinon ambiance neutre (bandeau.js).
+      if (saison === 'meteo') {
+        var releve = JSON.parse(localStorage.getItem('meteoReleve') || 'null');
+        document.documentElement.dataset.meteo = releve && Date.now() - releve.quand < 3 * 3600e3 ? releve.ciel : 'indispo';
+      }
     } catch (erreur) { /* localStorage indisponible (navigation privee...) : tant pis, etat par defaut */ }
   </script>
 
@@ -66,7 +72,7 @@
     /* Theme clair/sombre : variables pour les grandes surfaces (barre d'outils,
        panneaux lateraux, panneau de code, champs de saisie sur fond sombre) —
        pas pour les couleurs "d'appareil" (sprites de robots, carte micro:bit,
-       DEL, bezel du joystick...), qui representent quelque chose de reel et
+       LED, bezel du joystick...), qui representent quelque chose de reel et
        restent donc fixes quel que soit le theme, comme les couleurs des
        boutons d'action. Sombre par defaut (etat actuel du projet) ; le clair
        est le nouveau venu, applique via [data-theme="light"] sur <html>.
@@ -171,7 +177,7 @@
       --btn-green: #4caa3c; --btn-green-h: #3d8e2f;
       /* Couleur du bandeau pour les textes poses sur fond blanc (cadre du nom, numero de carte) et les titres et boutons
          principaux des fenetres : violet du degrade Educatech, le bandeau affiche (choix de l'utilisateur, nov. 2026 ;
-         contraste 8,8 sur blanc). Themes Halloween et Noel : couleur de leur bandeau ; contraste eleve : noir. */
+         contraste 8,8 sur blanc). Themes de saison : couleur de leur bandeau ; contraste eleve : noir. */
       --couleur-bandeau: #6a2c91;
     }
     :root:not([data-theme="light"]) { --couleur-bandeau: var(--bandeau-sombre); }
@@ -200,11 +206,15 @@
     .tb-btn:disabled, .tb-btn:disabled:hover { opacity: 0.45; cursor: not-allowed; background: transparent; }
     /* Fonction activee (console, simulation, code, IA affiches : classe .inactif absente) : liseré blanc sous le bouton. */
     #btn-vue-ia:not(.inactif) { box-shadow: inset 0 -3px 0 #fff; border-radius: 4px 4px 0 0; }
-    /* Capture, Console, Simulation, Code : icones seules, plus grandes (variante B choisie par l'utilisateur, nov. 2026). Le
-       nom reste dans la bulle (title) et pour les lecteurs d'ecran (aria-label) ; panneau ouvert = pastille claire. */
+    /* Capture, Console, Simulation, Code : icones plus grandes (variante B choisie par l'utilisateur, nov. 2026) ; panneau
+       ouvert = pastille claire. Capture : icone seule. Console, Simulation, Code : icone ET nom tant que la place suffit,
+       icone seule des le palier 2 (zoom fort ou fenetre etroite, demande de l'utilisateur, nov. 2026). Le nom reste dans la
+       bulle (title) et pour les lecteurs d'ecran (aria-label). */
     #capture-ecran-btn, #btn-vue-console, #btn-vue-simu, #btn-vue-code {
-      width: 38px; height: 36px; padding: 0; justify-content: center; border-radius: 6px; }
-    #capture-ecran-btn .tb-libelle, #btn-vue-console .tb-libelle, #btn-vue-simu .tb-libelle, #btn-vue-code .tb-libelle { display: none; }
+      height: 36px; justify-content: center; border-radius: 6px; }
+    #capture-ecran-btn { width: 38px; padding: 0; }
+    #btn-vue-console, #btn-vue-simu, #btn-vue-code { padding: 0 10px; gap: 6px; }
+    #capture-ecran-btn .tb-libelle { display: none; }
     #capture-ecran-btn svg, #btn-vue-console svg, #btn-vue-simu svg, #btn-vue-code svg { width: 20px; height: 20px; }
     #btn-vue-console:not(.inactif), #btn-vue-simu:not(.inactif), #btn-vue-code:not(.inactif) { background: rgba(255,255,255,0.22); }
     #btn-vue-console:not(.inactif):hover, #btn-vue-simu:not(.inactif):hover, #btn-vue-code:not(.inactif):hover { background: rgba(255,255,255,0.3); }
@@ -220,8 +230,9 @@
        bulle donne le nom) ; 3 = IA et Radio en icones, selecteur de carte plus etroit ; 4 = Fichier et Aide reduits a leur
        icone, logo masque ; 5 = Televerser et Lancer la simulation en icones (dernier recours, tres petit ecran). */
     #toolbar.compact-1 .tb-btn { padding: 5px 4px; }
-    #toolbar.compact-1 #capture-ecran-btn, #toolbar.compact-1 #btn-vue-console, #toolbar.compact-1 #btn-vue-simu,
-    #toolbar.compact-1 #btn-vue-code { padding: 0; width: 34px; }
+    #toolbar.compact-1 #capture-ecran-btn { padding: 0; width: 34px; }
+    #toolbar.compact-1 #btn-vue-console, #toolbar.compact-1 #btn-vue-simu, #toolbar.compact-1 #btn-vue-code { padding: 0 6px; }
+    #toolbar.compact-2 #btn-vue-console, #toolbar.compact-2 #btn-vue-simu, #toolbar.compact-2 #btn-vue-code { padding: 0; width: 34px; }
     #toolbar.compact-1 .tb-sep { margin: 0 1px; }
     #toolbar.compact-1 #tb-nomfichier { max-width: 170px; }
     #toolbar.compact-2 .tb-libelle { display: none; }
@@ -273,9 +284,11 @@
     .tb-dropdown-menu button[hidden] { display: none; }   /* sinon « display: block » ci-dessus affiche les boutons masques */
     .tb-dropdown-menu button:hover { background: #f0f0f0; }
     .tb-dropdown-menu button:disabled, .tb-dropdown-menu button:disabled:hover { color: #999; background: none; cursor: not-allowed; }
-    .menu-titre { padding: 8px 14px 3px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #888; }
+    .menu-titre { padding: 8px 14px 3px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #666; }
     .menu-trait { border: 0; border-top: 1px solid rgba(128,128,128,0.3); margin: 4px 10px; }   /* menu Fichier : charger / telecharger */
-    .tb-dropdown-menu button.choisi { font-weight: 700; color: var(--accent-fonce); }
+    /* Menus Fichier, Aide, Affichage : texte seul, sans picto (harmonisation avec EasyBloc R4 WiFi, dec. 2026). Entree
+       choisie : gras, « ✓ » et violet du bandeau (fonce en clair, clair en sombre) ; titres et version en #666 (5,7:1). */
+    .tb-dropdown-menu button.choisi { font-weight: 700; color: #4e216b; }
     .tb-dropdown-menu button.choisi::after { content: '  ✓'; }
     #menu-affichage-panneau { left: 0; min-width: 190px; }
     #menu-aide-panneau { left: auto; right: 0; min-width: 230px; }
@@ -316,7 +329,7 @@
 
     /* Version : derniere ligne du menu Aide, discrete, separee des entrees par un filet. */
     .menu-version { padding: 7px 14px 8px; border-top: 1px solid rgba(128,128,128,0.35); font-size: 11.5px;
-        color: #888; white-space: nowrap; cursor: default; user-select: text; }
+        color: #666; white-space: nowrap; cursor: default; user-select: text; }
 
     /* Voyant de connexion de la carte (bouton Console) : anneau vide = non connectee, disque plein vert = connectee.
        La forme change en plus de la couleur (lisible sans distinguer les teintes). */
@@ -327,7 +340,12 @@
     :root:not([data-theme="light"]) .tb-dropdown-menu { background: #2a2c31; color: #e6e6e6; }
     :root:not([data-theme="light"]) .tb-dropdown-menu button { color: #e6e6e6; }
     :root:not([data-theme="light"]) .tb-dropdown-menu button:hover { background: #3a3d43; }
-    :root:not([data-theme="light"]) .tb-dropdown-menu button.choisi { color: #ff7a33; }
+    :root:not([data-theme="light"]) .tb-dropdown-menu button.choisi { color: #c08ae6; }
+    :root:not([data-theme="light"]) .menu-titre, :root:not([data-theme="light"]) .menu-version { color: #a8a8a8; }
+    :root[data-theme="light"][data-contrast="high"] .tb-dropdown-menu button.choisi,
+    :root[data-theme="light"][data-contrast="high"] .menu-titre, :root[data-theme="light"][data-contrast="high"] .menu-version { color: #000; }
+    :root:not([data-theme="light"])[data-contrast="high"] .tb-dropdown-menu button.choisi,
+    :root:not([data-theme="light"])[data-contrast="high"] .menu-titre, :root:not([data-theme="light"])[data-contrast="high"] .menu-version { color: #fff; }
     :root:not([data-theme="light"]) .tb-dropdown-menu button:disabled { color: #777; background: none; }
     :root[data-contrast="high"] .tb-btn { font-weight: 600; }
     :root[data-contrast="high"] .tb-btn:hover { background: #fff; color: #000; }
@@ -450,6 +468,36 @@
     :root[data-theme="light"][data-contrast="high"] .fen-pied { background: #fff; border-top-color: #000; }
     :root[data-theme="light"][data-contrast="high"] .fen-btn:not(.principal) { background: #fff; color: #000; border-color: #000; }
     :root[data-theme="light"][data-contrast="high"] .fen-exemple { color: #000; }
+    /* Fenetre « Extensions » (un.js) : une carte par categorie facultative ; carte cliquable = activer / retirer. */
+    .fen-boite.ext-boite { width: min(620px, calc(100vw - 32px)); }
+    .ext-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .ext-carte { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 96px; margin: 0; padding: 10px 12px;
+                 text-align: left; font: inherit; font-size: 13px; font-weight: normal; color: inherit; background: #f4f4f6;
+                 border: 2px solid #d8d8dc; border-radius: 8px; cursor: pointer; transition: border-color .15s, background .15s; }
+    .ext-carte:hover { background: #ececf0; }
+    .ext-carte:focus-visible { outline: 3px solid var(--couleur-bandeau); outline-offset: 2px; }
+    .ext-carte[aria-pressed="true"] { border-color: var(--couleur-bandeau); }
+    .ext-nom { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+    .ext-puce { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto; }
+    .ext-desc { color: #555; line-height: 1.35; flex: 1 1 auto; }
+    .ext-etat { font-size: 12px; font-weight: 600; color: #777; display: inline-flex; align-items: center; gap: 4px; }
+    .ext-carte[aria-pressed="true"] .ext-etat { color: var(--couleur-bandeau); }
+    .ext-note { font-size: 12px; color: #666; }
+    :root:not([data-theme="light"]) .ext-carte { background: #3a3d42; border-color: #4a4d53; }
+    :root:not([data-theme="light"]) .ext-carte:hover { background: #44474d; }
+    :root:not([data-theme="light"]) .ext-carte[aria-pressed="true"] { border-color: #ff7a33; }
+    :root:not([data-theme="light"]) .ext-carte[aria-pressed="true"] .ext-etat { color: #ff9a5c; }
+    :root:not([data-theme="light"]) .ext-desc, :root:not([data-theme="light"]) .ext-note { color: #b8bbc2; }
+    :root:not([data-theme="light"]) .ext-etat { color: #a8abb2; }
+    :root[data-contrast="high"] .ext-carte { background: #000; color: #fff; border-color: #888; }
+    :root[data-contrast="high"] .ext-carte[aria-pressed="true"] { border: 3px solid #fff; }
+    :root[data-contrast="high"] .ext-desc, :root[data-contrast="high"] .ext-note, :root[data-contrast="high"] .ext-etat,
+    :root[data-contrast="high"] .ext-carte[aria-pressed="true"] .ext-etat { color: #fff; }
+    :root[data-theme="light"][data-contrast="high"] .ext-carte { background: #fff; color: #000; border-color: #777; }
+    :root[data-theme="light"][data-contrast="high"] .ext-carte[aria-pressed="true"] { border-color: #000; }
+    :root[data-theme="light"][data-contrast="high"] .ext-desc, :root[data-theme="light"][data-contrast="high"] .ext-note,
+    :root[data-theme="light"][data-contrast="high"] .ext-etat,
+    :root[data-theme="light"][data-contrast="high"] .ext-carte[aria-pressed="true"] .ext-etat { color: #000; }
 
     /* Fenetre d'aide d'un bloc : meme aspect (titre sur bandeau de couleur, fond clair ou sombre, boutons). Le bloc de regles
        d'origine plus bas fixe la mise en page ; ces regles « :root » l'emportent pour les couleurs. */
@@ -461,6 +509,15 @@
     :root #aide-inserer, :root #aide-fermer { padding: 7px 16px; border-radius: 6px; font-size: 14px; font-family: inherit; cursor: pointer; }
     :root #aide-inserer { background: var(--couleur-bandeau); border: 1px solid var(--couleur-bandeau); color: #fff; font-weight: 600; }
     :root #aide-fermer { display: block; margin: 0 0 0 auto; background: #fff; border: 1px solid #bbb; color: #222; }
+    /* « Remplacer mon programme » : bouton secondaire, comme « Fermer » ; « Ajouter » reste le bouton principal. */
+    #aide-actions-exemple { display: flex; flex-wrap: wrap; gap: 8px; }
+    :root #aide-remplacer { padding: 7px 16px; border-radius: 6px; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer;
+        background: #fff; border: 1px solid #bbb; color: #222; }
+    :root #aide-remplacer[hidden] { display: none; }
+    :root #aide-remplacer:focus-visible, :root #aide-inserer:focus-visible { outline: 3px solid var(--couleur-bandeau); outline-offset: 2px; }
+    :root:not([data-theme="light"]) #aide-remplacer { background: #3a3d42; color: #e6e6e6; border-color: #4a4d53; }
+    :root[data-contrast="high"] #aide-remplacer { background: #000; color: #fff; border: 2px solid #fff; }
+    :root[data-theme="light"][data-contrast="high"] #aide-remplacer { background: #fff; color: #000; border-color: #000; }
     :root:not([data-theme="light"]) #fenetre-aide { background: #303237; color: #e6e6e6; }
     :root:not([data-theme="light"]) #aide-exemple-titre { color: #d3b5e8; }   /* violet eclairci : lisible sur fond sombre */
     :root:not([data-theme="light"]) #aide-fermer { background: #3a3d42; color: #e6e6e6; border-color: #4a4d53; }
@@ -484,14 +541,18 @@
     #voile-aide.ouvert { display: flex; }
     /* Fiche d'aide d'un bloc (etape 10) : fenetre integree, la fiche (page blanche) dans un cadre */
     #voile-fiche { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center;
-                   justify-content: center; z-index: 200100; padding: 24px; }
+                   justify-content: center; z-index: 200100; padding: 12px; }
     #voile-fiche.ouvert { display: flex; }
-    #fiche-boite { background: #fff; width: min(900px, 92vw); height: min(90vh, 900px); border-radius: 8px; overflow: hidden;
+    /* Presque toute la hauteur de l'ecran (nov. 2026) : la fiche doit tenir sans ascenseur (voir ajusterFiche, un.js). */
+    #fiche-boite { background: #fff; width: min(900px, 92vw); height: min(calc(100vh - 24px), 1100px); border-radius: 8px; overflow: hidden;
                    display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.4); }
     #fiche-entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px;
                     background: var(--couleur-bandeau, #6a2c91); color: #fff; font-weight: 600; font-size: 14px; }
-    #fiche-fermer { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 5px;
-                    padding: 4px 12px; cursor: pointer; font: inherit; font-size: 13px; }
+    /* Titre « Aide : <bloc> » coupe par « … » sur une ligne (nom entier dans l'infobulle) ; « ✕ Fermer » en texte normal,
+       comme EasyBloc R4 WiFi (dec. 2026). */
+    #fiche-titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 12px; }
+    #fiche-fermer { flex-shrink: 0; background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 5px;
+                    padding: 4px 12px; cursor: pointer; font-family: var(--font); font-size: 13px; font-weight: normal; }
     #fiche-fermer:hover { background: rgba(255,255,255,0.28); }
     #fiche-corps { flex: 1; overflow: auto; background: #f2f2f2; }
     #fiche-corps iframe { width: 100%; height: 100%; border: 0; display: block; }
@@ -598,6 +659,13 @@
        le canevas Blockly se retrouvait haut de 4754 px, et sa corbeille tres
        loin sous la ligne de flottaison. */
     #main-container { display: flex; flex-grow: 1; width: 100%; min-width: 0; min-height: 0; }
+    /* Ordre d'affichage (demande de l'utilisateur, nov. 2026) : blocs | poignee | simulation | code. Le code s'ouvre tout a
+       droite, apres la simulation (ordre du HTML inchange : blocs, code, poignee, simulation). La poignee reste a gauche
+       de la simulation et regle sa largeur comme avant. */
+    #main-container > #blockly-wrapper { order: 1; }
+    #main-container > #simulateur-redimensionneur { order: 2; }
+    #main-container > #simulator-container { order: 3; }
+    #main-container > #code-container { order: 4; }
     /* La zone de blocs prend tout ce que les deux panneaux laissent, au lieu
        d'une part fixe de 50 % : en zoomant, ou en repliant un panneau, elle
        s'elargit au lieu d'etre etranglee par le tiroir de la boite a outils. */
@@ -633,7 +701,7 @@
     #proposition-radio .proposition-radio-primaire { background: #1864ab; border-color: #1864ab; color: #fff; font-weight: 700; }
 
     #code-container { flex: 0 0 24%; min-width: 240px; min-height: 0; height: 100%; background: var(--fond-code); color: var(--texte-code); padding: 15px; box-sizing: border-box; overflow-y: auto; border-left: 2px solid var(--fond-chrome); display: flex; flex-direction: column;}
-    #code-container h3 { margin-top: 0; color: #ff7a33; font-size: 14px; text-transform: uppercase; }
+    #code-container h3 { margin-top: 0; color: var(--violet-texte); font-size: 14px; text-transform: uppercase; }
     .code-entete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .code-entete h3 { margin: 0; }
     #btn-editer-code { font-size: 12px; padding: 5px 10px; margin: 0; background: #4a4a4a; flex: 0 0 auto; }
@@ -651,7 +719,7 @@
     :root[data-contrast="high"] #console-panneau { border-top-width: 2px; border-top-color: #ffffff; }
     /* En-tete et barres harmonises avec l'editeur Arduino R4 (nov. 2026) */
     #console-entete { display: flex; align-items: center; gap: 12px; margin: -8px -12px 0; padding: 0 12px;
-        border-bottom: 2px solid var(--accent-console, #ff7a33); }
+        border-bottom: 2px solid var(--violet-trait); }
     .console-barre { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; }
     .console-barre button { font-size: 12px; padding: 4px 10px; margin: 0; background: #4a4a4a; }
     .console-barre button:hover { background: #5e5e5e; }
@@ -665,7 +733,7 @@
         max-width: 560px; margin: auto; padding: 10px 18px; box-sizing: border-box; overflow: auto; font-size: 12.5px; line-height: 1.55;
         color: var(--texte-saisie); }
     #graph-vide.replie { display: none; }
-    #graph-vide .graph-vide-titre { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--accent-console, #ff7a33); }
+    #graph-vide .graph-vide-titre { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--violet-texte); }
     #graph-vide ol { margin: 0; padding-left: 20px; }
     #graph-vide .graph-vide-note { margin: 6px 0 0; font-size: 11.5px; opacity: 0.85; }
     /* Bord haut de la console : barre a glisser (souris ou doigt) pour regler la hauteur (un.js, « redimensionnement
@@ -697,10 +765,14 @@
         border: none; border-bottom: 3px solid transparent; border-radius: 0; color: #b8b8b8; font-size: 12.5px; letter-spacing: 0.04em;
         text-transform: uppercase; cursor: pointer; }
     .console-onglet:hover { color: var(--texte-code, #fff); background: none; }
-    .console-onglet.actif { color: var(--accent-console, #ff7a33); border-bottom-color: var(--accent-console, #ff7a33); font-weight: 600; }
-    .console-onglet:focus-visible { outline: 2px solid var(--accent-console, #ff7a33); outline-offset: -2px; }
-    :root[data-theme="light"]:not([data-contrast="high"]) #console-panneau { --accent-console: #b33a00; }
-    :root[data-contrast="high"] #console-panneau { --accent-console: #ffffff; }
+    .console-onglet.actif { color: var(--violet-texte); border-bottom-color: var(--violet-onglet); font-weight: 600; }
+    .console-onglet:focus-visible { outline: 2px solid var(--violet-onglet); outline-offset: -2px; }
+    /* Titres des panneaux et accents de la console : violet du bandeau (variante B choisie par l'utilisateur, nov. 2026) ;
+       traits en violet exact, mots en violet eclairci sur fond sombre (contraste 6,4:1 ; le violet exact n'y fait que
+       1,9:1), violet exact sur fond clair, blanc en contraste eleve. */
+    :root { --violet-trait: #6a2c91; --violet-onglet: #8e44c0; --violet-texte: #c08ae6; }
+    :root[data-theme="light"]:not([data-contrast="high"]) { --violet-onglet: #6a2c91; --violet-texte: #6a2c91; }
+    :root[data-contrast="high"] { --violet-trait: #ffffff; --violet-onglet: #ffffff; --violet-texte: #ffffff; }
     :root[data-theme="light"]:not([data-contrast="high"]) .console-onglet:not(.actif),
     :root[data-theme="light"]:not([data-contrast="high"]) .console-barre-titre,
     :root[data-theme="light"]:not([data-contrast="high"]) #graph-etat,
@@ -716,7 +788,7 @@
     .console-ligne[data-src="carte"] { color: #7ee787; }
     .console-ligne[data-src="info"] { color: #b8b8b8; font-style: italic; }
     /* Commandes des blocs Graphique (#G|...) : lues par l'onglet Graphique, pas affichees (un.js) */
-    .console-ligne.console-commande { display: none; }
+    .console-ligne.console-commande, .console-ligne.console-masquee { display: none; }
     #console-saisie { display: flex; gap: 6px; }
     #console-entree { flex: 1 1 auto; min-width: 0; padding: 5px 8px; font-size: 12px; border-radius: 4px;
         background: var(--fond-saisie); color: var(--texte-saisie); border: 1px solid var(--bordure-chrome); }
@@ -853,47 +925,71 @@
        texte 6 px plus loin, marges de 7 px. */
     .blocklyToolboxCategory .blocklyToolboxCategory .blocklyTreeRow { padding: 7px 4px 7px 39px !important; }
     .blocklyToolboxCategory .blocklyToolboxCategory .blocklyTreeRow::before { left: 19px; }
-    /* Visite guidee (tuto.js) : le voile ne bloque pas les clics, l'utilisateur manipule les vrais outils. */
-    #tuto-voile { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 9000; pointer-events: none; }
-    #tuto-spot { display: none; position: fixed; z-index: 9001; pointer-events: none; border-radius: 6px;
-        border: 2px solid #ff5501; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55); transition: all 0.2s ease; }
-    #tuto-bulle { display: none; position: fixed; z-index: 9002; width: 340px; max-width: calc(100vw - 16px); box-sizing: border-box;
-        padding: 14px 16px; background: #fffdf5; color: #1b2733; border: 2px solid #ff5501; border-radius: 10px;
-        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); font-size: 13px; line-height: 1.45; }
-    #tuto-bulle h4 { margin: 0 0 6px; font-size: 15px; color: #1b2733; }
+    /* Visites guidees (tuto.js), apparence d'EasyBloc R4 WiFi (dec. 2026) avec la couleur des visites violette : #660B84
+       (compteur, bouton principal ; blanc dessus 10,8:1), survol #52096A, bouton principal en theme sombre #CA7DE3 (texte
+       #0b1520, 6,6:1). Le voile prend les clics : la page ne reagit pas pendant une visite. */
+    #tuto-voile { display: none; position: fixed; inset: 0; z-index: 9000; background: transparent; cursor: default; }
+    #tuto-voile.sombre { background: rgba(15, 23, 42, 0.62); }
+    #tuto-spot.tuto-trou { display: none; position: fixed; z-index: 9001; pointer-events: none; border-radius: 10px;
+        outline: 3px solid #ffd43b; box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.62); transition: all 0.2s ease; }
+    #tuto-spot.tuto-trou::after { content: ''; position: absolute; inset: -3px; border-radius: 12px; border: 3px solid #ffd43b;
+        animation: tuto-pulse 1.6s ease-out infinite; }
+    @keyframes tuto-pulse { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.06); } }
+    @media (prefers-reduced-motion: reduce) { #tuto-spot.tuto-trou::after { animation: none; } }
+    #tuto-bulle.tuto-bulle { display: none; position: fixed; z-index: 9002; width: 360px; max-width: calc(100vw - 32px);
+        box-sizing: border-box; background: #fff; color: #1f2937; border-radius: 14px; padding: 18px 20px 14px;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, .35); line-height: 1.5; font-size: 15px; font-family: var(--font);
+        max-height: calc(100vh - 16px); overflow-y: auto; }
+    #tuto-bulle .tuto-etape { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+        color: #660B84; margin-bottom: 4px; }
+    #tuto-bulle h2 { margin: 0 0 8px; font-size: 19px; line-height: 1.3; color: #111827; }
     #tuto-bulle p { margin: 0 0 8px; }
-    #tuto-compteur { font-size: 11px; color: #8a3a10; margin-bottom: 2px; }
-    #tuto-consigne { font-weight: bold; color: #8a4b00; }
-    #tuto-fait { display: none; font-weight: bold; color: #1e8449; }
-    #tuto-boutons { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
-    #tuto-nav { display: flex; gap: 6px; }
-    #tuto-bulle button { font-size: 12px; padding: 5px 10px; margin: 0; background: #4a4a4a; color: #fff; }
-    #tuto-bulle button:hover { background: #5e5e5e; }
-    #tuto-bulle #tuto-suivant.pret { background: #27ae60; }
+    #tuto-bulle .tuto-points { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 2px; }
+    #tuto-bulle .tuto-point { width: 8px; height: 8px; border-radius: 50%; background: #dee2e6; }
+    #tuto-bulle .tuto-point.fait { background: #74c0fc; }
+    #tuto-bulle .tuto-point.ici { background: #1c7ed6; width: 20px; border-radius: 4px; }
+    #tuto-bulle .tuto-boutons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    #tuto-bulle .tuto-boutons .espace { flex: 1; }
+    #tuto-bulle button { font-family: inherit; font-size: 14px; font-weight: normal; border-radius: 8px; padding: 8px 14px; margin: 0;
+        cursor: pointer; border: 1px solid #ced4da; background: #fff; color: #343a40; }
+    #tuto-bulle button:hover { background: #f1f3f5; }
+    #tuto-bulle button.principal { background: #660B84; border-color: #660B84; color: #fff; font-weight: 600; }
+    #tuto-bulle button.principal:hover { background: #52096A; }
+    #tuto-bulle button.lien { border: none; background: none; color: #868e96; padding: 8px 4px; text-decoration: underline; }
+    #tuto-bulle button:focus-visible { outline: 3px solid #ffd43b; outline-offset: 2px; }
+    :root:not([data-theme="light"]) #tuto-bulle.tuto-bulle { background: #1f2430; color: #e9ecef; }
+    :root:not([data-theme="light"]) #tuto-bulle h2 { color: #f8f9fa; }
+    :root:not([data-theme="light"]) #tuto-bulle .tuto-etape { color: #CA7DE3; }
+    :root:not([data-theme="light"]) #tuto-bulle button { background: #2b3140; color: #e9ecef; border-color: #495057; }
+    :root:not([data-theme="light"]) #tuto-bulle button.principal { background: #CA7DE3; border-color: #CA7DE3; color: #0b1520; }
+    :root:not([data-theme="light"]) #tuto-bulle button.lien { background: none; color: #adb5bd; }
+    :root[data-contrast="high"] #tuto-bulle.tuto-bulle { border: 3px solid #000; box-shadow: none; }
+    :root:not([data-theme="light"])[data-contrast="high"] #tuto-bulle.tuto-bulle { border-color: #fff; background: #000; }
     /* Decor d'une visite (tuto.js) : menu du clic droit simule, construit a partir du vrai menu, et pointeur. */
-    .tuto-faux { position: fixed; z-index: 9001; pointer-events: none; }
+    .tuto-faux { position: fixed; z-index: 9001; pointer-events: none; font-family: var(--font); }
     .tuto-faux-menu { background: #fff; color: #000; border-radius: 4px; padding: 4px 0; min-width: 190px; font-size: 13px;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
     .tuto-faux-menu div { padding: 6px 20px 6px 14px; white-space: nowrap; }
     .tuto-faux-menu .inactif { color: #aaa; }
-    .tuto-faux-menu .surligne { background: #fff3bf; outline: 2px solid #f59f00; outline-offset: -2px; font-weight: 700; }
+    .tuto-faux-menu .surligne { background: #ffd43b; color: #000; font-weight: 700; }
     .tuto-faux-curseur { width: 22px; height: 22px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
     :root[data-contrast="high"] .tuto-faux-menu { border: 2px solid #000; box-shadow: none; }
     /* Message d'accueil de tuto.js : propose de visiter le menu Fichier (visites guidees). */
+    /* Bulle de bienvenue : bord et fleche de la couleur du bandeau (harmonisation avec EasyBloc R4 WiFi, dec. 2026). */
     #tuto-accueil { position: fixed; z-index: 9003; width: 320px; max-width: calc(100vw - 16px); box-sizing: border-box;
-        padding: 14px 16px; background: #fffdf5; color: #1b2733; border: 2px solid #ff5501; border-radius: 10px;
+        padding: 14px 16px; background: #fffdf5; color: #1b2733; border: 2px solid var(--couleur-bandeau, #6a2c91); border-radius: 10px;
         box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); font-size: 13px; line-height: 1.45; }
     #tuto-accueil h4 { margin: 0 0 6px; font-size: 15px; color: #1b2733; }
     #tuto-accueil p { margin: 0 0 8px; }
     #tuto-accueil-fleche { position: absolute; top: -9px; width: 14px; height: 14px; background: #fffdf5;
-        border-left: 2px solid #ff5501; border-top: 2px solid #ff5501; transform: rotate(45deg); }
+        border-left: 2px solid var(--couleur-bandeau, #6a2c91); border-top: 2px solid var(--couleur-bandeau, #6a2c91); transform: rotate(45deg); }
     #tuto-accueil-label { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; margin-bottom: 10px; }
     #tuto-accueil-boutons { display: flex; justify-content: flex-end; gap: 8px; }
     #tuto-accueil button { font-size: 12px; padding: 5px 10px; margin: 0; background: #4a4a4a; color: #fff; }
     #tuto-accueil button:hover { background: #5e5e5e; }
     #tuto-accueil button.pret { background: #27ae60; }
-    @keyframes tuto-clignote { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 85, 1, 0.9); } 50% { box-shadow: 0 0 0 6px rgba(255, 85, 1, 0); } }
-    .tuto-clignote { animation: tuto-clignote 1.2s ease-in-out infinite; outline: 2px solid #ff5501; }
+    @keyframes tuto-clignote { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 212, 59, 0.9); } 50% { box-shadow: 0 0 0 6px rgba(255, 212, 59, 0); } }
+    .tuto-clignote { animation: tuto-clignote 1.2s ease-in-out infinite; outline: 2px solid #ffd43b; }   /* jaune des visites, comme la R4 */
 
     #banniere-edition-code { display: none; margin: 10px 0; padding: 8px 10px; background: #4a3418;
         border-left: 3px solid #cf4400; color: #ffcc80; font-size: 12px; border-radius: 3px; }
@@ -925,7 +1021,7 @@
        (#simulateur-redimensionneur) fixe ensuite une largeur en pixels, qui l'emporte. */
     #code-container.replie ~ #simulator-container { flex-basis: 37%; }
     #simulator-container { flex: 0 0 24%; min-width: 250px; min-height: 0; height: 100%; background: var(--fond-chrome); display: flex; flex-direction: column; align-items: center; padding: 20px; box-sizing: border-box; border-left: 2px solid var(--fond-chrome-profond); overflow-y: auto; scrollbar-gutter: stable;}
-    #simulator-container h3 { margin-top: 0; color: #ff7a33; font-size: 14px; text-transform: uppercase; width: 100%; text-align: left;}
+    #simulator-container h3 { margin-top: 0; color: var(--violet-texte); font-size: 14px; text-transform: uppercase; width: 100%; text-align: left;}
 
     /* Repositionnement automatique selon la place disponible (demande de
        l'utilisateur, dans le prolongement de la mise a l'echelle fixe de la
@@ -1049,8 +1145,12 @@
        simulateur — un rond blanc pose sur la coque suggerait a tort une
        impression qui n'y est pas. Deplace en etiquette d'interface a cote
        du titre, pas sur le dessin de la carte lui-meme. */
-    #mb-version-tag { display: inline-block; background: #e4c558; color: #191919; font-family: var(--font, sans-serif);
+    /* Pastille « V2 » : violet fonce, texte blanc (harmonisation avec EasyBloc R4 WiFi, dec. 2026 : la R4 met #1f6b6b, son
+       bleu-vert de bandeau assombri ; meme rapport applique au violet #6a2c91 -> #4e216b, contraste du blanc 12:1).
+       Contraste eleve : noir, bord blanc. */
+    #mb-version-tag { display: inline-block; background: #4e216b; color: #fff; font-family: var(--font, sans-serif);
                        font-weight: bold; font-size: 11px; padding: 2px 7px; border-radius: 10px; vertical-align: middle; }
+    :root[data-contrast="high"] #mb-version-tag { background: #000; color: #fff; box-shadow: 0 0 0 1px #fff; }
     /* Accent en coin : deux triangles bleus separes (pas un seul zigzag),
        d'apres la photo officielle micro:bit V2 — un grand triangle et un
        plus petit distinct, avec un espace noir entre les deux. */
@@ -1128,6 +1228,9 @@
        ne tombe plus dans la fente du shield. La secousse y passe par translate et rotate, que ce !important ne bloque
        pas (nov. 2026 : la classe .secoue reste posee apres l'animation, elle ne doit donc rien changer d'autre). */
     #montage-carte #microbit-board { transform: none !important; }
+    /* Carte Kitronik vissee (STOP:bit, LAMP:bit) : la micro:bit est tournee d'un quart de tour, bord a anneaux le long
+       du poteau (montage.js : dessinVissee ; position left/top posee par le script). */
+    #montage-carte.montage-carte-tournee { transform: rotate(90deg); transform-origin: 50% 50%; }
     @keyframes secousse-montage {
         0%, 100% { translate: 0 0; rotate: 0deg; }
         20% { translate: -7px 0; rotate: -2deg; }
@@ -1157,10 +1260,46 @@
     .montage-reglages-bascule[hidden] { display: none; }
     .montage-reglages-bascule:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
     #grove-panneau.montage-reglages > h4 { display: none; }
-    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio) { display: none !important; }
+    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-kitronik):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-porte):not(#grove-sec-iotbit) { display: none !important; }
     /* Bouton poussoir : il s'actionne dans le montage ; seule la case « maintenu enfonce » reste a regler. */
     #grove-panneau.montage-reglages #grove-bouton-appui { display: none; }
     #grove-panneau.montage-reglages.reglages-replies .grove-bloc { display: none !important; }
+    /* Extensions Kitronik (feu, lampadaire, barriere) : toujours visibles, placees AVANT le volet « Reglages des
+       capteurs » (montage.js, rangerTableau : rangee .tab-extensions) ; le montage ne les dessine pas, les replier
+       les faisait disparaitre. */
+    #grove-panneau .tab-extensions { display: flex; flex-wrap: wrap; gap: 0 18px; }
+    /* Scenes 3D communes (cartes Kitronik, kits Technologie Services) : une rangee entiere, a la largeur du panneau.
+       Sans cela, la section prend la largeur de son canevas, qui se regle sur elle : la vue debordait a droite. */
+    #grove-panneau .tab-extensions > #grove-sec-kitronik, #grove-panneau .tab-extensions > #grove-sec-maquettes { flex: 1 1 100%; min-width: 0; }
+    .vue3d canvas { max-width: 100%; }
+    /* Poignee d'angle des vues 3D (pergola-3d.js : preparerAngle) : largeur et hauteur au glisser. Vue elargie : sa
+       section prend la largeur de la vue et sa colonne s'elargit (les autres colonnes se resserrent). */
+    .vue3d { max-width: 100%; }
+    .vue3d-angle { position: absolute; right: 0; bottom: 0; z-index: 2; width: 24px; height: 24px; display: flex;
+                   align-items: flex-end; justify-content: flex-end; cursor: nwse-resize; touch-action: none; color: #f1f1f1;
+                   background: linear-gradient(135deg, transparent 50%, rgba(20,22,27,.55) 50%); border-radius: 0 0 8px 0; }
+    .vue3d-angle svg { width: 14px; height: 14px; margin: 0 3px 3px 0; filter: drop-shadow(0 0 1px rgba(0,0,0,.9)); }
+    .vue3d-angle:hover { background: linear-gradient(135deg, transparent 50%, rgba(40,44,52,.95) 50%); }
+    .vue3d-angle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .grove-bloc.vue3d-largeur-fixe { width: min-content; max-width: 100%; }
+    #grove-panneau .tab-extensions > #grove-sec-kitronik.vue3d-largeur-fixe, #grove-panneau .tab-extensions > #grove-sec-maquettes.vue3d-largeur-fixe { flex: 0 1 auto; }
+    #grove-panneau .tab-col:has(> .vue3d-largeur-fixe:not(.replie):not(.vue3d-commune)) { flex: 0 0 auto; max-width: 100%; }
+    .grove-bloc.vue3d-agrandie .vue3d-angle { display: none; }
+    /* Disposer les modules d'une scene commune (pergola-3d.js : preparerDisposition) : barre en haut a gauche de la vue */
+    .vue3d-dispo { position: absolute; left: 6px; top: 6px; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; max-width: calc(100% - 96px); }
+    .vue3d-dispo-outils { display: flex; flex-wrap: wrap; gap: 4px; }
+    .vue3d-dispo-outils[hidden] { display: none; }
+    .vue3d-dispo button, .vue3d-dispo select { height: 32px; padding: 0 10px; border: 1px solid rgba(255,255,255,.25); border-radius: 6px;
+        background: rgba(20,22,27,.75); color: #f1f1f1; font-size: 12px; cursor: pointer; }
+    .vue3d-dispo select { padding: 0 6px; max-width: 160px; }
+    .vue3d-dispo button.vue3d-dispo-icone { width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .vue3d-dispo button.vue3d-dispo-icone svg { width: 18px; height: 18px; }
+    .vue3d-dispo button:hover, .vue3d-dispo select:hover { background: rgba(40,44,52,.95); }
+    .vue3d-dispo button[aria-pressed="true"] { background: #ffd54a; color: #1b1e24; font-weight: 600; border-color: #ffd54a; }
+    .vue3d-dispo button:disabled { opacity: .45; cursor: default; }
+    .vue3d-dispo button:focus-visible, .vue3d-dispo select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .grove-bloc.vue3d-agrandie .vue3d { width: auto !important; }
+    .grove-bloc.vue3d-agrandie.vue3d-largeur-fixe { width: auto; max-width: none; }
     #grove-panneau.montage-reglages.reglages-vides { display: none !important; }
     .montage-appui { cursor: pointer; touch-action: none; }
     .montage-appui:focus { outline: none; }
@@ -1169,6 +1308,7 @@
     .mv-manette { transition: transform 0.15s ease-out; }
     .montage-4d { transform-origin: 0 0; display: flex; align-items: center; }
     .mv-palonnier { transform-box: view-box; transition: transform 0.25s ease-out; }
+    .mv-kbras { transform-box: view-box; transition: transform 1s ease-in-out; }   /* barriere ACCESS:bit cablee (montage.js) */
     .mv-palonnier.mv-tourne { animation: servo-tour var(--duree, 2s) linear infinite; transition: none; }
     .mv-palonnier.mv-tourne.inverse { animation-direction: reverse; }
     /* Servomoteur dessine d'apres le modele : roue du servo continu (meme vitesse que le cadran de « Peripheriques ») */
@@ -1182,6 +1322,7 @@
         #montage-scene .dfr-roue.tourne, .mv-palonnier.mv-tourne, .mv-roue-servo.mv-tourne { animation: none; }
         .mv-onde.actif { animation: none; opacity: 0.9; }
         .mv-palonnier, #montage-scene .dfr-axe { transition: none !important; }
+        .mv-kbras { transition: none !important; }   /* barriere ACCESS:bit : position finale sans animation */
     }
     /* Motor:bit : serigraphie noire sur carte blanche, cartouches blancs sur fond noir (montage.js). */
     .montage-serigraphie-noire { fill: #111; font: 700 7px sans-serif; }
@@ -1207,6 +1348,38 @@
         display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 8px;
         background: #3b1212; color: #ffd0d0; border: 2px solid #e24b4a; font: 600 14px/1.4 sans-serif; }
     #montage-alerte[hidden] { display: none; }
+    /* Notice verte du cablage d'office au depot d'un bloc (montage.js, montrerNoticeCablage) : en bas du montage. */
+    #montage-notice { position: absolute; bottom: 8px; left: 8px; right: 8px; z-index: 5; margin: 0;
+        display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 8px;
+        background: #12301d; color: #c9f2d6; border: 2px solid #2fae5b; font: 600 14px/1.4 sans-serif; }
+    #montage-notice[hidden] { display: none; }
+    #montage-notice span { display: flex; align-items: center; gap: 8px; }
+    #montage-notice svg { flex: 0 0 auto; color: #6fe39a; }
+    #montage-notice .montage-notice-boutons { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; }
+    #montage-notice .montage-annuler, #montage-notice .montage-autre { flex: 0 0 auto; min-height: 36px; padding: 6px 14px; font: inherit; color: #fff;
+        background: transparent; border: 1.5px solid currentColor; border-radius: 6px; cursor: pointer; }
+    #montage-notice .montage-annuler:hover, #montage-notice .montage-autre:hover { background: rgba(255,255,255,0.12); }
+    #montage-notice .montage-annuler:focus-visible, #montage-notice .montage-autre:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
+    :root[data-theme="light"] #montage-notice { background: #eaf6ee; color: #1d5a33; border-color: #2e8b50; }
+    :root[data-theme="light"] #montage-notice svg { color: #2e8b50; }
+    :root[data-theme="light"] #montage-notice .montage-annuler, :root[data-theme="light"] #montage-notice .montage-autre { color: #1d5a33; }
+    :root[data-theme="light"] #montage-notice .montage-annuler:hover, :root[data-theme="light"] #montage-notice .montage-autre:hover { background: rgba(0,0,0,0.06); }
+    :root[data-contrast="high"] #montage-notice { background: #000; color: #fff; border-color: #6fe39a; }
+    :root[data-theme="light"][data-contrast="high"] #montage-notice { background: #fff; color: #000; border-color: #1d5a33; }
+    /* Extension IoT:bit (nov. 2026) : etat du WiFi, de ThingSpeak et de MQTT dans « Peripheriques ». */
+    .iotbit-etat { font-size: 12px; line-height: 1.6; }
+    .iotbit-etat .iotbit-ligne { display: flex; align-items: center; gap: 6px; }
+    .iotbit-etat .iotbit-voyant { width: 9px; height: 9px; border-radius: 50%; background: #6b7078; flex: 0 0 auto; }
+    .iotbit-etat .iotbit-voyant.ok { background: #2fd16a; }
+    .iotbit-etat .iotbit-voyant.ko { background: #e2261f; }
+    .iotbit-etat .iotbit-journal { margin: 2px 0 0 15px; color: #7fd3e6; }
+    :root[data-theme="light"] .iotbit-etat .iotbit-journal { color: #0b5f70; }
+    .iotbit-note { margin: 4px 0 0; font-size: 11px; opacity: 0.8; }
+    /* Bouton « Cabler automatiquement » (cartes Kitronik en conflit, montage.js) : cliquable malgre le bandeau. */
+    #montage-alerte .montage-cabler-auto { pointer-events: auto; margin-top: 8px; min-height: 36px; padding: 6px 14px; font: inherit;
+        font-weight: 600; color: #fff; background: #a32d2d; border: 0; border-radius: 6px; cursor: pointer; }
+    #montage-alerte .montage-cabler-auto:hover { background: #8a2323; }
+    #montage-alerte .montage-cabler-auto:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
     #montage-alerte span { display: flex; align-items: center; gap: 8px; }
     #montage-alerte svg { flex: 0 0 auto; color: #ff8a80; }
     :root[data-theme="light"] #montage-alerte { background: #fcebeb; color: #791f1f; border-color: #a32d2d; }
@@ -1276,8 +1449,6 @@
     /* Fleches en croix = deplacer un module (montage.js) ; bouton et joystick se deplacent par leurs libelles. */
     .montage-cadre-echelle .montage-module { cursor: move; }
     .montage-cadre-echelle .montage-module.montage-appui { cursor: pointer; }
-    /* Ruban de LED : fixe au-dessus de la carte, il ne se deplace pas */
-    .montage-cadre-echelle .montage-module[data-fixe] { cursor: default; }
     /* Modules dessines d'apres le modele (bouton) : doigt sur la touche seulement, fleches ailleurs. */
     .montage-cadre-echelle .montage-module.montage-appui:has(.mv-appui),
     .montage-cadre-echelle .montage-module.montage-appui:has(.mv-manche) { cursor: move; }
@@ -1358,6 +1529,9 @@
     #grove-panneau h4 { margin: 0 0 10px 0; color: #b39ddb; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
     .grove-bloc { margin-bottom: 12px; font-size: 12px; color: var(--texte-chrome); }
     .grove-titre { display: block; margin-bottom: 4px; color: #b8b8b8; }
+    /* Theme clair (nov. 2026) : le gris #b8b8b8 du theme sombre ne contrastait qu'a 1,85:1 sur le fond clair. */
+    :root[data-theme="light"] .grove-titre { color: #4a4d55; }
+    :root[data-theme="light"][data-contrast="high"] .grove-titre { color: #000; }
     .grove-bloc label { display: block; margin: 3px 0; }
     .grove-bloc input[type="range"] { width: 100%; vertical-align: middle; }
     .grove-case { display: flex !important; align-items: center; gap: 6px; }
@@ -1425,8 +1599,8 @@
        Gabarit volontairement plus grand que les autres modules dessinés du
        simulateur (Kitrobot, LiDAR) : c'est le robot qu'on regarde le plus
        longtemps à l'écran, la lisibilité du détail prime ici sur la
-       cohérence stricte de taille. Les deux petites DEL reflètent l'état
-       réel des DEL RGB du programme (voir dessinerDelsMaqueen dans un.js)
+       cohérence stricte de taille. Les deux petites LED reflètent l'état
+       réel des LED RGB du programme (voir dessinerDelsMaqueen dans un.js)
        — pas juste décoratif. */
     #maqueen-robot { position: absolute; width: 56px; height: 49px; left: 50%; top: 50%;   /* Plus V3, proportions reelles (oct. 2026) */
                      transform: translate(-50%, -50%); cursor: grab; touch-action: none; }
@@ -1439,7 +1613,7 @@
        dorées. Un tracé vectoriel suit le contour réel bien plus fidèlement
        qu'un empilement de rectangles CSS — voir PROMPT_RECREATION.md pour
        le choix (CSS repoussé au maximum d'abord, SVG ensuite sur demande
-       explicite). Les éléments dynamiques (DEL, capteurs de ligne, avant)
+       explicite). Les éléments dynamiques (LED, capteurs de ligne, avant)
        restent des <div> par-dessus, inchangés : seule la carrosserie
        statique est passée en SVG. */
     #maqueen-robot-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -1719,6 +1893,105 @@
     .module-led { fill: #5a2a2a; transition: fill .15s; }
     .actif .module-led { fill: #ff3b30; }
     #grove-relais { display: flex; flex-wrap: wrap; gap: 8px; }
+    /* Extension Kitronik STOP:bit (nov. 2026) : feu tricolore dessine, allume d'apres P0 (rouge), P1 (orange), P2 (vert). */
+    .stopbit-module { display: flex; align-items: center; gap: 12px; }
+    [id^="grove-stopbit-visuel"] { flex: 0 0 auto; }
+    /* Plusieurs exemplaires (dec. 2026) : cote a cote, numerotes, passant a la ligne si la colonne est etroite */
+    .exemplaires.plusieurs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 12px; }
+    .exemplaires.plusieurs > .exemplaire { box-sizing: border-box; min-width: 0; padding: 6px 8px; border: 1px solid var(--bordure, #555); border-radius: 6px; }
+    .exemplaire[hidden], .exemplaire-titre[hidden] { display: none; }
+    .exemplaire-titre { font-weight: 600; font-size: 12px; margin-bottom: 4px; }
+    .exemplaires.plusieurs .stopbit-module { flex-wrap: wrap; }
+    .exemplaires.plusieurs input[type="range"] { width: 100%; }
+    /* Portes 2 et 3 : la boussole ne mesure que la porte 1, seul le passage devant le detecteur se simule */
+    .exemplaire:not([data-n="1"]) .porte-choix { display: none; }
+    .stopbit-carte { fill: #26262b; stroke: #0d0d10; stroke-width: 2; }
+    .stopbit-visiere { fill: #111114; }
+    .stopbit-feu { transition: fill .12s, filter .12s; }
+    .stopbit-feu.rouge { fill: #4a1714; }
+    .stopbit-feu.orange { fill: #4a3410; }
+    .stopbit-feu.vert { fill: #133a22; }
+    .stopbit-feu.rouge.allume { fill: #ff3b30; filter: drop-shadow(0 0 5px #ff3b30); }
+    .stopbit-feu.orange.allume { fill: #ffb000; filter: drop-shadow(0 0 5px #ffb000); }
+    .stopbit-feu.vert.allume { fill: #2fd16a; filter: drop-shadow(0 0 5px #2fd16a); }
+    .stopbit-marque { fill: #d0d0d6; font-size: 7px; font-family: sans-serif; font-weight: 600; }
+    .stopbit-legende { font-size: 11px; line-height: 1.6; }
+    .stopbit-legende b { font-weight: 600; }
+    @media (prefers-reduced-motion: reduce) { .stopbit-feu { transition: none; } }
+    /* Extensions Kitronik LAMP:bit et ACCESS:bit (nov. 2026) : lampadaire et barriere dessines (un.js). */
+    .lampbit-poteau { fill: #8a8f98; }
+    .lampbit-tete { fill: #6b7078; stroke: #3a3d42; stroke-width: 1.5; }
+    .lampbit-ampoule { fill: #55524a; transition: fill .15s, filter .15s; }
+    .lampbit-halo { fill: #ffe9a8; opacity: 0; transition: opacity .15s; }
+    #grove-lampbit-visuel.allume .lampbit-ampoule { fill: #fff6d0; filter: drop-shadow(0 0 6px #ffd860); }
+    #grove-lampbit-visuel.allume .lampbit-halo { opacity: .35; }
+    #grove-sec-lampbit input[type=range] { width: 100%; }
+    .accessbit-poteau { fill: #8a8f98; }
+    .accessbit-bras-fond { fill: #f4f4f4; stroke: #18181b; stroke-width: 1; }
+    .accessbit-bande { fill: #d62828; }
+    .accessbit-pivot { fill: #9aa0a6; }
+    #grove-accessbit-bras { transition: transform 1s ease-in-out; }
+    @media (prefers-reduced-motion: reduce) { .lampbit-ampoule, .lampbit-halo, #grove-accessbit-bras { transition: none; } }
+    /* Kit pergola Technologie Services (dec. 2026) : un.js, dessinerPergola */
+    .pergola-mur { fill: #d9c49c; stroke: #9c8357; stroke-width: 1; }
+    .pergola-bois { fill: #a8743f; }
+    .pergola-lame { fill: #c58f52; stroke: #7a5228; stroke-width: .8; transform-box: fill-box; transform-origin: center;
+                    transition: transform .6s ease-in-out; }
+    .pergola-led { transition: fill .15s; }
+    .pergola-sol { stroke: #8a8a8a; stroke-width: 2; }
+    .pergola-capteur { fill: #1f5fbf; }
+    .pergola-piste { stroke: #e3e3e3; stroke-width: .8; }
+    #grove-pergola-gouttes line { stroke: #4f9fe0; stroke-width: 1.6; stroke-linecap: round; }
+    #grove-sec-pergola input[type=range] { width: 100%; }
+    /* Vues 3D des kits Technologie Services (pergola-3d.js, portail-3d.js ; dec. 2026) : remplacent le dessin quand WebGL
+       est disponible. Poignee de hauteur + bouton plein cadre (variante C validee). */
+    .vue3d { position: relative; width: 100%; height: 220px; border-radius: 8px 8px 0 0; overflow: hidden; background: #1b1e24; cursor: grab; touch-action: none; }
+    .vue3d:active { cursor: grabbing; }
+    .vue3d canvas { display: block; }
+    .vue3d-aide { font-size: 12px; opacity: .75; margin: 2px 0 6px; }
+    .vue3d-bouton { position: absolute; top: 6px; right: 6px; z-index: 2; height: 32px; min-width: 32px; padding: 0 6px;
+        display: flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid rgba(255,255,255,.25); border-radius: 6px;
+        background: rgba(20,22,27,.75); color: #f1f1f1; cursor: pointer; font-size: 12px; }
+    .vue3d-bouton:hover { background: rgba(40,44,52,.95); }
+    .vue3d-bouton:focus-visible, .vue3d-poignee:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .vue3d-bouton svg { width: 18px; height: 18px; }
+    .vue3d-bouton.vue3d-second { right: 44px; }
+    .vue3d-poignee { height: 12px; margin-bottom: 6px; background: #3a3f48; border-radius: 0 0 8px 8px; cursor: ns-resize;
+        display: flex; align-items: center; justify-content: center; touch-action: none; }
+    .vue3d-poignee[hidden] { display: none; }
+    .vue3d-poignee::before { content: ''; width: 36px; height: 4px; border-radius: 2px; background: #a9b0bc; }
+    .vue3d-poignee:hover { background: #4a505b; }
+    .vue3d-voile { position: fixed; inset: 0; z-index: 8990; background: rgba(0,0,0,.6); }
+    .grove-bloc.vue3d-agrandie { position: fixed; z-index: 8995; inset: 4vh 4vw; display: flex; flex-direction: column;
+        box-sizing: border-box; padding: 14px 16px; border-radius: 12px; background: #24272e; color: #e8e8e8; overflow: auto; }
+    .grove-bloc.vue3d-agrandie .vue3d { flex: 1 1 auto; height: auto !important; min-height: 240px; border-radius: 8px; margin-bottom: 6px; }
+    .grove-bloc.vue3d-agrandie .vue3d-poignee { display: none; }
+    .grove-bloc.vue3d-agrandie .grove-titre { font-size: 16px; }
+    .portail-legende { font-size: 13px; line-height: 1.5; }
+    /* Kit porte d'entree (dec. 2026) : choix Fermee / Ouverte (boutons a bascule) et bouton Passage, sous la vue 3D */
+    .porte-commandes { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 6px; }
+    .porte-choix { display: flex; border: 1px solid var(--bordure, #555); border-radius: 6px; overflow: hidden; }
+    .porte-choix button, .porte-passage { min-height: 32px; padding: 0 12px; border: 0; background: transparent; color: inherit;
+        font-size: 13px; cursor: pointer; }
+    .porte-choix button + button { border-left: 1px solid var(--bordure, #555); }
+    .porte-choix button[aria-pressed="true"] { background: #C2410C; color: #fff; font-weight: 600; }
+    .porte-passage { border: 1px solid var(--bordure, #555); border-radius: 6px; }
+    .porte-passage.actif { background: #e8661e; color: #fff; border-color: #e8661e; }
+    .porte-choix button:focus-visible, .porte-passage:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    /* Scene commune (maquettes-3d.js) : choix du decor en bas a gauche ; elle remplace les vues des sections Pergola et Portail */
+    .vue3d-decor { position: absolute; left: 6px; bottom: 6px; z-index: 2; display: flex; border: 1px solid rgba(255,255,255,.25);
+        border-radius: 6px; overflow: hidden; }
+    .vue3d-decor button { height: 32px; padding: 0 12px; border: 0; background: rgba(20,22,27,.75); color: #f1f1f1; font-size: 12px; cursor: pointer; }
+    .vue3d-decor button + button { border-left: 1px solid rgba(255,255,255,.25); }
+    .vue3d-decor button:hover { background: rgba(40,44,52,.95); }
+    .vue3d-decor button[aria-pressed="true"] { background: #f1f1f1; color: #1b1e24; font-weight: 600; }
+    .vue3d-decor button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .grove-bloc.vue3d-commune .vue3d, .grove-bloc.vue3d-commune .vue3d-poignee, .grove-bloc.vue3d-commune .vue3d-aide,
+    .grove-bloc.vue3d-commune [id^="grove-pergola-visuel"] { display: none !important; }
+    /* Scene des cartes Kitronik (kitronik-3d.js) : elle remplace les petits dessins du feu, du lampadaire et de la barriere */
+    .grove-bloc.vue3d-commune [id^="grove-stopbit-visuel"], .grove-bloc.vue3d-commune [id^="grove-lampbit-visuel"],
+    .grove-bloc.vue3d-commune [id^="grove-accessbit-visuel"] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { .pergola-lame, .pergola-led { transition: none; } }
     .relais-module { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
     .relais-boitier { fill: #2f63c9; stroke: #1a3f86; stroke-width: 2; }
     .relais-marque { fill: #cfe0ff; font-size: 8px; font-family: sans-serif; }
@@ -1820,19 +2093,58 @@
     }
     body { background: var(--ec-page); }
 
-    /* ═══ THEMES DE SAISON (Halloween, Noel) : menu Affichage > Saison, bandeau.js ═══
+    /* ═══ THEMES DE SAISON (printemps, ete, automne, Noel, micro:bit, meteo, salon) : menu Affichage > Saison, bandeau.js ═══
        Variantes du theme sombre en contraste normal seulement (le clair et le contraste eleve passent avant).
        Les couleurs des blocs et des puces ne changent pas : elles servent de repere aux eleves.
        Decorations dans #deco-saison (cree par bandeau.js) : jamais cliquables, animations coupees si
        le systeme demande de reduire les animations. */
-    :root[data-saison="halloween"]:not([data-theme="light"]):not([data-contrast="high"]) {
-      --bandeau-sombre: #2b1740; --accent-fonce: #ff7a1a;
-      --fond-saisie: #0c0814; --texte-saisie: #f3e8ff; --fond-code: #120c1c; --bordure-chrome: #4a2e5e;
-      --ec-page: #0c0814; --ec-cat-hover: #2a1f3a; --ec-cat-sel: #3a2552; --ec-cat-lisere: #ff7a1a;
-      --ec-grille: #2a2036; --ec-flyout: #1d1530;
-      --ec-sim: #120c1c; --ec-bord: #3a2552; --ec-code: #120c1c; --ec-code-bord: #3a2552;
-      --ec-pan: #1d1530; --ec-pan-bord: #3a2552; --ec-sep: #3a2552;
+    :root[data-saison="printemps"]:not([data-theme="light"]):not([data-contrast="high"]) {
+      --bandeau-sombre: #2f7d4a; --accent-fonce: #f783ac;
+      --fond-saisie: #0b1610; --texte-saisie: #e6f7ec; --fond-code: #0e1c13; --bordure-chrome: #2e5a3d;
+      --ec-page: #0b1610; --ec-cat-hover: #1c3626; --ec-cat-sel: #24452f; --ec-cat-lisere: #f783ac;
+      --ec-grille: #1c3024; --ec-flyout: #14261b;
+      --ec-sim: #0f1d15; --ec-bord: #24452f; --ec-code: #0e1c13; --ec-code-bord: #24452f;
+      --ec-pan: #14261b; --ec-pan-bord: #24452f; --ec-sep: #24452f;
     }
+    :root[data-saison="ete"]:not([data-theme="light"]):not([data-contrast="high"]) {
+      --bandeau-sombre: #0b6e99; --accent-fonce: #ffd43b;
+      --fond-saisie: #071824; --texte-saisie: #e3f2fb; --fond-code: #0a1d2b; --bordure-chrome: #1f4f6e;
+      --ec-page: #071824; --ec-cat-hover: #13354d; --ec-cat-sel: #163d57; --ec-cat-lisere: #ffd43b;
+      --ec-grille: #13304a; --ec-flyout: #0d2738;
+      --ec-sim: #0a1d2b; --ec-bord: #163d57; --ec-code: #0a1d2b; --ec-code-bord: #163d57;
+      --ec-pan: #0d2738; --ec-pan-bord: #163d57; --ec-sep: #163d57;
+    }
+    :root[data-saison="automne"]:not([data-theme="light"]):not([data-contrast="high"]) {
+      --bandeau-sombre: #8a3b12; --accent-fonce: #fd7e14;
+      --fond-saisie: #140c06; --texte-saisie: #fbeee2; --fond-code: #1a1009; --bordure-chrome: #5a3418;
+      --ec-page: #140c06; --ec-cat-hover: #33200f; --ec-cat-sel: #3d2512; --ec-cat-lisere: #fd7e14;
+      --ec-grille: #2e1d10; --ec-flyout: #24160c;
+      --ec-sim: #1a1009; --ec-bord: #3d2512; --ec-code: #1a1009; --ec-code-bord: #3d2512;
+      --ec-pan: #24160c; --ec-pan-bord: #3d2512; --ec-sep: #3d2512;
+    }
+    :root[data-saison="microbit"]:not([data-theme="light"]):not([data-contrast="high"]) {
+      --bandeau-sombre: #1d2a3a; --accent-fonce: #00c853;
+      --fond-saisie: #0a1118; --texte-saisie: #e3f0ea; --fond-code: #0c141c; --bordure-chrome: #2a4256;
+      --ec-page: #0a1118; --ec-cat-hover: #182a38; --ec-cat-sel: #1d3040; --ec-cat-lisere: #00c853;
+      --ec-grille: #172634; --ec-flyout: #111c27;
+      --ec-sim: #0c141c; --ec-bord: #1d3040; --ec-code: #0c141c; --ec-code-bord: #1d3040;
+      --ec-pan: #111c27; --ec-pan-bord: #1d3040; --ec-sep: #1d3040;
+    }
+    :root[data-saison="meteo"]:not([data-theme="light"]):not([data-contrast="high"]) {
+      --bandeau-sombre: #3a4652; --accent-fonce: #adb5bd;
+      --fond-saisie: #0a1017; --texte-saisie: #e6edf5; --fond-code: #0e151d; --bordure-chrome: #2e3f52;
+      --ec-page: #0a1017; --ec-cat-hover: #1b2a3a; --ec-cat-sel: #22344a; --ec-cat-lisere: #74c0fc;
+      --ec-grille: #1a2735; --ec-flyout: #142130;
+      --ec-sim: #0e151d; --ec-bord: #22344a; --ec-code: #0e151d; --ec-code-bord: #22344a;
+      --ec-pan: #142130; --ec-pan-bord: #22344a; --ec-sep: #22344a;
+    }
+    :root[data-saison="meteo"][data-meteo="soleil"]:not([data-theme="light"]):not([data-contrast="high"]) { --bandeau-sombre: #1971c2; --accent-fonce: #ffd43b; }
+    :root[data-saison="meteo"][data-meteo="nuit"]:not([data-theme="light"]):not([data-contrast="high"]) { --bandeau-sombre: #1b1f3b; --accent-fonce: #b197fc; }
+    :root[data-saison="meteo"][data-meteo="nuages"]:not([data-theme="light"]):not([data-contrast="high"]) { --bandeau-sombre: #495867; --accent-fonce: #ced4da; }
+    :root[data-saison="meteo"][data-meteo="pluie"]:not([data-theme="light"]):not([data-contrast="high"]) { --bandeau-sombre: #364a63; --accent-fonce: #74c0fc; }
+    :root[data-saison="meteo"][data-meteo="orage"]:not([data-theme="light"]):not([data-contrast="high"]) { --bandeau-sombre: #2c2541; --accent-fonce: #ffd43b; }
+    :root[data-saison="meteo"][data-meteo="neige"]:not([data-theme="light"]):not([data-contrast="high"]) { --bandeau-sombre: #4a6075; --accent-fonce: #f1f3f5; }
+    :root[data-saison="meteo"][data-meteo="brouillard"]:not([data-theme="light"]):not([data-contrast="high"]) { --bandeau-sombre: #55606b; --accent-fonce: #ced4da; }
     :root[data-saison="noel"]:not([data-theme="light"]):not([data-contrast="high"]) {
       --bandeau-sombre: #b3122e; --accent-fonce: #f1f3f5;
       --fond-saisie: #08131f; --texte-saisie: #e3eefa; --fond-code: #0b1826; --bordure-chrome: #2a4a6b;
@@ -1857,34 +2169,104 @@
     }
     :root:is([data-saison="salon"], :not([data-saison])):not([data-theme="light"]):not([data-contrast="high"]) #toolbar {
       background: #6a2c91; border-bottom: none; }   /* violet uni, sans degrade ni filet magenta (demande de l'utilisateur, nov. 2026) */
-    /* Filet du bandeau : neige (Noel) ; rayures « bonbon » orange, jaune, blanc (Halloween) ; magenta (salon). */
-    :root[data-saison]:not([data-theme="light"]):not([data-contrast="high"]) #toolbar { border-bottom-color: var(--accent-fonce); }
-    :root[data-saison="halloween"]:not([data-theme="light"]):not([data-contrast="high"]) #toolbar {
-      border-bottom: 4px solid #ff7a1a;
-      border-image: repeating-linear-gradient(90deg, #ff7a1a 0 18px, #ffd43b 18px 36px, #fff4e6 36px 54px) 1; }
+    /* Filet du bandeau : couleur d'accent du theme (4 px) ; salon : aucun (regle ci-dessus). */
+    :root[data-saison]:not([data-saison="salon"]):not([data-theme="light"]):not([data-contrast="high"]) #toolbar {
+      border-bottom: 4px solid var(--accent-fonce); }
     #tb-saison, #deco-saison, #guirlande-saison { display: none; }
     :root[data-saison]:not([data-theme="light"]):not([data-contrast="high"]) #tb-saison { display: block; font-size: 20px; line-height: 1; margin: 0 2px; user-select: none; }
     :root[data-saison]:not([data-theme="light"]):not([data-contrast="high"]) #deco-saison {
       display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 60; }
     #deco-saison > * { position: absolute; display: none; }
-    :root[data-saison="halloween"] #deco-saison > .deco-halloween, :root[data-saison="noel"] #deco-saison > .deco-noel,
-    :root[data-saison="salon"] #deco-saison > .deco-salon { display: block; }
+    :root[data-saison="printemps"] #deco-saison > .deco-printemps,
+    :root[data-saison="ete"] #deco-saison > .deco-ete,
+    :root[data-saison="automne"] #deco-saison > .deco-automne,
+    :root[data-saison="noel"] #deco-saison > .deco-noel,
+    :root[data-saison="microbit"] #deco-saison > .deco-microbit,
+    :root[data-saison="salon"] #deco-saison > .deco-salon,
+    :root[data-saison="meteo"][data-meteo="soleil"] #deco-saison > .m-soleil,
+    :root[data-saison="meteo"][data-meteo="nuit"] #deco-saison > .m-nuit,
+    :root[data-saison="meteo"][data-meteo="nuages"] #deco-saison > .m-nuages,
+    :root[data-saison="meteo"][data-meteo="pluie"] #deco-saison > .m-pluie,
+    :root[data-saison="meteo"][data-meteo="orage"] #deco-saison > .m-orage,
+    :root[data-saison="meteo"][data-meteo="neige"] #deco-saison > .m-neige,
+    :root[data-saison="meteo"][data-meteo="brouillard"] #deco-saison > .m-brouillard { display: block; }
     #deco-saison svg { overflow: visible; }
 
-    /* Halloween « Nuit hantee » : lune, manoir aux fenetres allumees, chauves-souris, toile, citrouilles, brume. */
-    .deco-lune { top: 16px; right: 64px; width: 70px; height: 70px; filter: drop-shadow(0 0 18px rgba(255, 232, 163, 0.45)); }
-    .deco-toile { top: 0; right: 0; width: 110px; height: 110px; opacity: 0.55; }
-    .deco-manoir { right: 100px; bottom: 0; width: 190px; height: 130px; }
-    .deco-citrouilles { right: 300px; bottom: 6px; width: 96px; height: 46px; }
-    .deco-chauves { top: 24px; right: 160px; width: 280px; height: 110px; }
-    .deco-chauves .chauve { animation: deco-vole 6s ease-in-out infinite; transform-box: fill-box; }
-    .deco-chauves .chauve:nth-child(2) { animation-duration: 7.5s; animation-delay: -2s; }
-    .deco-chauves .chauve:nth-child(3) { animation-duration: 5s; animation-delay: -4s; }
-    @keyframes deco-vole { 0%, 100% { transform: translate(0, 0) scaleY(1); } 25% { transform: translate(-40px, -10px) scaleY(0.6); }
-      50% { transform: translate(-70px, 6px) scaleY(1); } 75% { transform: translate(-30px, 12px) scaleY(0.6); } }
-    .deco-brume { left: 0; right: 0; bottom: 0; height: 80px;
-      background: linear-gradient(to top, rgba(200, 190, 230, 0.2), rgba(200, 190, 230, 0)); animation: deco-brume 7s ease-in-out infinite alternate; }
+    /* Printemps « Jardin en fleurs » : prairie, tulipes et marguerites, petales qui tombent, papillon. */
+    .deco-prairie { left: 0; right: 0; bottom: 0; width: 100%; height: 40px; }   /* basse : laisse voir la corbeille */
+    .deco-fleurs { right: 170px; bottom: 6px; width: 170px; height: 80px; }
+    .deco-petales { inset: 0; opacity: 0.8;
+      background-image: radial-gradient(5px 3px, #ffc9de 92%, transparent 100%), radial-gradient(4px 2.5px, #fcc2d7 92%, transparent 100%);
+      background-size: 150px 130px, 110px 170px; background-position: 0 0, 60px 40px; animation: deco-petales 16s linear infinite; }
+    @keyframes deco-petales { to { background-position: 90px 130px, -50px 210px; } }
+    .deco-papillon { top: 40px; right: 120px; width: 46px; height: 40px; animation: deco-papillon-vol 9s ease-in-out infinite; }
+    .deco-papillon .aile { transform-box: fill-box; transform-origin: right center; animation: deco-battre 0.5s ease-in-out infinite alternate; }
+    .deco-papillon .aile-d { transform-origin: left center; }
+    @keyframes deco-battre { to { transform: scaleX(0.35); } }
+    @keyframes deco-papillon-vol { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(-60px, 18px); } 60% { transform: translate(-20px, -14px); } }
+
+    /* Ete « Bord de mer » : soleil qui pulse, mouettes, vagues qui ondulent, plage et palmier. */
+    .deco-soleil { top: 18px; right: 40px; width: 76px; height: 76px; }
+    .deco-soleil .rayons { transform-box: fill-box; transform-origin: center; animation: deco-tourne 40s linear infinite; }
+    .deco-soleil .disque { transform-box: fill-box; transform-origin: center; animation: deco-pulse 4s ease-in-out infinite; }
+    @keyframes deco-tourne { to { transform: rotate(360deg); } }
+    @keyframes deco-pulse { 50% { transform: scale(1.08); } }
+    .deco-mouettes { top: 70px; right: 170px; width: 90px; height: 30px; }
+    .deco-vagues, .deco-vagues-2 { left: 0; right: 0; bottom: 0; height: 30px; background-repeat: repeat-x;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='30'%3E%3Cpath d='M0 12 Q20 2 40 12 T80 12 V30 H0Z' fill='%234dabf7'/%3E%3C/svg%3E");
+      animation: deco-vague 6s linear infinite; }
+    .deco-vagues { bottom: 10px; opacity: 0.55; animation-duration: 9s; animation-direction: reverse; }
+    @keyframes deco-vague { to { background-position: 80px 0; } }
+    .deco-plage { right: 150px; bottom: 0; width: 230px; height: 120px; }   /* a gauche de la corbeille et du zoom */
+
+    /* Automne « Foret d'automne » : feuilles qui tombent en tournoyant, sol de feuilles, champignon, gland. */
+    .deco-sol { left: 0; right: 0; bottom: 0; width: 100%; height: 36px; }
+    .deco-sous-bois { right: 180px; bottom: 4px; width: 110px; height: 50px; }
+    .deco-feuille { top: -40px; width: 26px; height: 26px; animation: deco-feuille 12s linear infinite; }
+    .deco-feuille > svg { animation: deco-tournoie 3s ease-in-out infinite alternate; }
+    @keyframes deco-feuille { 0% { top: -40px; transform: translateX(0); } 50% { transform: translateX(-50px); } 100% { top: 105%; transform: translateX(20px); } }
+    @keyframes deco-tournoie { from { transform: rotate(-40deg); } to { transform: rotate(60deg); } }
+
+    /* micro:bit « Circuit imprime » : matrice de LED dont le coeur bat, pistes qui s'allument, connecteur dore. */
+    .deco-matrice { top: 20px; right: 30px; width: 96px; height: 96px; }
+    .deco-matrice .coeur { transform-box: fill-box; transform-origin: center; animation: deco-coeur 1.4s ease-in-out infinite; }
+    @keyframes deco-coeur { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.12); } 25% { transform: scale(0.96); } }
+    .deco-connecteur { right: 150px; bottom: 0; width: 240px; height: 36px; }
+
+    /* Meteo : ambiance selon le temps local (bandeau.js). Soleil, nuit etoilee, nuages qui passent, pluie, eclair,
+       neige (memes flocons que Noel), brume. */
+    .deco-nuages { top: 10px; right: 20px; width: 300px; height: 90px; animation: deco-nuages 30s ease-in-out infinite alternate; }
+    @keyframes deco-nuages { to { transform: translateX(-80px); } }
+    .deco-pluie { inset: 0; opacity: 0.55;
+      background-image: repeating-linear-gradient(105deg, transparent 0 22px, rgba(116, 192, 252, 0.9) 22px 23.5px, transparent 23.5px 48px);
+      background-size: 100% 60px; -webkit-mask-image: repeating-linear-gradient(transparent 0 6px, #000 6px 20px);
+      mask-image: repeating-linear-gradient(transparent 0 6px, #000 6px 20px); animation: deco-pluie 0.6s linear infinite; }
+    @keyframes deco-pluie { to { background-position: -16px 60px; } }
+    .deco-eclair { top: 70px; right: 140px; width: 40px; height: 70px; opacity: 0; animation: deco-eclair 7s linear infinite; }
+    @keyframes deco-eclair { 0%, 88%, 92%, 96%, 100% { opacity: 0; } 89%, 91%, 95% { opacity: 1; } }
+    .deco-etoiles { inset: 0; width: 100%; height: 100%; }
+    .deco-lune { top: 18px; right: 50px; width: 56px; height: 56px; filter: drop-shadow(0 0 14px rgba(255, 243, 191, 0.45)); }
+    .deco-brume { left: 0; right: 0; bottom: 0; height: 120px;
+      background: linear-gradient(to top, rgba(206, 212, 218, 0.28), rgba(206, 212, 218, 0)); animation: deco-brume 7s ease-in-out infinite alternate; }
     @keyframes deco-brume { to { opacity: 0.45; } }
+    /* Repere meteo du bandeau : temperature et temps qu'il fait. */
+    #tb-meteo { display: none; }
+    :root[data-saison="meteo"]:not([data-theme="light"]):not([data-contrast="high"]) #tb-meteo {
+      display: inline-block; flex-shrink: 0; margin: 0 4px; padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+      background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 12px; line-height: 18px; }
+    /* Fenetre d'accord du theme Meteo (bandeau.js). */
+    #meteo-accord { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center;
+      background: rgba(0, 0, 0, 0.5); }
+    #meteo-accord[hidden] { display: none; }
+    #meteo-accord .boite { max-width: 440px; margin: 16px; padding: 18px 20px; border-radius: 10px; background: var(--fond-code, #fff);
+      color: var(--texte-code, #222); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4); font: 14px/1.55 var(--font); }
+    #meteo-accord h2 { margin: 0 0 8px; font-size: 16px; color: inherit; }
+    #meteo-accord p { margin: 0 0 10px; }
+    #meteo-accord .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    #meteo-accord button { padding: 7px 14px; border-radius: 6px; border: 1px solid #868e96; background: transparent; color: inherit;
+      font: inherit; cursor: pointer; }
+    #meteo-accord button.principal { background: #1864ab; border-color: #1864ab; color: #fff; }
+    #meteo-accord button:focus-visible { outline: 3px solid #74c0fc; outline-offset: 2px; }
     .deco-lueur { animation: deco-lueur 2.4s ease-in-out infinite; }
     .deco-lueur-2 { animation: deco-lueur 2.4s ease-in-out -1.2s infinite; }
     @keyframes deco-lueur { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
@@ -1979,6 +2361,17 @@
         background: var(--ec-pan); border: var(--ec-pan-w) solid var(--ec-pan-bord); border-radius: 6px; padding: 12px; color: var(--ec-pan-txt); }
 
     /* Boutons de la colonne de blocs (« Creer une variable... ») en contraste eleve : fond du tiroir, bord et texte de la couleur des libelles. */
+    /* Boutons « ＋ Créer une variable / fonction » (un.js), comme la R4 WiFi : fond blanc, bord et texte de la categorie. */
+    .blocklyFlyoutButton.eb-creer .blocklyFlyoutButtonBackground { fill: #fff; stroke-width: 2px; }
+    .blocklyFlyoutButton.eb-creer .blocklyFlyoutButtonShadow { fill: none; }
+    .blocklyFlyoutButton.eb-creer .blocklyText { font-weight: 700; }
+    .blocklyFlyoutButton.eb-creer-variable .blocklyFlyoutButtonBackground { stroke: #A10D6E; }
+    .blocklyFlyoutButton.eb-creer-variable .blocklyText { fill: #A10D6E; }
+    .blocklyFlyoutButton.eb-creer-fonction .blocklyFlyoutButtonBackground { stroke: #5F2BD4; }
+    .blocklyFlyoutButton.eb-creer-fonction .blocklyText { fill: #5F2BD4; }
+    .blocklyFlyoutButton.eb-creer:hover .blocklyFlyoutButtonBackground { fill: #f3f0f7; }
+    .blocklyFlyoutLabel.eb-creer-aide .blocklyFlyoutLabelText { font-size: 12px; font-style: italic; }
+    :root[data-contrast="high"] .blocklyFlyoutButton.eb-creer .blocklyText { fill: var(--ec-label) !important; }
     :root[data-contrast="high"] .blocklyFlyoutButton .blocklyFlyoutButtonBackground { fill: var(--ec-flyout) !important; stroke: var(--ec-label) !important; stroke-width: 2px; }
     :root[data-contrast="high"] .blocklyFlyoutButton .blocklyFlyoutButtonShadow { fill: none !important; }
     /* Blocs en contraste eleve, CLAIR : blancs, bord noir 3 px, texte noir, champs blancs a bord noir (l'inverse en sombre, voir plus haut). */
@@ -2005,12 +2398,12 @@
        pastilles du type, une carte par classe a gauche (Une photo / Plusieurs photos / Ajouter des images, ou Enregistrer
        pour les sons), camera, test et aide a droite. Couleurs : --texte-code (clair / sombre) par color-mix ; contraste
        eleve : bords pleins. Comportement : fin d'ia.js (onglets, pastilles, pied, fermeture) et ia-immediat.js (cartes). */
-    #ia-panneau { --ia-or: #cf4400; --ia-or-vif: #f76707; --ia-or-texte: #ff8f50;
+    #ia-panneau { --ia-or: #607610; --ia-or-vif: #8aa82a; --ia-or-texte: #b5d15a;   /* vert olive de la categorie IA (dec. 2026) */
         --ia-doux: color-mix(in srgb, var(--texte-code) 64%, transparent);
         --ia-trait: color-mix(in srgb, var(--texte-code) 16%, transparent);
         --ia-trait-fort: color-mix(in srgb, var(--texte-code) 32%, transparent);
         --ia-fond-carte: color-mix(in srgb, var(--texte-code) 4%, transparent); }
-    :root[data-theme="light"] #ia-panneau { --ia-or-texte: #a8430f; }
+    :root[data-theme="light"] #ia-panneau { --ia-or-texte: #4d5f0c; }
     :root #ia-panneau { position: fixed; inset: 0; z-index: 8000; display: flex; align-items: center; justify-content: center;
         padding: 16px; max-height: none; overflow: hidden; background: rgba(0, 0, 0, 0.5); border: none; }
     #ia-fenetre { display: flex; flex-direction: column; width: min(1140px, 100%); max-height: 100%; border-radius: 12px; overflow: hidden;
@@ -2029,6 +2422,7 @@
     #ia-onglets .ia-onglet.actif { color: var(--texte-code); border-bottom-color: var(--ia-or-vif); }
     #ia-onglets .ia-onglet[hidden] { display: none; }   /* onglets Teachable Machine caches tant que la case n'est pas cochee (ia.js) */
     .ia-imm-option { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 12px; color: var(--ia-doux); cursor: pointer; }
+    .ia-imm-option[hidden] { display: none; }   /* case Teachable Machine hors mode administrateur (ia.js) */
     .ia-imm-option input { margin: 0; cursor: pointer; }
     .ia-onglet-point { width: 8px; height: 8px; border-radius: 50%; }
     .ia-onglet-point[data-etat="pret"] { background: #339af0; }
@@ -2052,8 +2446,16 @@
     #ia-panneau:not([data-onglet="immediat"]) .ia-pied-effacer { visibility: hidden; transition: none; }
     #ia-pied .ia-pied-termine { margin-left: auto; padding: 9px 22px; font-size: 15px; background: var(--ia-or); color: #fff; border: none; }
     #ia-pied .ia-pied-termine:hover { background: #b33a00; }
-    #ia-seuil-groupe { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-    #ia-seuil { accent-color: var(--ia-or-vif); width: 140px; }
+    #ia-seuil-groupe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; margin-top: 10px; }
+    #ia-seuil { accent-color: var(--ia-or-vif); flex: 1 1 60px; min-width: 60px; margin: 0; }
+    #ia-seuil-groupe > label { white-space: nowrap; }
+    #ia-seuil-groupe .ia-pilule { flex: 0 0 auto; }
+    .ia-seuil-aide { flex-basis: 100%; font-size: 12px; color: var(--ia-doux); }
+    #ia-panneau[data-onglet="qr"] #ia-seuil-groupe { display: none; }
+    /* Trait du seuil sur chaque barre (--ia-seuil mis a jour par ia.js) : la classe est retenue quand sa barre le depasse */
+    .ia-classe-barre { position: relative; }
+    .ia-classe-barre::after { content: ''; position: absolute; top: -2px; bottom: -2px; left: var(--ia-seuil, 80%); width: 2px;
+        margin-left: -1px; background: var(--ia-or-texte); pointer-events: none; }
     .ia-pilule { display: inline-block; min-width: 3.4em; text-align: center; padding: 1px 9px; border-radius: 999px; font-size: 12px;
         background: color-mix(in srgb, var(--ia-or-vif) 20%, transparent); color: var(--texte-code); }
     #ia-carte-label { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
@@ -2064,6 +2466,25 @@
     #ia-vers-carte:checked::before { left: 16px; }
     #ia-vers-carte:focus-visible { outline: 2px solid var(--ia-or-vif); outline-offset: 2px; }
     #ia-etat-carte { flex: 0 1 auto; }
+    /* Bouton « Envoyer à la carte » a deux etats (dec. 2026) : contour a l'arret, plein pendant l'envoi */
+    #ia-pied #ia-envoi-carte { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; font-size: 13px; font-weight: 600;
+        border-radius: 8px; background: transparent; color: var(--ia-or-texte); border: 1.5px solid var(--ia-or-vif); margin: 0; }
+    #ia-pied #ia-envoi-carte:hover { background: color-mix(in srgb, var(--ia-or-vif) 14%, transparent); }
+    #ia-pied #ia-envoi-carte[aria-pressed="true"] { background: var(--ia-or); border-color: var(--ia-or); color: #fff; }
+    #ia-pied #ia-envoi-carte:focus-visible { outline: 2px solid var(--ia-or-vif); outline-offset: 2px; }
+    .ia-envoi-puce { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .55; flex: 0 0 auto; }
+    #ia-envoi-carte[aria-pressed="true"] .ia-envoi-puce { background: #d3f36b; opacity: 1; }
+    /* Case « Mode miroir » (dec. 2026) : decochee, l'image de la camera n'est plus retournee */
+    .ia-miroir-option { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ia-doux); cursor: pointer; }
+    .type-sons .ia-miroir-option { display: none; }
+    #ia-panneau.sans-miroir .ia-imm-cadre > video, #ia-panneau.sans-miroir .ia-imm-cadre > canvas,
+    #ia-panneau.sans-miroir .ia-apercu { transform: none; }
+    /* Bouton « Envoyer à la carte » en haut de la categorie IA (un.js) : vert plein pendant l'envoi */
+    .blocklyFlyoutButton.eb-envoi-carte .blocklyFlyoutButtonBackground { stroke: #607610; }
+    .blocklyFlyoutButton.eb-envoi-carte .blocklyText { fill: #4d5f0c; }
+    .blocklyFlyoutButton.eb-envoi-carte.actif .blocklyFlyoutButtonBackground { fill: #607610; }
+    .blocklyFlyoutButton.eb-envoi-carte.actif .blocklyText { fill: #fff; }
+    .blocklyFlyoutButton.eb-envoi-carte.actif:hover .blocklyFlyoutButtonBackground { fill: #4d5f0c; }
     /* Boutons, champs et barres des onglets */
     .ia-colonne button { border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; background: transparent;
         color: var(--texte-code); border: 1px solid var(--ia-trait-fort); }
@@ -2125,6 +2546,8 @@
     :root[data-contrast="high"] .ia-imm-note, :root[data-contrast="high"] .ia-ex-compte, :root[data-contrast="high"] .ia-intro,
     :root[data-contrast="high"] #ia-onglets .ia-onglet { color: var(--texte-code); }
   </style>
+  <!-- Simulation de reseau type Filius (nov. 2026, reprise d'EasyBloc Galaxia) : reseau-vue.js -->
+  <link rel="stylesheet" href="reseau.css">
 </head>
 
 <body onload="brython()">
@@ -2140,17 +2563,21 @@
       </button>
       <div id="menu-affichage-panneau" class="tb-dropdown-menu menu-panneau">
         <div class="menu-titre">Thème</div>
-        <button id="aff-theme-clair"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>Clair</button>
-        <button id="aff-theme-sombre"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>Sombre</button>
+        <button id="aff-theme-clair">Clair</button>
+        <button id="aff-theme-sombre">Sombre</button>
         <div class="menu-titre">Contraste</div>
-        <button id="aff-contraste-normal"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>Normal</button>
-        <button id="aff-contraste-eleve"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="currentColor"/></svg>Élevé</button>
+        <button id="aff-contraste-normal">Normal</button>
+        <button id="aff-contraste-eleve">Élevé</button>
         <div class="menu-titre">Saison</div>
         <button id="aff-saison-aucune">Aucune</button>
-        <button id="aff-saison-halloween"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-5 0-8 3-8 7s3 6 8 6 8-2 8-6-3-7-8-7z"/><path d="M12 7c-2 2-2 11 0 13M12 7c2 2 2 11 0 13M12 7V4l2-1"/></svg>Halloween</button>
-        <button id="aff-saison-noel"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l-6 8h4l-5 7h14l-5-7h4z"/><path d="M12 18v3"/></svg>Noël</button>
-        <button id="aff-saison-salon" title="Salon Educatech Expo, 2 au 4 décembre 2026, stand K3"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/><path d="M22 9v5"/></svg>Salon Educatech Expo</button>
-        <button id="aff-saison-auto" title="Halloween du 15 octobre au 2 novembre, salon Educatech Expo du 2 au 4 décembre 2026, Noël le reste de décembre"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Selon la date</button>
+        <button id="aff-saison-printemps" title="Du 20 mars au 20 juin">Printemps</button>
+        <button id="aff-saison-ete" title="Du 21 juin au 22 septembre">Été</button>
+        <button id="aff-saison-automne" title="Du 23 septembre au 30 novembre">Automne</button>
+        <button id="aff-saison-noel">Noël</button>
+        <button id="aff-saison-microbit">micro:bit</button>
+        <button id="aff-saison-meteo" title="Selon le temps qu'il fait autour de vous (position demandée au navigateur)">Météo</button>
+        <button id="aff-saison-salon" title="Salon Educatech Expo, 2 au 4 décembre 2026, stand K3">Salon Educatech Expo</button>
+        <button id="aff-saison-auto" title="Printemps, été, automne selon la saison ; salon Educatech Expo du 2 au 4 décembre 2026 ; Noël le reste de décembre">Selon la date</button>
         <button id="btn-theme" class="btn-vue" style="display:none" title="Passer au thème clair">Thème</button>
         <button id="btn-contraste" class="btn-vue" style="display:none" title="Passer en contraste élevé">Contraste élevé</button>
       </div>
@@ -2180,6 +2607,7 @@
         <div class="menu-titre">En classe</div>
         <button id="ex-menu-btn" title="Exercices progressifs avec indices, étoiles et progression enregistrée"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/><path d="M22 9v5"/></svg>Exercices pas à pas</button>
         <button id="ex-eval-menu-btn" title="Évaluation chronométrée, sans indice, avec note et rapport"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>Mode évaluation</button>
+        <button id="reseau-menu-btn" title="Simulation de réseau dans l'esprit de Filius : construire un réseau, régler les adresses, suivre les paquets, MQTT et ThingSpeak avec l'IoT:bit"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-2h14v2"/></svg>Simulation de réseau</button>
         <button id="seance-rejoindre-btn" hidden title="Rejoindre la séance diffusée par le poste du professeur (mode classe)"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>Rejoindre la séance de la classe</button>
         <button id="seance-ouvrir-btn" title="Ouvrir le fichier de séance donné par le professeur"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Ouvrir une séance…</button>
         <button id="seance-rendre-btn" disabled title="Télécharger son travail pour le déposer sur l'ENT"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>Rendre mon travail</button>
@@ -2187,12 +2615,16 @@
         <button id="seance-enseignant-btn" title="Préparer une séance, ramasser les travaux des élèves"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M14 4h8v9h-6"/></svg>Espace enseignant…</button>
         <!-- Multi-editeur radio (multi.html) : deux editeurs cote a cote, leurs simulations communiquent par radio -->
         <div class="menu-titre">Radio</div>
-        <button id="multi-editeur-btn" title="Ouvre deux éditeurs côte à côte dans un nouvel onglet : les deux cartes simulées communiquent par radio"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>Multi-éditeur radio (2 cartes)</button>
+        <button id="multi-editeur-btn" title="Ouvre deux éditeurs côte à côte dans un nouvel onglet : les deux cartes simulées communiquent par radio">Multi-éditeur radio (2 cartes)</button>
+        <!-- Extensions (nov. 2026, variante B choisie par l'utilisateur) : fenetre de cartes, VIDE pour l'instant ; elle
+             servira a proposer des fonctionnalites futures (un.js, « Extensions ») -->
+        <div class="menu-titre">Blocs</div>
+        <button id="extensions-btn" title="Extensions : catégories de blocs à ajouter ou retirer (IoT:bit…)">Extensions…</button>
       </div>
     </div>
 
     <!-- 5. Nom du programme : encadre blanc ; un clic ouvre la fenetre « Renommer le programme » (bandeau.js), comme le modele -->
-    <label class="tb-btn" id="tb-nomfichier" tabindex="0" role="button" title="Nom de votre programme — cliquez pour le renommer.">
+    <label class="tb-btn" id="tb-nomfichier" tabindex="0" role="button" title="Nom de votre programme — cliquez pour le renommer">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
       <input id="nom-fichier" type="text" maxlength="60" spellcheck="false" autocomplete="off" placeholder="programme" aria-label="Nom du fichier" readonly tabindex="-1">
     </label>
@@ -2202,10 +2634,10 @@
     <!-- 7-8. Defaire / Refaire -->
     <!-- Defaire / Refaire : icones seules (info-bulle et lecteur d'ecran gardent le libelle), pour laisser
          la place au logo sans faire passer le bandeau sur deux lignes. -->
-    <button id="btn-annuler" class="tb-btn tb-icone" title="Défaire (Ctrl+Z)" aria-label="Défaire (Ctrl+Z)">
+    <button id="btn-annuler" class="tb-btn tb-icone" title="Défaire" aria-label="Défaire (Ctrl+Z)">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
     </button>
-    <button id="btn-refaire" class="tb-btn tb-icone" title="Refaire (Ctrl+Maj+Z)" aria-label="Refaire (Ctrl+Maj+Z)">
+    <button id="btn-refaire" class="tb-btn tb-icone" title="Refaire" aria-label="Refaire (Ctrl+Maj+Z)">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
     </button>
 
@@ -2231,6 +2663,7 @@
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
       <span id="lib-code" class="tb-libelle">Code</span>
     </button>
+    <div class="tb-sep"></div>   <!-- separateur avant IA, comme la R4 WiFi (dec. 2026) -->
     <!-- Bouton IA (comme le modele R4 : fenetre IA avec ses onglets IA et QR code), apres Code -->
     <button id="btn-vue-ia" class="tb-btn inactif" title="IA : reconnaissance d'images et de sons (caméra, micro)" aria-label="Afficher ou masquer le panneau IA">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>
@@ -2275,13 +2708,15 @@
         <span class="tb-libelle-3">Aide</span> ▾
       </button>
       <div id="menu-aide-panneau" class="tb-dropdown-menu menu-panneau">
-        <button id="tuto-menu-btn"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Visite guidée</button>
-        <button id="tuto-ia-menu-btn"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Visite guidée IA</button>
-        <button id="tb-mission" disabled title="Non disponible dans cette version"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 2 5 5 5 9l-2 4H9l-2-4c0-4 2-7 5-9z"/><circle cx="12" cy="10" r="1.5"/><path d="M9 16l-2 4M15 16l2 4"/></svg>Mon premier programme</button>
-        <button id="tuto-clicdroit-menu-btn"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/></svg>Visite guidée clic droit</button>
-        <button id="tuto-console-menu-btn"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Visite guidée Console</button>
+        <button id="tuto-menu-btn">Visite guidée</button>
+        <button id="tuto-ia-menu-btn">Visite guidée IA</button>
+        <button id="tb-mission" disabled title="Non disponible dans cette version">Mon premier programme</button>
+        <button id="tuto-clicdroit-menu-btn">Visite guidée clic droit</button>
+        <button id="tuto-console-menu-btn">Visite guidée Console</button>
+        <!-- Visite « Transferer sur la carte » (nov. 2026, tuto.js : ETAPES_TRANSFERT) -->
+        <button id="tuto-transfert-menu-btn">Visite guidée Transférer sur la carte</button>
         <!-- Annule « Ne plus proposer » du bandeau multi-editeur radio (bandeau.js) ; grise tant que rien n'est a annuler -->
-        <button id="proposition-radio-reactiver" title="La proposition d'ouvrir le multi-éditeur radio reviendra au prochain bloc Radio glissé"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>Réactiver la proposition du multi-éditeur</button>
+        <button id="proposition-radio-reactiver" title="La proposition d'ouvrir le multi-éditeur radio reviendra au prochain bloc Radio glissé">Réactiver la proposition du multi-éditeur</button>
         <!-- Numero de version : en dernier dans le menu Aide (texte de #copyright-toolbar, a tenir
              identique a app.py, app.spec et version_info.txt). Simple mention, pas un bouton. -->
         <div class="menu-version">Version <span id="copyright-toolbar">V2.0E</span></div>
@@ -2357,8 +2792,21 @@
             <button type="button" data-carte="bitmaker">BitMaker V2</button>
             <button type="button" data-carte="motorbit">Motor:bit V1.6</button>
             <p id="montage-choix-auto" class="montage-choix-auto" hidden>Carte DFR0548 : choisie car le programme utilise ses blocs.</p>
+            <!-- Carte Kitronik vissee sur la micro:bit ET carte d'extension (montage.js, choixVissee) : A ou B, au choix -->
+            <div id="sim-kitronik" hidden>
+              <div class="menu-titre">Carte Kitronik vissée</div>
+              <button type="button" data-vissee="pinces">Reliée par pinces crocodile</button>
+              <button type="button" data-vissee="mention">Simple mention</button>
+            </div>
+            <!-- Trace des cables des modules (montage.js, choixCablage, dec. 2026) : nappe ou fils souples -->
+            <div id="sim-cablage">
+              <div class="menu-titre">Câblage des modules</div>
+              <button type="button" data-cablage="nappe">En nappe (comme les écrans)</button>
+              <button type="button" data-cablage="souple">Fils souples</button>
+            </div>
           </div>
         </div>
+        <button type="button" id="btn-reseau" class="sim-btn" hidden title="Simulation de réseau : micro:bit et IoT:bit, routeurs, serveurs MQTT et ThingSpeak"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-2.5h14V17"/></svg><span class="sim-lib">Réseau</span></button>
         <button type="button" id="sim-reinit" class="sim-btn" title="Réinitialiser : arrêter puis relancer la simulation" aria-label="Réinitialiser la simulation"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span class="sim-lib">Réinitialiser</span></button>
         <button type="button" id="sim-agrandir" class="sim-btn" aria-controls="montage-panneau" title="Agrandir la simulation"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg><span class="sim-lib">Agrandir</span></button>
       </div>
@@ -2535,6 +2983,156 @@
           <div id="grove-relais"><span class="grove-vide">aucun</span></div>
         </div>
 
+        <!-- Scene commune des cartes Kitronik (dec. 2026) : kitronik-3d.js ; montree par un.js quand le programme utilise au
+             moins deux cartes (STOP:bit, LAMP:bit, ACCESS:bit). Trois decors au choix (parking, passage pieton, table) ;
+             legendes et curseur restent dans les sections des cartes, leurs dessins 2D sont masques. -->
+        <div class="grove-bloc replie" id="grove-sec-kitronik">
+          <span class="grove-titre">Cartes Kitronik</span>
+          <div id="grove-kitronik-3d" class="vue3d" hidden role="img" aria-label="Vue 3D commune : les cartes Kitronik du programme dans la même scène"></div>
+          <div id="grove-kitronik-3d-poignee" class="vue3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
+               aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
+          <div id="grove-kitronik-3d-aide" class="vue3d-aide" hidden>Glisser : tourner · molette : zoom</div>
+        </div>
+
+        <!-- Extension Kitronik LAMP:bit (nov. 2026) : un.js, dessinerLampbit (P0) et simu_lampbitLumiere (curseur) -->
+        <div class="grove-bloc" id="grove-sec-lampbit">
+          <span class="grove-titre">Lampadaire LAMP:bit</span>
+          <!-- Plusieurs exemplaires (dec. 2026) : copies cote a cote creees par un.js (exemplairesSection) -->
+          <div class="exemplaires"><div class="exemplaire" data-n="1"><div class="exemplaire-titre" hidden></div>
+          <div class="stopbit-module">
+            <svg id="grove-lampbit-visuel" width="70" height="110" viewBox="0 0 70 110" role="img" aria-label="Lampadaire LAMP:bit">
+              <ellipse class="lampbit-halo" cx="44" cy="40" rx="24" ry="14"/>
+              <rect class="lampbit-poteau" x="10" y="20" width="6" height="84"/>
+              <rect class="lampbit-poteau" x="4" y="100" width="20" height="6" rx="2"/>
+              <path class="lampbit-poteau" d="M10 22 Q12 12 26 12 H44 V18 H26 Q16 18 16 26 Z"/>
+              <path class="lampbit-tete" d="M28 18 H62 L56 28 H34 Z"/>
+              <ellipse class="lampbit-ampoule" cx="45" cy="29" rx="10" ry="4"/>
+            </svg>
+            <div class="stopbit-legende">
+              <div id="grove-lampbit-etat" aria-live="polite">Lampe (P0) : éteinte</div>
+              <label for="grove-lampbit-lumiere"><span>Lumière ambiante</span> (<span id="grove-lampbit-capteur">P1</span>) : <b id="grove-lampbit-lumiere-val">600</b></label>
+            </div>
+          </div>
+          <input type="range" id="grove-lampbit-lumiere" min="0" max="1023" value="600" aria-label="Lumière ambiante du LAMP:bit (0 à 1023)">
+          </div></div>
+        </div>
+
+        <!-- Extension Kitronik ACCESS:bit (nov. 2026) : un.js, dessinerAccessbit (action « accessbit » de la file) ; bip par simu_jouerNote -->
+        <div class="grove-bloc" id="grove-sec-accessbit">
+          <span class="grove-titre">Barrière ACCESS:bit</span>
+          <!-- Plusieurs exemplaires (dec. 2026) : copies cote a cote creees par un.js (exemplairesSection) -->
+          <div class="exemplaires"><div class="exemplaire" data-n="1"><div class="exemplaire-titre" hidden></div>
+          <div class="stopbit-module">
+            <svg id="grove-accessbit-visuel" width="130" height="90" viewBox="0 0 130 90" role="img" aria-label="Barrière ACCESS:bit">
+              <rect class="accessbit-poteau" x="12" y="62" width="16" height="26" rx="2"/>
+              <g id="grove-accessbit-bras" transform="rotate(0 20 70)">
+                <rect class="accessbit-bras-fond" x="20" y="66" width="104" height="8" rx="3"/>
+                <rect class="accessbit-bande" x="36" y="66" width="12" height="8"/>
+                <rect class="accessbit-bande" x="64" y="66" width="12" height="8"/>
+                <rect class="accessbit-bande" x="92" y="66" width="12" height="8"/>
+              </g>
+              <circle class="accessbit-pivot" cx="20" cy="70" r="4"/>
+            </svg>
+            <div class="stopbit-legende" id="grove-accessbit-etat" aria-live="polite">Barrière : baissée</div>
+          </div>
+          </div></div>
+        </div>
+
+        <!-- Scene commune des kits Technologie Services (dec. 2026) : maquettes-3d.js ; montree par un.js quand le programme
+             utilise au moins deux kits (pergola, portail, porte d'entree). Elle remplace leurs vues 3D ; legendes et commandes
+             restent dans leurs sections. -->
+        <div class="grove-bloc replie" id="grove-sec-maquettes">
+          <span class="grove-titre">Maquettes</span>
+          <div id="grove-maquettes-3d" class="vue3d" hidden role="img" aria-label="Vue 3D commune : les kits Technologie Services du programme dans la même scène"></div>
+          <div id="grove-maquettes-3d-poignee" class="vue3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
+               aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
+          <div id="grove-maquettes-3d-aide" class="vue3d-aide" hidden>Glisser : tourner · molette : zoom</div>
+        </div>
+
+        <!-- Kit pergola Technologie Services (dec. 2026) : un.js, dessinerPergola (action « pergola » de la file) et simu_pergolaEau (curseur) -->
+        <div class="grove-bloc" id="grove-sec-pergola">
+          <span class="grove-titre">Pergola</span>
+          <div id="grove-pergola-3d" class="vue3d" hidden role="img" aria-label="Vue 3D de la pergola : lames, éclairage et pluie"></div>
+          <div id="grove-pergola-3d-poignee" class="vue3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
+               aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
+          <div id="grove-pergola-3d-aide" class="vue3d-aide" hidden>Glisser : tourner · molette : zoom</div>
+          <!-- Plusieurs exemplaires (dec. 2026) : copies cote a cote creees par un.js (exemplairesSection) -->
+          <div class="exemplaires"><div class="exemplaire" data-n="1"><div class="exemplaire-titre" hidden></div>
+          <div class="stopbit-module">
+            <svg id="grove-pergola-visuel" width="170" height="110" viewBox="0 0 170 110" role="img" aria-label="Pergola : lames, éclairage et capteur de pluie">
+              <g id="grove-pergola-gouttes" style="opacity:0"><line x1="44" y1="4" x2="42" y2="10"/><line x1="70" y1="9" x2="68" y2="15"/><line x1="96" y1="3" x2="94" y2="9"/><line x1="122" y1="8" x2="120" y2="14"/><line x1="140" y1="2" x2="138" y2="8"/><line x1="58" y1="40" x2="56" y2="46"/><line x1="110" y1="44" x2="108" y2="50"/><line x1="136" y1="56" x2="134" y2="62"/><line x1="84" y1="62" x2="82" y2="68"/></g>
+              <rect class="pergola-mur" x="4" y="12" width="18" height="92"/>
+              <rect class="pergola-bois" x="22" y="27" width="134" height="5"/>
+              <rect class="pergola-bois" x="149" y="27" width="7" height="77"/>
+              <rect class="pergola-lame" x="36" y="22" width="27" height="4" rx="1"/><rect class="pergola-lame" x="64" y="22" width="27" height="4" rx="1"/><rect class="pergola-lame" x="92" y="22" width="27" height="4" rx="1"/><rect class="pergola-lame" x="120" y="22" width="27" height="4" rx="1"/>
+              <circle class="pergola-led" cx="27" cy="36" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="43" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="50" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="57" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="64" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="71" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="78" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="85" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="92" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="99" r="2.6" fill="#3b3b3b"/>
+              <rect class="pergola-capteur" x="112" y="90" width="18" height="12" rx="1"/>
+              <path class="pergola-piste" d="M115 92v8M118 92v8M121 92v8M124 92v8M127 92v8"/>
+              <line class="pergola-sol" x1="2" y1="104" x2="168" y2="104"/>
+            </svg>
+            <div class="stopbit-legende">
+              <div id="grove-pergola-etat" aria-live="polite">Lames (P2) : fermées</div>
+              <label for="grove-pergola-pluie"><span>Pluie</span> (<span id="grove-pergola-capteur">P0</span>) : <b id="grove-pergola-pluie-val">0</b></label>
+            </div>
+          </div>
+          <input type="range" id="grove-pergola-pluie" min="0" max="1023" value="0" aria-label="Niveau d'eau du capteur de pluie de la pergola (0 à 1023)">
+          </div></div>
+        </div>
+
+        <!-- Kit portail a bras articule Technologie Services (dec. 2026) : un.js, dessinerPortail ; vue 3D portail-3d.js -->
+        <div class="grove-bloc" id="grove-sec-portail">
+          <span class="grove-titre">Portail</span>
+          <div id="grove-portail-3d" class="vue3d" hidden role="img" aria-label="Vue 3D du portail à bras articulé : servomoteur, pignon, secteur denté, bras et vantail"></div>
+          <div id="grove-portail-3d-poignee" class="vue3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
+               aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
+          <div id="grove-portail-3d-aide" class="vue3d-aide" hidden>Glisser : tourner · molette : zoom</div>
+          <!-- Plusieurs exemplaires (dec. 2026) : copies cote a cote creees par un.js (exemplairesSection) -->
+          <div class="exemplaires"><div class="exemplaire" data-n="1"><div class="exemplaire-titre" hidden></div>
+          <div class="portail-legende" id="grove-portail-etat" aria-live="polite">Portail : fermé</div>
+          </div></div>
+        </div>
+
+        <!-- Kit systeme domotique porte d'entree Technologie Services (dec. 2026) : un.js, dessinerPorte ; vue 3D porte-3d.js -->
+        <div class="grove-bloc" id="grove-sec-porte">
+          <span class="grove-titre">Porte d'entrée</span>
+          <div id="grove-porte-3d" class="vue3d" hidden role="img" aria-label="Vue 3D de la porte d'entrée : mur, micro:bit, détecteur de mouvement et porte avec son aimant"></div>
+          <div id="grove-porte-3d-poignee" class="vue3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
+               aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
+          <div id="grove-porte-3d-aide" class="vue3d-aide" hidden>Glisser : tourner · molette : zoom</div>
+          <!-- Plusieurs exemplaires (dec. 2026) : copies cote a cote creees par un.js (exemplairesSection) -->
+          <div class="exemplaires"><div class="exemplaire" data-n="1"><div class="exemplaire-titre" hidden></div>
+          <div class="porte-commandes">
+            <div class="porte-choix" role="group" aria-label="Position de la porte">
+              <button type="button" id="grove-porte-fermee" aria-pressed="true">Fermée</button>
+              <button type="button" id="grove-porte-ouverte" aria-pressed="false">Ouverte</button>
+            </div>
+            <button type="button" class="porte-passage" id="grove-porte-passage" title="Le détecteur reste actif 3 secondes">Passage devant le détecteur</button>
+          </div>
+          <div class="portail-legende" id="grove-porte-etat" aria-live="polite">Porte : fermée</div>
+          </div></div>
+        </div>
+
+        <!-- Extension Kitronik STOP:bit (nov. 2026) : un.js, dessinerStopbit (etat de P0, P1, P2) -->
+        <div class="grove-bloc" id="grove-sec-stopbit">
+          <span class="grove-titre">Feu STOP:bit</span>
+          <!-- Plusieurs exemplaires (dec. 2026) : copies cote a cote creees par un.js (exemplairesSection) -->
+          <div class="exemplaires"><div class="exemplaire" data-n="1"><div class="exemplaire-titre" hidden></div>
+          <div class="stopbit-module">
+            <svg id="grove-stopbit-visuel" width="48" height="128" viewBox="0 0 48 128" role="img" aria-label="Feu tricolore STOP:bit">
+              <rect class="stopbit-carte" x="4" y="2" width="40" height="124" rx="10"/>
+              <path class="stopbit-visiere" d="M10 16 a14 14 0 0 1 28 0 z"/>
+              <path class="stopbit-visiere" d="M10 51 a14 14 0 0 1 28 0 z"/>
+              <path class="stopbit-visiere" d="M10 86 a14 14 0 0 1 28 0 z"/>
+              <circle class="stopbit-feu rouge" cx="24" cy="26" r="11"/>
+              <circle class="stopbit-feu orange" cx="24" cy="61" r="11"/>
+              <circle class="stopbit-feu vert" cx="24" cy="96" r="11"/>
+              <text class="stopbit-marque" x="24" y="119" text-anchor="middle">STOP:bit</text>
+            </svg>
+            <div class="stopbit-legende" id="grove-stopbit-etat" aria-live="polite"></div>
+          </div>
+          </div></div>
+        </div>
+
         <!-- Deuxieme lot Grove (un.js : simu_barreLed, simu_rtc, simu_mesure('pression' | 'cov')) -->
         <div class="grove-bloc" id="grove-sec-barreled">
           <span class="grove-titre">Barre de LED</span>
@@ -2620,6 +3218,16 @@
           <div id="grove-moteurs">canal 1 : arrêt · canal 2 : arrêt</div>
         </div>
 
+        <!-- Extension ELECFREAKS IoT:bit (nov. 2026) : un.js, dessinerIot / simu_iot ; aucune vraie connexion -->
+        <div class="grove-bloc" id="grove-sec-iotbit">
+          <span class="grove-titre">IoT:bit</span>
+          <div id="grove-iotbit-etat" class="iotbit-etat" aria-live="polite"></div>
+          <label class="grove-case"><input type="text" id="grove-iotbit-msg" placeholder="message à recevoir" aria-label="Message MQTT à recevoir"
+                 style="width:100%; padding:4px; font:inherit; font-size:12px;"></label>
+          <button id="grove-iotbit-envoi" style="width:100%; margin:5px 0 0 0; font-size:13px; padding:6px; background:#0e7c86;">Simuler la réception</button>
+          <p class="iotbit-note">Aucune vraie connexion Internet en simulation.</p>
+        </div>
+
         <div class="grove-bloc" id="grove-sec-radio">
           <span class="grove-titre">Radio : message à recevoir</span>
           <label class="grove-case"><input type="text" id="grove-radio-msg" value="42"
@@ -2701,7 +3309,7 @@
               <!-- Maqueen Plus V3 vu de dessus (oct. 2026), dessine d'apres les photos du wiki DFRobot (guide
                    « Getting Started », MBT0050) : carte noire chanfreinee, trous de fixation dores, grandes
                    roues, pile 18650, capteurs de ligne L2..R2 a l'avant, micro:bit enfichee a l'arriere.
-                   Dessine avant en haut puis tourne : l'avant du robot est a DROITE (cap 0). Les DEL, l'avant et
+                   Dessine avant en haut puis tourne : l'avant du robot est a DROITE (cap 0). Les LED, l'avant et
                    les capteurs de ligne restent les <div> dynamiques poses par-dessus (un.js). -->
               <defs>
                 <linearGradient id="mqg-pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f2124"/><stop offset="1" stop-color="#121315"/></linearGradient>
@@ -2768,7 +3376,7 @@
             <span>Phares :</span>
             <span class="maqueen-phare" id="maqueen-phare-g"></span>
             <span class="maqueen-phare" id="maqueen-phare-d"></span>
-            <span style="margin-left:auto;">DEL :</span>
+            <span style="margin-left:auto;">LED :</span>
             <span class="maqueen-dels">
               <span class="maqueen-del" id="maqueen-del-l1"></span>
               <span class="maqueen-del" id="maqueen-del-l2"></span>
@@ -2949,13 +3557,14 @@
               <button class="btn-vue ia-tout-effacer" hidden title="Supprimer toutes les classes et leurs exemples">Tout effacer</button>
             </div>
             <input type="file" class="ia-imm-fichiers" accept="image/png,image/jpeg,image/webp" multiple style="display:none;">
-            <input type="file" class="ia-imm-import-fichier" accept=".json,application/json" style="display:none;">
+            <input type="file" class="ia-imm-import-fichier" accept=".ebia,.zip,.json" style="display:none;">
           </div>
           <div class="ia-imm-droite">
             <div class="ia-imm-cadre eteint" data-toujours="1"><video class="ia-imm-video" autoplay muted playsinline></video><canvas class="ia-imm-calque"></canvas><span class="ia-imm-cadre-vide">Caméra éteinte</span></div>
             <div class="ia-imm-niveau replie" title="Volume du micro au-dessus du bruit de fond (vert : son détecté)"><i></i></div>
             <div class="ia-imm-capteur">
               <button class="btn-vue ia-imm-camera" title="Allumer la caméra pour ajouter des exemples"><svg class="ia-icone" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg><span>Allumer la caméra</span></button>
+              <label class="ia-miroir-option" title="Afficher l'image de la caméra comme dans un miroir (ne change pas ce que l'IA reconnaît)"><input type="checkbox" class="ia-miroir" checked> Mode miroir</label>
               <span class="ia-creer-statut" aria-live="polite"></span>
             </div>
             <div class="ia-imm-test">
@@ -3044,16 +3653,17 @@
       <button type="button" class="btn-vue ia-pied-effacer" title="Supprimer toutes les classes et leurs exemples">Tout effacer</button>
       <!-- Comme le modele R4 : « Exporter le modele » / « Importer un modele » dans le pied (fichier .json : noms des classes
            et resumes chiffres des exemples, jamais d'image ni de son) -->
-      <button type="button" class="btn-vue ia-pied-effacer ia-imm-exporter" title="Télécharger le modèle IA dans un fichier .json (il est aussi rangé dans le .py téléchargé)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Exporter le modèle</span></button>
-      <button type="button" class="btn-vue ia-pied-effacer ia-imm-importer" title="Ouvrir un modèle IA enregistré (.json)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Importer un modèle</span></button>
-      <span id="ia-seuil-groupe">
+      <button type="button" class="btn-vue ia-pied-effacer ia-imm-exporter" title="Télécharger le modèle IA dans un fichier .ebia (EasyBloc IA), avec les photos pour les objets ou images"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Exporter le modèle</span></button>
+      <button type="button" class="btn-vue ia-pied-effacer ia-imm-importer" title="Ouvrir un modèle IA enregistré (.ebia, ou ancien .zip / .json), ou un .zip de dossiers d'images (un dossier par classe)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Importer un modèle</span></button>
+      <!-- Seuil de confiance : deplace sous les barres de l'onglet affiche (ia.js, maquette A, dec. 2026) -->
+      <div id="ia-seuil-groupe">
         <label for="ia-seuil">Seuil de confiance</label>
         <input type="range" id="ia-seuil" min="30" max="99" value="80">
         <span class="ia-pilule"><b id="ia-seuil-val">80</b> %</span>
-      </span>
-      <label id="ia-carte-label" title="Envoyer aussi les résultats à la vraie carte (connectée par le bouton « Connecter » de la console)">
-        <input type="checkbox" id="ia-vers-carte"> Envoyer à la carte
-      </label>
+        <span class="ia-seuil-aide">Une classe est reconnue quand sa barre dépasse le trait.</span>
+      </div>
+      <input type="checkbox" id="ia-vers-carte" hidden>
+      <button type="button" id="ia-envoi-carte" aria-pressed="false" title="Envoyer aussi les résultats de l'IA à la vraie carte (connectée par le bouton « Connecter » de la console). Cliquer de nouveau arrête l'envoi."><span class="ia-envoi-puce" aria-hidden="true"></span><span class="ia-envoi-texte">Envoyer à la carte</span></button>
       <span id="ia-etat-carte"></span>
       <button type="button" class="btn-vue ia-pied-termine">Terminé</button>
     </div>
@@ -3066,16 +3676,34 @@
   <script>
     (function () {
       const id = Math.random().toString(36).slice(2);
-      const signe = () => { fetch('/_vie?id=' + id, { cache: 'no-store' }).catch(() => {}); };
+      // Site heberge (site_web) : pas de app.py, l'adresse repond 404 ; on arrete alors les signes de vie
+      // (sinon une erreur 404 toutes les 5 s dans la console et dans les journaux du serveur).
+      let actif = true, minuteur = 0;
+      const signe = () => {
+        if (!actif) return;
+        fetch('/_vie?id=' + id, { cache: 'no-store' })
+          .then(r => { if (r.status === 404 || r.status === 405) { actif = false; clearInterval(minuteur); } })
+          .catch(() => {});
+      };
       signe();
-      setInterval(signe, 5000);
+      minuteur = setInterval(signe, 5000);
       addEventListener('pageshow', signe);
-      addEventListener('pagehide', () => { try { navigator.sendBeacon('/_ferme?id=' + id); } catch (e) { /* tant pis */ } });
+      addEventListener('pagehide', () => { if (!actif) return; try { navigator.sendBeacon('/_ferme?id=' + id); } catch (e) { /* tant pis */ } });
     })();
   </script>
 
   <script type="module" src="trois.js"></script>
   <script type="module" src="deux.js"></script>
+  <!-- WebUSB : televerser et console de la carte (Fondation micro:bit, MIT ; voir un.js « Vraie carte par WebUSB ») -->
+  <script src="lib/microbit/microbit-connection.js"></script>
+  <!-- Vue 3D de la pergola : Three.js r128 (MIT) en local, pour fonctionner hors ligne -->
+  <script src="lib/three/three.min.js"></script>
+  <script src="lib/three/OrbitControls.js"></script>
+  <script src="pergola-3d.js"></script>
+  <script src="portail-3d.js"></script>
+  <script src="porte-3d.js"></script>
+  <script src="maquettes-3d.js"></script>
+  <script src="kitronik-3d.js"></script>
   <script type="module" src="un.js"></script>
   <script type="module" src="ia.js"></script>
   <script type="module" src="ia-son-immediat.js"></script>
@@ -3085,6 +3713,7 @@
   <script type="module" src="montage.js"></script>
   <script type="module" src="exercices.js"></script>
   <script type="module" src="seances.js"></script>
+  <script type="module" src="reseau-vue.js"></script>
   
   <!-- LOGIQUE DU SIMULATEUR EN PUR PYTHON (BRYTHON) -->
   <script type="text/python">
@@ -3285,6 +3914,10 @@
         def ticks_us(self): return 0
 
     class Display:
+        # display.off() / on() : ecrits par le cablage des cartes Kitronik (broche de la matrice) ; sans effet ici.
+        def off(self): pass
+        def on(self): pass
+        def is_on(self): return True
         def clear(self): 
             window.simu_effacerEcran()
             
@@ -3595,6 +4228,95 @@
         sleep(int(duree))
         window.simu_groveSortie('buzzer', broche.id_pin, 0)
     def _grove_relais(broche, etat): window.simu_groveSortie('relais', broche.id_pin, 1 if etat else 0)
+    # Extensions Kitronik (nov. 2026) : LAMP:bit (lampe P0, lumiere ambiante du curseur) et ACCESS:bit (barriere, bips)
+    # Plusieurs exemplaires (dec. 2026) : numero n en dernier argument (1 par defaut)
+    def _lampbit_lampe(etat, n=1): window.simu_led(window.simu_kitronikBroche('lampbit', 0, n), 1023 if etat else 0)
+    def _lampbit_lumiere(n=1): return int(window.simu_lampbitLumiere(n))
+    def _accessbit_barriere(angle, n=1):
+        window.simu_accessbit(int(angle), n)
+        sleep(1000)
+    def _accessbit_bip(duree, nombre, n=1):
+        for _ in range(max(1, min(10, int(nombre)))):
+            window.simu_jouerNote(1025, int(duree))
+            sleep(int(duree))
+    # Kit pergola Technologie Services (dec. 2026) : lames, 10 LED et capteur de pluie dessines (un.js : simu_pergola*)
+    def _pergola_lames(angle, n=1): window.simu_pergola('lames', max(0, min(180, int(angle))), 0, n)
+    def _pergola_eclairage(couleur, n=1): window.simu_pergola('tout', int(couleur) & 0xFFFFFF, 0, n)
+    def _pergola_led(numero, couleur, n=1): window.simu_pergola('led', int(numero), int(couleur) & 0xFFFFFF, n)
+    def _pergola_eteindre(n=1): window.simu_pergola('tout', 0, 0, n)
+    def _pergola_eau(n=1): return int(window.simu_pergolaEau(n))
+    # Kit portail a bras articule (dec. 2026) : angle du servomoteur (un.js : simu_portail ; vue 3D portail-3d.js)
+    def _portail_servo(angle, n=1): window.simu_portail(max(0, min(180, int(angle))), n)
+    def _portail_angle(n=1): return int(window.simu_portailAngle(n))
+    # Kit porte d'entree (dec. 2026) : boutons Fermee / Ouverte et Passage de « Peripheriques » (un.js : simu_porte*)
+    def _porte_mouvement(n=1): return bool(window.simu_porteMouvement(n))
+    def _porte_force(): return int(window.simu_porteForce())
+    # Extension ELECFREAKS IoT:bit (nov. 2026) : aucune vraie connexion. Le WiFi reussit si le nom du reseau n'est pas
+    # vide, MQTT si le WiFi est connecte et l'hote donne ; un message publie sur un sujet auquel la carte est abonnee lui
+    # revient ; le champ « message a recevoir » de « Peripheriques » simule une arrivee (un.js : simu_iot*).
+    # Vue Reseau (reseau-vue.js, nov. 2026) : quand une micro:bit du plan execute ce programme, chaque bloc passe par le
+    # plan (window.EB_iotPlan) : adresses, routeurs, serveur MQTT et serveur ThingSpeak du plan, pannes expliquees.
+    _iot_etat = {"wifi": False, "mqtt": False, "msg": "", "sujet": "", "abos": []}
+    def _iot_plan():
+        try:
+            return window.EB_iotPlan.actif()
+        except Exception:
+            return False
+    def _iot_wifi(ssid, mdp):
+        sleep(1500)
+        if _iot_plan():
+            r = window.EB_iotPlan.wifi(str(ssid))
+            _iot_etat["wifi"] = bool(r.ok)
+            window.simu_iot("wifi", str(r.texte), 1 if r.ok else 0)
+            return
+        _iot_etat["wifi"] = str(ssid) != ""
+        window.simu_iot("wifi", str(ssid), 1 if _iot_etat["wifi"] else 0)
+    def _iot_thingspeak(cle, valeurs):
+        sleep(500)
+        if _iot_plan():
+            r = window.EB_iotPlan.thingspeak(str(cle), [("" if v is None else str(v)) for v in valeurs])
+            window.simu_iot("thingspeak", str(r.texte), 1 if r.ok else 0)
+            return
+        texte = " | ".join("champ " + str(i + 1) + " = " + str(v) for i, v in enumerate(valeurs) if v is not None)
+        window.simu_iot("thingspeak", texte, 1 if _iot_etat["wifi"] and str(cle) != "" else 0)
+    def _iot_mqtt(hote, port):
+        sleep(500)
+        if _iot_plan():
+            r = window.EB_iotPlan.mqtt(str(hote), int(port))
+            _iot_etat["mqtt"] = bool(r.ok)
+            window.simu_iot("mqtt", str(r.texte), 1 if r.ok else 0)
+            return
+        _iot_etat["mqtt"] = _iot_etat["wifi"] and str(hote) != ""
+        window.simu_iot("mqtt", str(hote) + ":" + str(int(port)), 1 if _iot_etat["mqtt"] else 0)
+    def _iot_abonner(sujet):
+        if _iot_plan():
+            r = window.EB_iotPlan.abonner(str(sujet))
+            if r.ok and str(sujet) not in _iot_etat["abos"]:
+                _iot_etat["abos"].append(str(sujet))
+            window.simu_iot("abonner", str(sujet), 1 if r.ok else 0)
+            return
+        if _iot_etat["mqtt"] and str(sujet) not in _iot_etat["abos"]:
+            _iot_etat["abos"].append(str(sujet))
+        window.simu_iot("abonner", str(sujet), 1 if _iot_etat["mqtt"] else 0)
+    def _iot_publier(msg, sujet):
+        if _iot_plan():
+            r = window.EB_iotPlan.publier(str(msg), str(sujet))
+            window.simu_iot("publier", str(sujet) + " : " + str(msg), 1 if r.ok else 0)
+            return
+        window.simu_iot("publier", str(sujet) + " : " + str(msg), 1 if _iot_etat["mqtt"] else 0)
+        if _iot_etat["mqtt"] and str(sujet) in _iot_etat["abos"]:
+            _iot_etat["msg"] = str(msg)
+            _iot_etat["sujet"] = str(sujet)
+    def _iot_message():
+        if _iot_plan():
+            r = window.EB_iotPlan.message()
+            if r.ok:
+                _iot_etat["msg"] = str(r.texte)
+                _iot_etat["sujet"] = str(r.sujet)
+        m = window.simu_iotRecevoir()
+        if m != "":
+            _iot_etat["msg"] = str(m)
+        return _iot_etat["msg"]
     # Lecteur MP3 Grove : etat montre dans « Peripheriques » (un.js, simu_mp3), pas de son
     def _mp3_ordre(rx, tx, ordre): window.simu_mp3('ordre', str(ordre), 0)
     def _mp3_piste(rx, tx, n): window.simu_mp3('piste', '', int(n))
@@ -4098,14 +4820,20 @@
         # ne doit surtout pas passer par ici : c'est justement ce qui doit
         # persister d'un declenchement au suivant.
         _grove_objets.clear()
+        _iot_etat.update({"wifi": False, "mqtt": False, "msg": "", "sujet": "", "abos": []})
+        try:
+            window.EB_iotPlan.reinitialiser()
+        except Exception:
+            pass
         _grove_bouton_avant.clear()
         _SERVO_ETAT_SIMU.clear()
         # Les pilotes Grove pilotent de vraies broches : on les retire et ce sont
         # les classes ci-dessus, injectees dans env, qui prennent le relais.
         # Exception : le pilote "ia" (lecture des resultats de l'IA sur l'uart) est du
         # Python pur sans materiel — c'est lui qui doit tourner, avec le faux uart.
+        # De meme "boutons" (lorsque A+B est presse : front montant lu sur button_a / button_b simules).
         code_nettoye = re.sub(r"# >>> pilote (\S+).*?# <<< pilote \S+",
-                              lambda m: m.group(0) if m.group(1) == "ia" else "", code, flags=re.S)
+                              lambda m: m.group(0) if m.group(1) in ("ia", "stopbit", "boutons") else "", code, flags=re.S)
         # replace() sans compte remplace TOUTES les occurrences en Python : un
         # programme a deux boucles infinies ne fige donc plus l'onglet.
         for ligne in ["from microbit import *", "import audio", "import music",
@@ -4127,6 +4855,9 @@
             'pin_logo': PinMock('logo'), 'pin0': PinMock('0'), 'pin1': PinMock('1'), 'pin2': PinMock('2'),
             'pin8': PinMock('8'), 'pin12': PinMock('12'), 'pin13': PinMock('13'),
             'pin14': PinMock('14'), 'pin15': PinMock('15'), 'pin16': PinMock('16'),
+            # Broches de la matrice et P9 : cablage des cartes Kitronik (nov. 2026)
+            'pin3': PinMock('3'), 'pin4': PinMock('4'), 'pin6': PinMock('6'), 'pin7': PinMock('7'),
+            'pin9': PinMock('9'), 'pin10': PinMock('10'),
             'math': math,
             'random': random,
             # Grove : substituts des pilotes retires du code
@@ -4139,6 +4870,14 @@
             '_grove_bouton': _grove_bouton, '_grove_bouton_front': _grove_bouton_front,
             '_grove_lumiere': _grove_lumiere, '_grove_pir': _grove_pir,
             '_grove_buzzer': _grove_buzzer, '_grove_buzzer_bip': _grove_buzzer_bip, '_grove_relais': _grove_relais,
+            '_lampbit_lampe': _lampbit_lampe, '_lampbit_lumiere': _lampbit_lumiere,
+            '_iot_etat': _iot_etat, '_iot_wifi': _iot_wifi, '_iot_thingspeak': _iot_thingspeak, '_iot_mqtt': _iot_mqtt,
+            '_iot_abonner': _iot_abonner, '_iot_publier': _iot_publier, '_iot_message': _iot_message,
+            '_accessbit_barriere': _accessbit_barriere, '_accessbit_bip': _accessbit_bip,
+            '_pergola_lames': _pergola_lames, '_pergola_eclairage': _pergola_eclairage, '_pergola_led': _pergola_led,
+            '_pergola_eteindre': _pergola_eteindre, '_pergola_eau': _pergola_eau,
+            '_portail_servo': _portail_servo, '_portail_angle': _portail_angle,
+            '_porte_mouvement': _porte_mouvement, '_porte_force': _porte_force,
             '_mp3_ordre': _mp3_ordre, '_mp3_piste': _mp3_piste, '_mp3_volume': _mp3_volume, '_mp3_mode': _mp3_mode,
             '_EcranOLED': _EcranOLEDMock, '_grove_oled': _grove_oled,
             '_BarreLED': _BarreLEDMock, '_grove_barre': _grove_barre,
@@ -4188,6 +4927,9 @@
             '_grove_gestes': _grove_gestes, '_grove_th': _grove_th,
             '_grove_lcd': _grove_lcd, '_grove_lcdrgb': _grove_lcdrgb, '_grove_couleur': _grove_couleur,
             '_grove_scd30': _grove_scd30, '_grove_scd41': _grove_scd41,
+            # Multiplexeur I2C : canal ouvert, pour que chaque ecran LCD du montage ait son texte (un.js, lcdParCanal)
+            '_multiplexeur': lambda canal: window.simu_mux(canal),
+            '_multiplexeur_fin': lambda: window.simu_muxFin(),
             '_servo_etat': _servo_etat, '_servo_impulsion': _servo_impulsion,
             '_servo_angle': _servo_angle, '_servo_arreter': _servo_arreter,
             '_servo_continu': _servo_continu, '_servo_intervalle': _servo_intervalle,
@@ -4422,7 +5164,12 @@
           <summary>Voir le code MicroPython</summary>
           <pre id="aide-exemple-code"></pre>
         </details>
-        <button id="aide-inserer" type="button">Insérer cet exemple dans mon espace de travail</button>
+        <!-- Comme mBot1 (nov. 2026) : programme deja en place -> « Remplacer mon programme » + « Ajouter a mon
+             programme » ; espace vide -> « Inserer cet exemple dans mon espace de travail » seul (un.js, ouvrirAideBloc). -->
+        <div id="aide-actions-exemple">
+          <button id="aide-remplacer" type="button" hidden title="Effacer votre programme et mettre l'exemple à la place (Ctrl+Z pour annuler)">Remplacer mon programme</button>
+          <button id="aide-inserer" type="button">Insérer cet exemple dans mon espace de travail</button>
+        </div>
       </div>
       <button id="aide-fermer" type="button">Fermer</button>
     </div>

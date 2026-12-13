@@ -101,18 +101,61 @@ try {
     };
 
     Blockly.Blocks['reset_chrono'] = { init: function() {
-        this.appendDummyInput().appendField("remettre le chronomètre à 0");
+        this.appendDummyInput().appendField("remettre le chronomètre à zéro");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(230);
     }};
     P.forBlock['reset_chrono'] = function(block) {
         importerMicrobit();
+        if (chronoAvecPause(block)) { definirFonctionsChrono(); return 'chrono_zero()\n'; }
         return '_timer_start = running_time()\n';
     };
 
+    // « mettre en pause / relancer le chronomètre » (comme EasyBloc R4 WiFi, dec. 2026). Le chronometre fige sa valeur
+    // pendant la pause et repart de la ou il s'etait arrete. Les fonctions chrono_… ne sont ecrites dans le programme
+    // que s'il contient ce bloc : le code des programmes qui ne l'utilisent pas reste celui d'avant.
+    Blockly.Blocks['chrono_pause'] = { init: function() {
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldDropdown([["mettre en pause", "PAUSE"], ["relancer", "RELANCER"]]), "ACTION")
+            .appendField("le chronomètre");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(230);
+        this.setTooltip("Met le chronomètre en pause (il ne compte plus) ou le relance : il repart de là où il s'était arrêté, sans revenir à 0.");
+    }};
+    function chronoAvecPause(block) {
+        const ws = block.workspace;
+        return !!(ws && ws.getBlocksByType('chrono_pause', false).some(b => b.isEnabled()));
+    }
+    function definirFonctionsChrono() {
+        importerMicrobit();
+        P.definitions_['chrono_pause'] =
+            '_chrono_arret = None\n' +
+            'def chrono_zero():\n' +
+            '    global _timer_start, _chrono_arret\n' +
+            '    _timer_start = running_time()\n' +
+            '    _chrono_arret = None\n' +
+            'def chrono_pause():\n' +
+            '    global _chrono_arret\n' +
+            '    if _chrono_arret is None:\n' +
+            '        _chrono_arret = running_time()\n' +
+            'def chrono_relancer():\n' +
+            '    global _timer_start, _chrono_arret\n' +
+            '    if _chrono_arret is not None:\n' +
+            '        _timer_start = globals().get("_timer_start", 0) + running_time() - _chrono_arret\n' +
+            '        _chrono_arret = None\n' +
+            'def chrono_ms():\n' +
+            '    fin = running_time() if _chrono_arret is None else _chrono_arret\n' +
+            '    return fin - globals().get("_timer_start", 0)';
+    }
+    P.forBlock['chrono_pause'] = function(block) {
+        definirFonctionsChrono();
+        return block.getFieldValue('ACTION') === 'PAUSE' ? 'chrono_pause()\n' : 'chrono_relancer()\n';
+    };
+
     Blockly.Blocks['valeur_chrono'] = { init: function() {
-        this.appendDummyInput().appendField("valeur du chronomètre en")
+        this.appendDummyInput().appendField("chronomètre")
             .appendField(new Blockly.FieldDropdown([["(s)", "s"], ["(ms)", "ms"]]), "UNITE");
         this.setOutput(true, "Number");
         this.setColour(230);
@@ -120,6 +163,7 @@ try {
     P.forBlock['valeur_chrono'] = function(block) {
         importerMicrobit();
         let code = '(running_time() - globals().get("_timer_start", 0))';
+        if (chronoAvecPause(block)) { definirFonctionsChrono(); code = 'chrono_ms()'; }
         if (block.getFieldValue('UNITE') === 's') code += ' / 1000';
         return [code, P.ORDER_ATOMIC];
     };
@@ -127,7 +171,7 @@ try {
     // ---------- Affichage ----------
 
     Blockly.Blocks['afficher_valeur'] = { init: function() {
-        this.appendValueInput("VALEUR").appendField("afficher");
+        this.appendValueInput("VALEUR").appendField("matrice LED : afficher");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(160);
@@ -138,7 +182,7 @@ try {
     };
 
     Blockly.Blocks['faire_defiler'] = { init: function() {
-        this.appendValueInput("VALEUR").appendField("faire défiler");
+        this.appendValueInput("VALEUR").appendField("matrice LED : faire défiler");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(160);
@@ -149,9 +193,9 @@ try {
     };
 
     Blockly.Blocks['afficher_icone'] = { init: function() {
-        this.appendDummyInput().appendField("afficher l'icône")
+        this.appendDummyInput().appendField("matrice LED : afficher le motif")
             .appendField(new Blockly.FieldDropdown([
-                ["Cœur", "HEART"], ["Heureux", "HAPPY"], ["Triste", "SAD"], ["Fantôme", "GHOST"]
+                ["cœur", "HEART"], ["heureux", "HAPPY"], ["triste", "SAD"], ["fantôme", "GHOST"]
             ]), "ICONE");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
@@ -163,9 +207,9 @@ try {
     };
 
     Blockly.Blocks['afficher_image_matrice'] = { init: function() {
-        this.appendDummyInput().appendField("afficher l'image");
+        this.appendDummyInput().appendField("matrice LED : afficher l'image");
         for (let y = 0; y < 5; y++) {
-            const ligne = this.appendDummyInput();
+            const ligne = this.appendDummyInput().setAlign(Blockly.inputs.Align.CENTRE);   // matrice centree sous le titre
             for (let x = 0; x < 5; x++) {
                 ligne.appendField(new Blockly.FieldCheckbox("FALSE"), "LED_" + x + "_" + y);
             }
@@ -187,7 +231,7 @@ try {
     };
 
     Blockly.Blocks['effacer_ecran'] = { init: function() {
-        this.appendDummyInput().appendField("effacer l'écran");
+        this.appendDummyInput().appendField("matrice LED : effacer la matrice");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(160);
@@ -200,7 +244,9 @@ try {
     // print() : sur la carte, la sortie part sur le port serie USB ; dans le
     // simulateur, elle va dans la console de la barre du bas (voir CONSOLE).
     Blockly.Blocks['afficher_console'] = { init: function() {
-        this.appendValueInput("VALEUR").appendField("afficher dans la console");
+        this.appendValueInput("VALEUR").appendField("afficher");
+        this.appendDummyInput().appendField("dans la console");
+        this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(160);
@@ -421,7 +467,7 @@ try {
             .appendField(new ChampClasseIA("classe"), "CLASSE");
         this.setOutput(true, "Boolean");
         this.setColour(330);
-        this.setTooltip("Vrai tant que la dernière classe reconnue par l'IA est celle-ci.");
+        this.setTooltip("Vrai tant que la classe reconnue par l'IA est celle-ci.");
     }};
     P.forBlock['ia_classe_est'] = function(block) {
         piloteIA();
@@ -430,7 +476,7 @@ try {
     };
 
     Blockly.Blocks['ia_derniere_classe'] = { init: function() {
-        this.appendDummyInput().appendField("dernière classe reconnue par l'IA")
+        this.appendDummyInput().appendField("classe reconnue par l'IA")
             .appendField(new Blockly.FieldDropdown(TYPES_IA), "TYPE");
         this.setOutput(true, "String");
         this.setColour(330);
@@ -456,7 +502,7 @@ try {
 
     // QR codes et codes-barres lus par la camera du PC (colonne « 🔳 QR codes », ia-immediat.js).
     Blockly.Blocks['ia_qr_lorsque_lu'] = { init: function() {
-        this.appendDummyInput().appendField("lorsqu'un code QR est lu");
+        this.appendDummyInput().appendField("lorsqu'un QR code est lu");
         this.appendStatementInput("DO").setCheck(null);
         this.setColour(330);
         this.setTooltip("S'exécute à chaque nouveau QR code ou code-barres lu par la caméra (panneau IA, « Lire les codes »).");
@@ -467,7 +513,7 @@ try {
     };
 
     Blockly.Blocks['ia_qr_visible'] = { init: function() {
-        this.appendDummyInput().appendField("un code QR est visible");
+        this.appendDummyInput().appendField("un QR code ou code-barres est lu");
         this.setOutput(true, "Boolean");
         this.setColour(330);
         this.setTooltip("Vrai tant que la caméra voit un QR code ou un code-barres.");
@@ -478,7 +524,7 @@ try {
     };
 
     Blockly.Blocks['ia_qr_texte'] = { init: function() {
-        this.appendDummyInput().appendField("texte du dernier code QR lu");
+        this.appendDummyInput().appendField("texte du code lu");
         this.setOutput(true, "String");
         this.setColour(330);
         this.setTooltip("Texte du dernier QR code ou code-barres lu, sans accents (texte vide si aucun).");
@@ -487,6 +533,23 @@ try {
         piloteIA();
         return ['_ia_qr_texte', P.ORDER_ATOMIC];
     };
+
+    // Camera et micro du PC pilotes par le programme (dec. 2026). La carte ecrit « #IA|camera|1 » sur sa sortie
+    // (simulateur ou cable USB) ; la console lit cette ligne, la masque et demande au panneau IA (ia-immediat.js)
+    // de lancer ou d'arreter la reconnaissance.
+    [['ia_camera', 'la caméra', 'camera', "Allume la caméra de l'ordinateur et lance la reconnaissance du panneau IA (objets, signes de la main ou positions des bras), ou l'arrête. Avec la vraie carte, la console doit être connectée."],
+     ['ia_micro', 'le micro', 'micro', "Allume le micro de l'ordinateur et lance la reconnaissance des sons du panneau IA, ou l'arrête. Avec la vraie carte, la console doit être connectée."]].forEach(([type, nom, code, aide]) => {
+        Blockly.Blocks[type] = { init: function() {
+            this.appendDummyInput()
+                .appendField(new Blockly.FieldDropdown([['allumer', '1'], ['éteindre', '0']]), 'ETAT')
+                .appendField(nom);
+            this.setPreviousStatement(true, null);
+            this.setNextStatement(true, null);
+            this.setColour(330);
+            this.setTooltip(aide);
+        }};
+        P.forBlock[type] = block => 'print(' + P.quote_('#IA|' + code + '|' + block.getFieldValue('ETAT')) + ')\n';
+    });
 
     // ---------- Blocs « lorsque … » ----------
     //
@@ -840,7 +903,7 @@ try {
     };
 
     Blockly.Blocks['temps_execution'] = { init: function() {
-        this.appendDummyInput().appendField("temps d'exécution")
+        this.appendDummyInput().appendField("temps écoulé depuis le démarrage")
             .appendField(new Blockly.FieldDropdown([["(ms)", "ms"], ["(micros)", "us"]]), "UNITE");
         this.setOutput(true, "Number");
         this.setColour(300);
@@ -1213,20 +1276,35 @@ try {
 
     Blockly.Blocks['math_racine'] = { init: function() {
         this.appendValueInput("NUM").setCheck("Number")
-            .appendField(new Blockly.FieldDropdown([["racine carrée", "sqrt"]]), "OP");
+            .appendField(new Blockly.FieldDropdown([["racine carrée", "sqrt"], ["ln", "ln"], ["log10", "log10"], ["e^", "exp"], ["10^", "pow10"]]), "OP");
+        this.setTooltip("Racine carrée, logarithme népérien (ln), logarithme décimal (log10), exponentielle (e^) ou puissance de 10 (10^) d'un nombre.");
         this.setOutput(true, "Number");
         this.setColour(280);
     }};
     P.forBlock['math_racine'] = function(block) {
         importerModule('math');
         const num = P.valueToCode(block, 'NUM', P.ORDER_NONE) || '0';
-        return ['math.sqrt(' + num + ')', P.ORDER_FUNCTION_CALL];
+        switch (block.getFieldValue('OP')) {
+            case 'ln': return ['math.log(' + num + ')', P.ORDER_FUNCTION_CALL];
+            // Le MicroPython de la micro:bit n'a pas math.log10 : la fonction log10() du programme l'utilise s'il
+            // existe (simulateur, resultat exact), sinon calcule ln(x) / ln(10).
+            case 'log10':
+                P.definitions_['def_log10'] =
+                    'def log10(x):\n' +
+                    '    if hasattr(math, "log10"):\n' +
+                    '        return math.log10(x)\n' +
+                    '    return math.log(x) / math.log(10)';
+                return ['log10(' + num + ')', P.ORDER_FUNCTION_CALL];
+            case 'exp': return ['math.exp(' + num + ')', P.ORDER_FUNCTION_CALL];
+            case 'pow10': return ['math.pow(10, ' + num + ')', P.ORDER_FUNCTION_CALL];
+            default: return ['math.sqrt(' + num + ')', P.ORDER_FUNCTION_CALL];
+        }
     };
 
     Blockly.Blocks['math_arrondi_custom'] = { init: function() {
         this.appendValueInput("NUM").setCheck("Number")
             .appendField(new Blockly.FieldDropdown([
-                ["arrondi", "round"], ["arrondi supérieur", "ceil"], ["arrondi inférieur", "floor"]
+                ["arrondir", "round"], ["arrondi supérieur", "ceil"], ["arrondi inférieur", "floor"]
             ]), "OP");
         this.setOutput(true, "Number");
         this.setColour(280);
@@ -1266,12 +1344,72 @@ try {
         return ['math.' + block.getFieldValue('OP') + '(' + num + ')', P.ORDER_FUNCTION_CALL];
     };
 
+    // « nombre de caracteres de … » (dec. 2026). « … est vide » est le bloc text_isEmpty de Blockly.
+    Blockly.Blocks['texte_nb_caracteres'] = { init: function() {
+        this.appendValueInput("TEXTE").appendField("nombre de caractères de");
+        this.setInputsInline(true);
+        this.setOutput(true, "Number");
+        this.setColour(160);
+        this.setTooltip("Compte le nombre de caractères d'un texte, espaces et ponctuation compris. Par exemple, « Bonjour ! » en compte 9.");
+    }};
+    P.forBlock['texte_nb_caracteres'] = function(block) {
+        const texte = P.valueToCode(block, 'TEXTE', P.ORDER_NONE) || "''";
+        return ['len(str(' + texte + '))', P.ORDER_FUNCTION_CALL];
+    };
+
+    // « convertir le texte … en nombre » (comme EasyBloc R4 WiFi, dec. 2026)
+    Blockly.Blocks['texte_en_nombre'] = { init: function() {
+        this.appendValueInput("TEXTE").appendField("convertir le texte");
+        this.appendDummyInput().appendField("en nombre");
+        this.setInputsInline(true);
+        this.setOutput(true, "Number");
+        this.setColour(280);
+        this.setTooltip("Convertit un texte (par exemple « 3.14 » ou un message reçu) en nombre décimal, pour pouvoir le comparer ou faire des calculs avec.");
+    }};
+    P.forBlock['texte_en_nombre'] = function(block) {
+        const texte = P.valueToCode(block, 'TEXTE', P.ORDER_NONE) || '"0"';
+        return ['float(' + texte + ')', P.ORDER_FUNCTION_CALL];
+    };
+
+    // Conversion entre les bases 10, 16 et 2 (dec. 2026). Le resultat est un texte, sans prefixe 0x / 0b.
+    const BASES = [["10 (décimal)", "10"], ["16 (hexadécimal)", "16"], ["2 (binaire)", "2"]];
+    Blockly.Blocks['conversion_base'] = { init: function() {
+        this.appendValueInput("VALEUR").appendField("convertir");
+        this.appendDummyInput().appendField("de la base")
+            .appendField(new Blockly.FieldDropdown(BASES), "DE");
+        this.appendDummyInput().appendField("vers la base")
+            .appendField(new Blockly.FieldDropdown([["2 (binaire)", "2"], ["16 (hexadécimal)", "16"], ["10 (décimal)", "10"]]), "VERS");
+        this.setInputsInline(false);
+        this.setOutput(true, "String");
+        this.setColour(280);
+        this.setTooltip("Convertit un nombre d'une base à une autre : 10 (décimal), 16 (hexadécimal) ou 2 (binaire). Le résultat est un texte (par exemple « FF » ou « 11111111 »).");
+    }};
+    P.forBlock['conversion_base'] = function(block) {
+        P.definitions_['def_convertir_base'] =
+            'def convertir_base(valeur, de, vers):\n' +
+            '    if isinstance(valeur, (int, float)):\n' +
+            '        n = int(valeur)\n' +
+            '    else:\n' +
+            '        n = int(str(valeur).strip(), de)\n' +
+            '    if vers == 10:\n' +
+            '        return str(n)\n' +
+            '    signe = "-" if n < 0 else ""\n' +
+            '    n = abs(n)\n' +
+            '    texte = ""\n' +
+            '    while n > 0:\n' +
+            '        texte = "0123456789ABCDEF"[n % vers] + texte\n' +
+            '        n = n // vers\n' +
+            '    return signe + (texte or "0")';
+        const valeur = P.valueToCode(block, 'VALEUR', P.ORDER_NONE) || '0';
+        return ['convertir_base(' + valeur + ', ' + block.getFieldValue('DE') + ', ' + block.getFieldValue('VERS') + ')', P.ORDER_FUNCTION_CALL];
+    };
+
     Blockly.Blocks['math_map'] = { init: function() {
-        this.appendValueInput("VAL").setCheck("Number").appendField("projeter");
+        this.appendValueInput("VAL").setCheck("Number").appendField("transformer la valeur");
         this.appendValueInput("FROMLOW").setCheck("Number").appendField("de");
-        this.appendValueInput("FROMHIGH").setCheck("Number").appendField("et");
-        this.appendValueInput("TOLOW").setCheck("Number").appendField("à");
-        this.appendValueInput("TOHIGH").setCheck("Number").appendField("et");
+        this.appendValueInput("FROMHIGH").setCheck("Number").appendField("à");
+        this.appendValueInput("TOLOW").setCheck("Number").appendField("vers");
+        this.appendValueInput("TOHIGH").setCheck("Number").appendField("à");
         this.setOutput(true, "Number");
         this.setColour(280);
         this.setInputsInline(false);
@@ -2486,8 +2624,42 @@ try {
             '    _mp3_envoyer(rx, tx, [0xAF, int(mode)])',
         ]);
     }
+    // Menu du port d'un module a deux fils de signal (lecteur MP3, barre de LED ; dec. 2026) : les paires de la carte
+    // d'extension du montage. Sur la BitMaker, un cable Grove porte ~P0/~P1, ~P1/~P2, ~P2/P12, P8/P14 ou P15/P16 :
+    // les paires du Grove Shield (P1 / P15...) y demanderaient deux cables. Une valeur deja choisie reste dans le menu.
+    function champPortGrove() {
+        const PAIRES = {
+            grove: [["P0 / P14", "pin0, pin14"], ["P1 / P15", "pin1, pin15"], ["P2 / P16", "pin2, pin16"], ["P8 / P12", "pin8, pin12"]],
+            bitmaker: [["~P0 / ~P1 (port ~P0)", "pin0, pin1"], ["~P1 / ~P2 (port ~P1)", "pin1, pin2"], ["~P2 / P12 (port ~P2)", "pin2, pin12"],
+                       ["P8 / P14 (port P8)", "pin8, pin14"], ["P15 / P16 (port P15)", "pin15, pin16"]],
+        };
+        const champ = new Blockly.FieldDropdown(function () {
+            let carte = 'grove';
+            try { carte = window.montageRegles ? window.montageRegles().carte : 'grove'; } catch (e) { /* montage pas encore pret */ }
+            const liste = (PAIRES[carte] || PAIRES.grove).map(o => [window.tr ? window.tr(o[0]) : o[0], o[1]]);
+            const v = this && this.getValue ? this.getValue() : null;
+            if (v && !liste.some(o => o[1] === v)) {
+                const nom = String(v).split(',').map(p => 'P' + p.trim().slice(3)).join(' / ');
+                liste.push([nom, v]);
+            }
+            return liste;
+        });
+        champ.ebPortGrove = true;
+        return champ;
+    }
+    // Carte d'extension changee (montage.js, a chaque dessin) : le texte affiche dans les menus « port » suit la carte
+    // (« ~P0 / ~P1 (port ~P0) » sur la BitMaker, « P0 / P1 » sur le Grove Shield), sans changer la valeur ni le code.
+    window.majChampsPort = () => {
+        if (!window.workspace) return;
+        for (const b of workspace.getAllBlocks(false)) {
+            const f = b.getField && b.getField('PORT');
+            if (!f || !f.ebPortGrove) continue;
+            const opt = f.getOptions(false).find(o => o[1] === f.getValue());
+            if (opt && f.selectedOption && f.selectedOption[0] !== opt[0]) { f.selectedOption = opt; f.forceRerender(); }
+        }
+    };
     const debutMp3 = (bloc, texte) => bloc.appendField("lecteur MP3 sur")
-        .appendField(new Blockly.FieldDropdown(PORTS_GROVE), "PORT").appendField(texte);
+        .appendField(champPortGrove(), "PORT").appendField(texte);
     const portMp3 = block => block.getFieldValue('PORT');   // « pin0, pin14 » : rx (fil jaune), tx (fil blanc)
 
     Blockly.Blocks['grove_mp3_ordre'] = { init: function() {
@@ -2569,6 +2741,1108 @@ try {
         piloteRelais();
         return '_grove_relais(' + block.getFieldValue('BROCHE') + ', ' + block.getFieldValue('ETAT') + ')\n';
     };
+
+    // ======================================================================
+    // EXTENSION KITRONIK STOP:BIT (nov. 2026, menu Fichier > Extensions) : feu tricolore relie a la carte.
+    // ======================================================================
+    // Brochage de la bibliotheque Kitronik (pxt-kitronik-stopbit) : rouge = P0, orange = P1, vert = P2, LED allumee
+    // au niveau haut. Les quatre etats reprennent ceux de Kitronik (Stop, Get Ready, Go, Ready To Stop).
+    // Le pilote est du Python pur qui ecrit sur ces broches : le simulateur le GARDE (comme le pilote "ia") et dessine
+    // le feu d'apres l'etat de P0, P1 et P2 (dessinerStopbit) ; un bloc « ecrire sur la broche » allume donc le feu
+    // aussi, comme sur la vraie carte.
+
+    // ======================================================================
+    // CABLAGE DES CARTES KITRONIK (nov. 2026) : STOP:bit, LAMP:bit, ACCESS:bit sur d'autres broches.
+    // ======================================================================
+    // Enfichees directement, les trois cartes utilisent P0 a P2 : impossible de les avoir ensemble, ni avec la
+    // Motor:bit (P0 = son buzzer, P1 / P8 = moteur M1, P2 / P12 = moteur M2). Reliees par des fils (pinces crocodile
+    // ou cavaliers depuis les broches G-V-S de la Motor:bit vers les pastilles 0, 1, 2, 3V et GND de la carte
+    // Kitronik), elles peuvent prendre d'autres broches : un bloc « cabler » par carte, facultatif. Sans lui, brochage
+    // d'origine de Kitronik. Les pilotes sont ecrits avec les broches choisies (cablageKitronik, lu au moment de
+    // generer le code) ; le simulateur et le montage lisent les memes (window.simu_kitronikBroche, montage.js).
+    // Broches de la matrice de LED (P3, P4, P6, P7, P9, P10) : le programme eteint la matrice (display.off()).
+    // P5 et P11 (boutons A et B) ne sont pas proposees.
+    const BROCHES_KITRONIK = ['0', '1', '2', '3', '4', '6', '7', '8', '9', '10', '12', '13', '14', '15', '16'].map(n => ['P' + n, 'pin' + n]);
+    const BROCHES_ANALOGIQUES_KITRONIK = ['0', '1', '2', '3', '4', '10'].map(n => ['P' + n, 'pin' + n]);
+    const BROCHES_MATRICE = ['pin3', 'pin4', 'pin6', 'pin7', 'pin9', 'pin10'];
+    const CABLAGE_KITRONIK = {
+        stopbit:   { bloc: 'stopbit_cablage',   champs: ['ROUGE', 'ORANGE', 'VERT'], defaut: ['pin0', 'pin1', 'pin2'] },
+        lampbit:   { bloc: 'lampbit_cablage',   champs: ['LAMPE', 'CAPTEUR'],        defaut: ['pin0', 'pin1'] },
+        accessbit: { bloc: 'accessbit_cablage', champs: ['SERVO', 'BUZZER'],         defaut: ['pin0', 'pin1'] },
+        // Kit pergola Technologie Services (dec. 2026) : servomoteur, ruban de LED, capteur de pluie (analogique).
+        pergola:   { bloc: 'pergola_cablage',   champs: ['SERVO', 'LED', 'PLUIE'],   defaut: ['pin2', 'pin1', 'pin0'] },
+        // Kit portail a bras articule Technologie Services (dec. 2026) : un servomoteur Grove (P0 sur la notice).
+        portail:   { bloc: 'portail_cablage',   champs: ['SERVO'],                   defaut: ['pin0'] },
+        // Kit porte d'entree Technologie Services (dec. 2026) : detecteur de mouvement PIR Grove (prise P1/P15 sur la notice).
+        porte:     { bloc: 'porte_cablage',     champs: ['PIR'],                     defaut: ['pin1'] },
+    };
+    // PLUSIEURS EXEMPLAIRES (dec. 2026, demande de l'utilisateur) : jusqu'a 3 exemplaires de chaque carte Kitronik et de
+    // chaque kit Technologie Services. Exemplaire n >= 2 : cle « ext + n » (stopbit2, lampbit3, pergola2...), memes
+    // blocs, numero du bloc (numeroModule : champ FEU de la STOP:bit, NUM des autres) = n.
+    const MAX_EXEMPLAIRES = 3;
+    const EXTS_MULTI = ['stopbit', 'lampbit', 'accessbit', 'pergola', 'portail', 'porte'];
+    const cleExemplaire = (ext, n) => (Number(n) > 1 ? ext + Number(n) : ext);
+    const extDeCle = cle => String(cle).replace(/\d+$/, '');
+    const numeroDeCle = cle => Number((/(\d+)$/.exec(cle) || [0, 1])[1]);
+    EXTS_MULTI.forEach(e => {
+        for (let n = 2; n <= MAX_EXEMPLAIRES; n++) CABLAGE_KITRONIK[e + n] = Object.assign({}, CABLAGE_KITRONIK[e], { num: String(n) });
+    });
+    /** Numero d'exemplaire d'un bloc (1 sans champ : anciens programmes, blocs de la porte lus par la boussole). */
+    function numeroModule(b) {
+        const c = b && b.getField && (b.getField('FEU') || b.getField('NUM'));
+        return c ? String(c.getValue()) : '1';
+    }
+    window.numeroModule = numeroModule;
+    // CABLAGE AUTOMATIQUE (nov. 2026) : des que deux ou trois cartes Kitronik sont utilisees, ou une seule avec des
+    // blocs Motor:bit, chaque carte SANS bloc « cabler » recoit des
+    // broches libres : ni celles des autres blocs du programme, ni celles d'un bloc « cabler », ni P0 / P1 / P2 / P8 /
+    // P12 avec la Motor:bit (buzzer, moteurs), ni P5 / P11 (boutons A et B). Ordre de preference : P13 a P16 (G-VCC-S
+    // de la Motor:bit, le servo en premier), P8, P12, P0 a P2, puis les broches de la matrice de LED en dernier recours
+    // (P3, P4, P10, P6, P7, P9 ; display.off()). Le capteur du LAMP:bit prend une entree analogique (P0, P1, P2, puis P3,
+    // P4, P10). Attribution dans un ordre fixe (LAMP:bit, ACCESS:bit, STOP:bit) : le meme programme donne toujours le
+    // meme cablage ; ajouter un bloc qui prend une broche peut le changer. Un bloc « cabler » fige le cablage d'une carte.
+    const ORDRE_AUTO_KITRONIK = ['13', '14', '15', '16', '8', '12', '0', '1', '2', '3', '4', '10', '6', '7', '9'].map(n => 'pin' + n);
+    const ANALOGIQUES_AUTO_KITRONIK = ['0', '1', '2', '3', '4', '10'].map(n => 'pin' + n);
+    const RESERVEES_MOTORBIT_KITRONIK = ['pin0', 'pin1', 'pin2', 'pin8', 'pin12'];
+    let cacheCablage = null;
+    function calculerCablageKitronik() {
+        const blocs = (window.workspace ? window.workspace.getAllBlocks(false) : [])
+            .filter(b => b.isEnabled() && !(b.getInheritedDisabled && b.getInheritedDisabled()));
+        const types = blocs.map(b => b.type);
+        let choix = '';
+        try { choix = localStorage.getItem('montageCarte') || ''; } catch (erreur) { choix = ''; }
+        // Le choix du menu du montage (« Motor:bit V1.6 ») ne regle que l'affichage : il ne declenche pas le cablage
+        // automatique (une carte Kitronik seule reste vissee sur la micro:bit, P0 a P2) ; quand celui-ci est deja
+        // declenche (deux cartes), il fait seulement eviter les broches de la Motor:bit dessinee.
+        const blocsMotorbit = types.some(t => /^motorbit_/.test(t));
+        const motorbit = blocsMotorbit || choix === 'motorbit';
+        // Cle du cache : blocs actifs et valeurs de leurs champs (une broche changee change le cablage).
+        const cle = blocs.map(b => b.id + ':' + b.inputList.map(en => en.fieldRow.map(ch => (ch.getValue ? ch.getValue() : '')).join('/')).join('/')).join(',') + '|' + choix;
+        if (cacheCablage && cacheCablage.cle === cle) return cacheCablage.res;
+        const exts = Object.keys(CABLAGE_KITRONIK);
+        // Chaque exemplaire compte comme une carte (numero des blocs : numeroModule).
+        const utilisees = exts.filter(e => {
+            const base = extDeCle(e), num = String(numeroDeCle(e));
+            return blocs.some(b => b.type.startsWith(base + '_') && numeroModule(b) === num);
+        });
+        // Un exemplaire n >= 2 est toujours relie par des fils (une seule carte peut etre vissee sur la micro:bit).
+        const auto = utilisees.length >= 2 || (utilisees.length >= 1 && blocsMotorbit) || utilisees.some(e => numeroDeCle(e) > 1);
+        const occupees = new Set(['pin5', 'pin11']);
+        // Carte Grove Shield (carte du montage par defaut) : P0 / P14, P1 / P15 et P2 / P16 sortent sur le MEME port ;
+        // une broche prise reserve aussi sa partenaire (sinon deux cartes se retrouvaient sur un port partage).
+        const grove = !motorbit && choix !== 'bitmaker' && !types.some(t => /^dfr_/.test(t));
+        const PARTENAIRE_GROVE = { pin0: 'pin14', pin14: 'pin0', pin1: 'pin15', pin15: 'pin1', pin2: 'pin16', pin16: 'pin2' };
+        const occuper = p => { occupees.add(p); if (grove && PARTENAIRE_GROVE[p]) occupees.add(PARTENAIRE_GROVE[p]); };
+        if (motorbit) RESERVEES_MOTORBIT_KITRONIK.forEach(p => occupees.add(p));
+        // Broches des autres blocs (Grove, servos, entrees/sorties...) : tout champ dont la valeur est « pinN ».
+        blocs.filter(b => !/^(stopbit|lampbit|accessbit|pergola|portail|porte)_/.test(b.type)).forEach(b => b.inputList.forEach(entree =>
+            entree.fieldRow.forEach(champ => { const v = champ.getValue && champ.getValue(); if (typeof v === 'string' && /^pin\d+$/.test(v)) occuper(v); })));
+        const res = {};
+        exts.forEach(e => {
+            const c = CABLAGE_KITRONIK[e];
+            const bloc = blocs.find(b => b.type === c.bloc && numeroModule(b) === (c.num || '1'));
+            if (bloc) { res[e] = { pins: c.champs.map(ch => bloc.getFieldValue(ch)), mode: 'manuel', utilisee: true }; res[e].pins.forEach(occuper); }
+        });
+        // Les broches d'une meme carte peuvent partager un port (elles vont au meme module) : on reserve les
+        // partenaires seulement une fois la carte entierement cablee.
+        let enCours = [];
+        const prendre = (liste, defaut) => { const p = liste.find(x => !occupees.has(x)) || defaut; occupees.add(p); enCours.push(p); return p; };
+        const finirCarte = () => { enCours.forEach(occuper); enCours = []; };
+        // Regles de la carte d'extension du montage (nov. 2026, montage.js : window.montageRegles) : ports et broches de
+        // la BitMaker, de la Grove Shield, de la Motor:bit ou de la DFR0548, comme le dessin. Places (ports) deja prises
+        // par les autres blocs et par les cartes cablees a la main.
+        const regles = window.montageRegles ? window.montageRegles() : null;
+        const places = new Set();
+        if (regles) [...occupees].filter(p => /^pin\d+$/.test(p) && p !== 'pin5' && p !== 'pin11')
+            .forEach(p => (regles.brancher([p]).occupe || []).forEach(o => places.add(o)));
+        const produit = listes => listes.reduce((acc, l) => acc.flatMap(a => l.map(v => a.concat([v]))), [[]]);
+        /** Meilleure combinaison pour une carte : broches libres et distinctes, sans alerte de la carte d'extension
+            (broche sans port, moteur, LED de la BitMaker...) ni port deja pris ; la moins couteuse (sur un port
+            plutot qu'en pince crocodile, puis l'ordre de preference, matrice de LED en dernier). */
+        const choisir = listes => {
+            let meilleur = null;
+            for (const choix of produit(listes)) {
+                if (new Set(choix).size !== choix.length || choix.some(p => occupees.has(p))) continue;
+                const r = regles.brancher(choix);
+                if (r.alerte || !regles.valide(choix) || (r.occupe || []).some(o => places.has(o))) continue;
+                let cout = r.note ? 50 : 0;
+                choix.forEach((p, k) => { cout += listes[k].indexOf(p); });
+                if (!meilleur || cout < meilleur.cout) meilleur = { cout, choix, occupe: r.occupe || [] };
+            }
+            return meilleur;
+        };
+        // Kit pergola (dec. 2026) : il arrive avec sa propre carte a prises Grove, que le montage remplace par la carte
+        // d'extension choisie. Sans bloc « cabler », son brochage (P2, P1, P0) reste tant que cette carte le permet ;
+        // sinon (Motor:bit : P0 = buzzer, P1 / P2 = moteurs ; BitMaker, IoT:bit, DFR0548...) cablage automatique.
+        const brochageImpossible = pins => !!regles && (!!regles.brancher(pins).alerte || !regles.valide(pins));
+        // Ordre fixe : le plus contraint d'abord (capteur analogique), puis le servo (P13 a P16 de preference).
+        // Kit portail (dec. 2026) : meme regle que la pergola (sa carte Grove est remplacee par celle du montage).
+        // Kit porte d'entree (dec. 2026) : meme regle (une entree numerique).
+        ['lampbit', 'pergola', 'portail', 'porte', 'accessbit', 'stopbit']
+            .flatMap(x => Array.from({ length: MAX_EXEMPLAIRES }, (y, k) => cleExemplaire(x, k + 1))).forEach(e => {
+            if (res[e]) return;
+            const c = CABLAGE_KITRONIK[e], base = extDeCle(e);
+            const autoCarte = auto || ((base === 'pergola' || base === 'portail' || base === 'porte') && brochageImpossible(c.defaut));
+            if (!autoCarte || !utilisees.includes(e)) { res[e] = { pins: c.defaut.slice(), mode: 'kitronik', utilisee: utilisees.includes(e) }; return; }
+            const listes = base === 'lampbit' ? [ORDRE_AUTO_KITRONIK, ANALOGIQUES_AUTO_KITRONIK]
+                         : base === 'pergola' ? [ORDRE_AUTO_KITRONIK, ORDRE_AUTO_KITRONIK, ANALOGIQUES_AUTO_KITRONIK]
+                         : c.defaut.map(() => ORDRE_AUTO_KITRONIK);
+            const meilleur = regles && choisir(listes);
+            let pins;
+            if (meilleur) {
+                pins = meilleur.choix;
+                pins.forEach(p => occupees.add(p));
+                meilleur.occupe.forEach(o => places.add(o));
+            } else {
+                // Sans montage (ou sans solution) : attribution simple dans l'ordre de preference.
+                pins = base === 'lampbit'
+                    ? (() => { const capteur = prendre(ANALOGIQUES_AUTO_KITRONIK, 'pin1'); return [prendre(ORDRE_AUTO_KITRONIK, 'pin0'), capteur]; })()
+                    : base === 'pergola'
+                    ? (() => { const capteur = prendre(ANALOGIQUES_AUTO_KITRONIK, 'pin0');
+                               return [prendre(ORDRE_AUTO_KITRONIK, 'pin2'), prendre(ORDRE_AUTO_KITRONIK, 'pin1'), capteur]; })()
+                    : c.defaut.map(d => prendre(ORDRE_AUTO_KITRONIK, d));
+                finirCarte();
+            }
+            res[e] = { pins, mode: 'auto', utilisee: true };
+        });
+        cacheCablage = { cle, res };
+        return res;
+    }
+    // (« Cabler automatiquement » : montage.js, cablerTout, pour tous les modules, cartes Kitronik comprises.)
+    /** Broches d'une carte Kitronik : bloc « cabler », sinon cablage automatique, sinon celles de Kitronik. */
+    function cablageKitronik(ext) { return calculerCablageKitronik()[ext].pins.slice(); }
+    function modeCablageKitronik(ext) { return calculerCablageKitronik()[ext].mode; }
+    // n : numero d'exemplaire (1 par defaut ; le simulateur le passe pour les exemplaires 2 et 3)
+    window.simu_kitronikBroche = (ext, i, n) => String(cablageKitronik(cleExemplaire(String(ext), n || 1))[Number(i)] || 'pin0').replace('pin', '');
+    /** Nombre d'exemplaires d'un module : le plus grand numero utilise (1 a 3). */
+    function nombreExemplaires(ext) {
+        const res = calculerCablageKitronik();
+        let nb = 1;
+        for (let n = 2; n <= MAX_EXEMPLAIRES; n++) if (res[cleExemplaire(ext, n)] && res[cleExemplaire(ext, n)].utilisee) nb = n;
+        return nb;
+    }
+    window.nombreExemplaires = nombreExemplaires;
+    window.cleExemplaire = cleExemplaire;
+    const suffixeAuto = cle => (modeCablageKitronik(cle) === 'auto' ? ' (cablage automatique)' : '');
+    /** Code des pilotes a plusieurs exemplaires : une ligne de broches par exemplaire (_NOM, _NOM2, _NOM3, dans l'ordre des
+        champs du bloc « cabler »), puis le tuple _NOMS ; matrice de LED eteinte si une broche en fait partie. */
+    function lignesExemplaires(ext, nom, nb, legende, contenu) {
+        const lignes = [], res = calculerCablageKitronik();
+        for (let n = 1; n <= nb; n++) {
+            const cle = cleExemplaire(ext, n), p = cablageKitronik(cle);
+            // Numero sans aucun bloc (ex. seule la barriere 3 est utilisee) : pas de broche, pour ne rien occuper
+            if (!(res[cle] && res[cle].utilisee)) { lignes.push('_' + nom + (n > 1 ? n : '') + ' = None   # ' + legende + ' ' + n + ' : inutilise'); continue; }
+            matriceKitronik(p);
+            lignes.push('_' + nom + (n > 1 ? n : '') + ' = (' + p.join(', ') + (p.length === 1 ? ',' : '') + ')   # ' + legende + ' ' + n +
+                ' : ' + contenu + suffixeAuto(cle));
+        }
+        lignes.push('_' + nom + 'S = (' + Array.from({ length: nb }, (x, k) => '_' + nom + (k ? k + 1 : '')).join(', ') + (nb === 1 ? ',' : '') + ')', '');
+        return lignes;
+    }
+    /** Numero ajoute en dernier argument des fonctions des pilotes (rien pour l'exemplaire 1 : code inchange). */
+    const argNum = block => (numeroModule(block) !== '1' ? ', ' + numeroModule(block) : '');
+    const argNumSeul = block => (numeroModule(block) !== '1' ? numeroModule(block) : '');
+    window.cablageKitronik = cablageKitronik;
+    window.cablageKitronikEtat = () => calculerCablageKitronik();
+    /** Cartes vissees sur la micro:bit (brochage de Kitronik, utilisees dans le programme) : le montage les dessine
+        fixees a la carte, sans fils. */
+    window.kitronikVissees = () => {
+        const res = calculerCablageKitronik();
+        return Object.keys(res).filter(e => !/^(pergola|portail|porte)/.test(e) && res[e].mode === 'kitronik' && res[e].utilisee);   // kits TS : montage.js
+    };
+    /** Cartes reliees par des fils (bloc « cabler » ou cablage automatique) : le montage les dessine. */
+    window.kitronikCables = () => {
+        const res = calculerCablageKitronik();
+        return Object.keys(res).filter(e => !/^(pergola|portail|porte)/.test(e) && res[e].mode !== 'kitronik' && res[e].utilisee).map(e => ({ ext: e, pins: res[e].pins.slice(), mode: res[e].mode }));
+    };
+    function matriceKitronik(broches) {
+        if (broches.some(p => BROCHES_MATRICE.includes(p))) {
+            importerMicrobit();
+            // Dans un pilote : l'import d'un .py le retire avec les autres (sinon il revenait en « code personnalise »).
+            pilote('matrice', ['# Une carte Kitronik utilise une broche de la matrice de LED : matrice eteinte', 'display.off()']);
+        }
+    }
+    function blocCablage(type, titre, morceaux, aide) {
+        Blockly.Blocks[type] = { init: function() {
+            const ligne = this.appendDummyInput().appendField(titre);
+            morceaux.forEach(([libelle, champ, liste, defaut]) => {
+                const menu = new Blockly.FieldDropdown(liste);
+                menu.setValue(defaut);
+                ligne.appendField(libelle).appendField(menu, champ);
+            });
+            this.setPreviousStatement(true, null);
+            this.setNextStatement(true, null);
+            this.setColour('#6B7280');
+            this.setTooltip(aide);
+        }};
+        P.forBlock[type] = function(block) {
+            const texte = morceaux.map(([libelle, champ]) => libelle.trim() + ' P' + block.getFieldValue(champ).slice(3)).join(', ');
+            const nom = titre.replace(/ :.*$/, '') + (numeroModule(block) !== '1' ? ' ' + numeroModule(block) : '');
+            return 'pass  # ' + nom + ' : ' + texte + '\n';
+        };
+    }
+    const AIDE_CABLAGE = " À poser dans « au démarrage », une seule fois. Sans ce bloc, la carte garde les broches de Kitronik. " +
+        "Une broche de la matrice de LED (P3, P4, P6, P7, P9, P10) éteint la matrice. Avec la Motor:bit, éviter P0 (son buzzer), " +
+        "P1, P8 (moteur M1), P2 et P12 (moteur M2).";
+    // Clic droit « Cabler automatiquement (tout le programme) » : montage.js (cablerTout), pour tous les modules.
+    blocCablage('stopbit_cablage', "STOP:bit : câbler",
+        [["rouge sur", 'ROUGE', BROCHES_KITRONIK, 'pin0'], [" orange sur", 'ORANGE', BROCHES_KITRONIK, 'pin1'], [" vert sur", 'VERT', BROCHES_KITRONIK, 'pin2']],
+        "Choisit les broches reliées aux pastilles 0 (rouge), 1 (orange) et 2 (vert) de la STOP:bit." + AIDE_CABLAGE);
+    blocCablage('lampbit_cablage', "LAMP:bit : câbler",
+        [["lampe sur", 'LAMPE', BROCHES_KITRONIK, 'pin0'], [" capteur de lumière sur", 'CAPTEUR', BROCHES_ANALOGIQUES_KITRONIK, 'pin1']],
+        "Choisit les broches reliées aux pastilles 0 (lampe) et 1 (capteur de lumière) du LAMP:bit. Le capteur a besoin " +
+        "d'une entrée analogique : P0, P1, P2, P3, P4 ou P10." + AIDE_CABLAGE);
+    blocCablage('accessbit_cablage', "ACCESS:bit : câbler",
+        [["servomoteur sur", 'SERVO', BROCHES_KITRONIK, 'pin0'], [" buzzer sur", 'BUZZER', BROCHES_KITRONIK, 'pin1']],
+        "Choisit les broches reliées aux pastilles 0 (servomoteur de la barrière) et 1 (buzzer) de l'ACCESS:bit." + AIDE_CABLAGE);
+
+    const COULEUR_STOPBIT = '#6B7280';
+    // PLUSIEURS STOP:bit (dec. 2026) : numero du feu sur chaque bloc (champ FEU, numerotation commune a tous les modules :
+    // « NUMERO D'EXEMPLAIRE », plus bas). Un programme a un seul feu garde exactement le meme code Python qu'avant.
+    function piloteStopbit() {
+        importerMicrobit();
+        const nb = nombreExemplaires('stopbit');
+        if (nb < 2) {
+            const p = cablageKitronik('stopbit');
+            matriceKitronik(p);
+            pilote('stopbit', [
+                '_STOPBIT = (' + p.join(', ') + ')   # rouge, orange, vert' + suffixeAuto('stopbit'),
+                '',
+                'def _stopbit_feu(rouge, orange, vert):',
+                '    _STOPBIT[0].write_digital(rouge)',
+                '    _STOPBIT[1].write_digital(orange)',
+                '    _STOPBIT[2].write_digital(vert)',
+                '',
+                'def _stopbit_led(broche, etat):',
+                '    broche.write_digital(1 if etat else 0)',
+            ]);
+            return;
+        }
+        pilote('stopbit', lignesExemplaires('stopbit', 'STOPBIT', nb, 'feu', 'rouge, orange, vert').concat([
+            'def _stopbit_feu(rouge, orange, vert, feu=1):',
+            '    broches = _STOPBITS[feu - 1]',
+            '    broches[0].write_digital(rouge)',
+            '    broches[1].write_digital(orange)',
+            '    broches[2].write_digital(vert)',
+            '',
+            'def _stopbit_led(broche, etat):',
+            '    broche.write_digital(1 if etat else 0)',
+        ]));
+    }
+    const ETATS_STOPBIT = [
+        ["Stop (rouge)", "1, 0, 0"],
+        ["Prêt à démarrer (rouge et orange)", "1, 1, 0"],
+        ["Passez (vert)", "0, 0, 1"],
+        ["Prêt à s'arrêter (orange)", "0, 1, 0"],
+    ];
+    Blockly.Blocks['stopbit_etat'] = { init: function() {
+        this.appendDummyInput().appendField("STOP:bit : mettre le feu sur")
+            .appendField(new Blockly.FieldDropdown(ETATS_STOPBIT), "ETAT");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_STOPBIT);
+        this.setTooltip("Allume les feux de la STOP:bit selon l'état choisi et éteint les autres (rouge P0, orange P1, vert P2).");
+    }};
+    P.forBlock['stopbit_etat'] = function(block) {
+        piloteStopbit();
+        return '_stopbit_feu(' + block.getFieldValue('ETAT') + argNum(block) + ')\n';
+    };
+    Blockly.Blocks['stopbit_led'] = { init: function() {
+        this.appendDummyInput().appendField("STOP:bit : feu")
+            .appendField(new Blockly.FieldDropdown([["rouge", "pin0"], ["orange", "pin1"], ["vert", "pin2"]]), "COULEUR")
+            .appendField(new Blockly.FieldDropdown([["allumé", "1"], ["éteint", "0"]]), "ETAT");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_STOPBIT);
+        this.setTooltip("Allume ou éteint un seul feu de la STOP:bit ; les deux autres ne changent pas.");
+    }};
+    P.forBlock['stopbit_led'] = function(block) {
+        piloteStopbit();
+        // Champ COULEUR : pin0 / pin1 / pin2 = rouge / orange / vert, ramene a la broche cablee du bon feu.
+        const broche = cablageKitronik(cleExemplaire('stopbit', numeroModule(block)))[Number(block.getFieldValue('COULEUR').slice(3))] || block.getFieldValue('COULEUR');
+        return '_stopbit_led(' + broche + ', ' + block.getFieldValue('ETAT') + ')\n';
+    };
+    Blockly.Blocks['stopbit_eteindre'] = { init: function() {
+        this.appendDummyInput().appendField("STOP:bit : éteindre les trois feux");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_STOPBIT);
+        this.setTooltip("Éteint le rouge, l'orange et le vert.");
+    }};
+    P.forBlock['stopbit_eteindre'] = function(block) {
+        piloteStopbit();
+        return '_stopbit_feu(0, 0, 0' + argNum(block) + ')\n';
+    };
+    // EXTENSION ELECFREAKS IOT:BIT (nov. 2026) : carte d'extension WiFi, buzzer et horloge.
+    // ======================================================================
+    // Carte EF03426 (fiche produit et wiki ELECFREAKS) : module WiFi Ai-WB2-12F (ESP-12F jusqu'a la V1.4) relie a la
+    // micro:bit par P8 (envoi vers le module) et P12 (reception), 115 200 bauds, commandes AT ; buzzer passif sur P0
+    // (blocs Musique) ; horloge DS1307 sur l'I2C (blocs Horloge RTC Grove, meme puce) ; toutes les broches en G/V/S.
+    // Commandes AT reprises de la bibliotheque MicroPython officielle (EF_Produce_MicroPython, IoTbit.py) : RESTORE, RST,
+    // CWMODE=1, CWJAP ; ThingSpeak par CIPSTART + CIPSEND (GET /update) ; MQTT par MQTTUSERCFG / MQTTCONN / MQTTPUB /
+    // MQTTSUB, reception +MQTTSUBRECV. L'uart est prete au module le temps de chaque echange puis rendue a l'USB
+    // (comme le lecteur MP3) : un message MQTT n'est lu que pendant un echange ou une lecture (« dernier message »).
+    // Non verifie sur une vraie carte. Le simulateur remplace ces fonctions (index.html : _iot_*).
+    const COULEUR_IOTBIT = '#5C5C1E';   // olive des Cartes d'extension (variante A choisie par l'utilisateur, nov. 2026)
+    function piloteIotbit() {
+        importerMicrobit();
+        pilote('iotbit', [
+            '_iot_etat = {"wifi": False, "mqtt": False, "msg": "", "sujet": ""}',
+            '',
+            'def _iot_recu(rep):',
+            '    for ligne in rep.split("\\n"):',
+            '        if ligne.startswith("+MQTTSUBRECV:"):',
+            '            champs = ligne[13:].strip().split(",", 3)',
+            '            if len(champs) == 4:',
+            '                _iot_etat["sujet"] = champs[1].strip(\'"\')',
+            '                _iot_etat["msg"] = champs[3]',
+            '',
+            'def _iot_ligne(cmd, attente, mots):',
+            '    uart.init(115200, tx=pin8, rx=pin12)',
+            '    if cmd:',
+            '        uart.write(cmd + "\\r\\n")',
+            '    debut = running_time()',
+            '    rep = ""',
+            '    while running_time() - debut < attente:',
+            '        if uart.any():',
+            '            morceau = uart.read()',
+            '            if morceau:',
+            '                try:',
+            '                    rep = rep + str(morceau, "utf-8")',
+            '                except Exception:',
+            '                    pass',
+            '            if any(m in rep for m in mots):',
+            '                break',
+            '        sleep(10)',
+            '    uart.init(115200)',
+            '    _iot_recu(rep)',
+            '    return rep',
+            '',
+            'def _iot_wifi(ssid, mdp):',
+            '    _iot_ligne("AT+RESTORE", 1000, ["ready"])',
+            '    _iot_ligne("AT+RST", 1000, ["ready"])',
+            '    _iot_ligne("AT+CWMODE=1", 500, ["OK"])',
+            '    rep = _iot_ligne(\'AT+CWJAP="\' + str(ssid) + \'","\' + str(mdp) + \'"\', 8000, ["GOT IP", "FAIL", "ERROR"])',
+            '    _iot_etat["wifi"] = "GOT IP" in rep',
+            '',
+            'def _iot_thingspeak(cle, valeurs):',
+            '    requete = "GET /update?api_key=" + str(cle)',
+            '    for i in range(len(valeurs)):',
+            '        if valeurs[i] is not None:',
+            '            requete = requete + "&field" + str(i + 1) + "=" + str(valeurs[i])',
+            '    _iot_ligne(\'AT+CIPSTART="TCP","api.thingspeak.com",80\', 3000, ["CONNECT", "ERROR"])',
+            '    _iot_ligne("AT+CIPSEND=" + str(len(requete) + 2), 1000, [">"])',
+            '    _iot_ligne(requete, 3000, ["SEND OK", "CLOSED", "ERROR"])',
+            '',
+            'def _iot_mqtt(hote, port):',
+            '    ident = "easybloc" + str(running_time())',
+            '    _iot_ligne(\'AT+MQTTUSERCFG=0,1,"\' + ident + \'","","",0,0,""\', 1000, ["OK", "ERROR"])',
+            '    rep = _iot_ligne(\'AT+MQTTCONN=0,"\' + str(hote) + \'",\' + str(int(port)) + ",0", 5000, ["OK", "ERROR"])',
+            '    _iot_etat["mqtt"] = "OK" in rep',
+            '',
+            'def _iot_publier(msg, sujet):',
+            '    _iot_ligne(\'AT+MQTTPUB=0,"\' + str(sujet) + \'","\' + str(msg) + \'",0,0\', 1000, ["OK", "ERROR"])',
+            '',
+            'def _iot_abonner(sujet):',
+            '    _iot_ligne(\'AT+MQTTSUB=0,"\' + str(sujet) + \'",0\', 1000, ["OK", "ERROR"])',
+            '',
+            'def _iot_message():',
+            '    _iot_ligne("", 200, ["+MQTTSUBRECV"])',
+            '    return _iot_etat["msg"]',
+        ]);
+    }
+    const texteIot = (bloc, nom, defaut) => P.valueToCode(bloc, nom, P.ORDER_NONE) || defaut;
+    Blockly.Blocks['iotbit_wifi'] = { init: function() {
+        this.appendValueInput("SSID").appendField("IoT:bit : se connecter au WiFi  nom");
+        this.appendValueInput("MDP").appendField("mot de passe");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Met en route le module WiFi de l'IoT:bit et le connecte au réseau (jusqu'à 8 secondes).");
+    }};
+    P.forBlock['iotbit_wifi'] = function(block) {
+        piloteIotbit();
+        return '_iot_wifi(' + texteIot(block, 'SSID', '""') + ', ' + texteIot(block, 'MDP', '""') + ')\n';
+    };
+    Blockly.Blocks['iotbit_wifi_ok'] = { init: function() {
+        this.appendDummyInput().appendField("IoT:bit : WiFi connecté ?");
+        this.setOutput(true, "Boolean");
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Vrai si la dernière connexion au WiFi a réussi.");
+    }};
+    P.forBlock['iotbit_wifi_ok'] = function() {
+        piloteIotbit();
+        return ['_iot_etat["wifi"]', P.ORDER_ATOMIC];
+    };
+    Blockly.Blocks['iotbit_thingspeak'] = { init: function() {
+        this.appendValueInput("CLE").appendField("IoT:bit : envoyer à ThingSpeak  clé");
+        this.appendValueInput("V1").appendField("champ 1");
+        this.appendValueInput("V2").appendField("champ 2");
+        this.appendValueInput("V3").appendField("champ 3");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Envoie jusqu'à 3 valeurs à un canal ThingSpeak (clé d'écriture « Write API key »). Un champ vide n'est pas envoyé.");
+    }};
+    P.forBlock['iotbit_thingspeak'] = function(block) {
+        piloteIotbit();
+        const v = ['V1', 'V2', 'V3'].map(n => P.valueToCode(block, n, P.ORDER_NONE) || 'None');
+        return '_iot_thingspeak(' + texteIot(block, 'CLE', '""') + ', [' + v.join(', ') + '])\n';
+    };
+    Blockly.Blocks['iotbit_mqtt'] = { init: function() {
+        this.appendValueInput("HOTE").appendField("IoT:bit : se connecter au serveur MQTT  hôte");
+        this.appendValueInput("PORT").setCheck("Number").appendField("port");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Se connecte à un serveur (« broker ») MQTT, par exemple broker.hivemq.com sur le port 1883.");
+    }};
+    P.forBlock['iotbit_mqtt'] = function(block) {
+        piloteIotbit();
+        return '_iot_mqtt(' + texteIot(block, 'HOTE', '""') + ', ' + (P.valueToCode(block, 'PORT', P.ORDER_NONE) || '1883') + ')\n';
+    };
+    Blockly.Blocks['iotbit_publier'] = { init: function() {
+        this.appendValueInput("MSG").appendField("IoT:bit : publier");
+        this.appendValueInput("SUJET").appendField("sur le sujet");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Publie un message MQTT sur un sujet (« topic »), par exemple classe/temperature.");
+    }};
+    P.forBlock['iotbit_publier'] = function(block) {
+        piloteIotbit();
+        return '_iot_publier(' + texteIot(block, 'MSG', '""') + ', ' + texteIot(block, 'SUJET', '""') + ')\n';
+    };
+    Blockly.Blocks['iotbit_abonner'] = { init: function() {
+        this.appendValueInput("SUJET").appendField("IoT:bit : s'abonner au sujet");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Demande au serveur MQTT d'envoyer à la carte les messages publiés sur ce sujet.");
+    }};
+    P.forBlock['iotbit_abonner'] = function(block) {
+        piloteIotbit();
+        return '_iot_abonner(' + texteIot(block, 'SUJET', '""') + ')\n';
+    };
+    Blockly.Blocks['iotbit_message'] = { init: function() {
+        this.appendDummyInput().appendField("IoT:bit : dernier message MQTT reçu");
+        this.setOutput(true, "String");
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Dernier message reçu sur un sujet auquel la carte est abonnée (texte vide s'il n'y en a pas encore).");
+    }};
+    P.forBlock['iotbit_message'] = function() {
+        piloteIotbit();
+        return ['_iot_message()', P.ORDER_FUNCTION_CALL];
+    };
+
+    // ======================================================================
+    // EXTENSION KITRONIK LAMP:BIT (nov. 2026) : lampadaire a LED et capteur de lumiere.
+    // ======================================================================
+    // Brochage de pxt-kitronik-lampbit : LED de la lampe = P0 (allumee au niveau haut), capteur de lumiere
+    // (phototransistor) = P1 en entree analogique, 0 a 1023 ; une valeur BASSE veut dire qu'il fait sombre
+    // (exemple Kitronik : lampe allumee sous 350). Le simulateur remplace les deux fonctions du pilote (lampe
+    // dessinee, curseur « lumiere ambiante »).
+    const COULEUR_LAMPBIT = '#6B7280';
+    function piloteLampbit() {
+        importerMicrobit();
+        const nb = nombreExemplaires('lampbit');
+        if (nb > 1) {
+            pilote('lampbit', lignesExemplaires('lampbit', 'LAMPBIT', nb, 'lampadaire', 'lampe, capteur de lumiere').concat([
+                'def _lampbit_lampe(etat, n=1):',
+                '    _LAMPBITS[n - 1][0].write_digital(1 if etat else 0)',
+                '',
+                'def _lampbit_lumiere(n=1):',
+                '    return _LAMPBITS[n - 1][1].read_analog()',
+            ]));
+            return;
+        }
+        const p = cablageKitronik('lampbit');
+        matriceKitronik(p);
+        pilote('lampbit', [
+            '# Lampe ' + p[0].replace('pin', 'P') + ', capteur de lumiere ' + p[1].replace('pin', 'P') +
+                (modeCablageKitronik('lampbit') === 'auto' ? ' (cablage automatique)' : ''),
+            'def _lampbit_lampe(etat):',
+            '    ' + p[0] + '.write_digital(1 if etat else 0)',
+            '',
+            'def _lampbit_lumiere():',
+            '    return ' + p[1] + '.read_analog()',
+        ]);
+    }
+    Blockly.Blocks['lampbit_lampe'] = { init: function() {
+        this.appendDummyInput().appendField("LAMP:bit : lampe")
+            .appendField(new Blockly.FieldDropdown([["allumée", "1"], ["éteinte", "0"]]), "ETAT");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_LAMPBIT);
+        this.setTooltip("Allume ou éteint la lampe du lampadaire LAMP:bit (P0).");
+    }};
+    P.forBlock['lampbit_lampe'] = function(block) {
+        piloteLampbit();
+        return '_lampbit_lampe(' + block.getFieldValue('ETAT') + argNum(block) + ')\n';
+    };
+    Blockly.Blocks['lampbit_lumiere'] = { init: function() {
+        this.appendDummyInput().appendField("LAMP:bit : niveau de lumière");
+        this.setOutput(true, "Number");
+        this.setColour(COULEUR_LAMPBIT);
+        this.setTooltip("Lumière mesurée par le capteur du LAMP:bit (P1), de 0 (noir) à 1023 (très éclairé).");
+    }};
+    P.forBlock['lampbit_lumiere'] = function(block) {
+        piloteLampbit();
+        return ['_lampbit_lumiere(' + argNumSeul(block) + ')', P.ORDER_FUNCTION_CALL];
+    };
+    Blockly.Blocks['lampbit_sombre'] = { init: function() {
+        this.appendValueInput("SEUIL").setCheck("Number").appendField("LAMP:bit : il fait sombre (lumière sous");
+        this.appendDummyInput().appendField(")");
+        this.setInputsInline(true);
+        this.setOutput(true, "Boolean");
+        this.setColour(COULEUR_LAMPBIT);
+        this.setTooltip("Vrai quand la lumière mesurée (0 à 1023) est inférieure au seuil. Kitronik propose 350.");
+    }};
+    P.forBlock['lampbit_sombre'] = function(block) {
+        piloteLampbit();
+        const seuil = P.valueToCode(block, 'SEUIL', P.ORDER_RELATIONAL) || '350';
+        return ['_lampbit_lumiere(' + argNumSeul(block) + ') < ' + seuil, P.ORDER_RELATIONAL];
+    };
+
+    // ======================================================================
+    // EXTENSION KITRONIK ACCESS:BIT (nov. 2026) : barriere d'acces et buzzer.
+    // ======================================================================
+    // Brochage de pxt-kitronik-accessbit : servomoteur 180 deg de la barriere = P0 (levee = 0 deg, baissee = 90 deg ;
+    // apres 1 s de mouvement, la broche repasse a 0 pour ne plus tenir le servo), buzzer = P1, note de 1025 Hz,
+    // bip court 200 ms ou long 800 ms suivi d'un silence de meme duree, 1 a 10 bips. Le simulateur remplace les deux
+    // fonctions du pilote (barriere dessinee, bip joue par le navigateur).
+    const COULEUR_ACCESSBIT = '#6B7280';
+    function piloteAccessbit() {
+        importerMicrobit();
+        importerModule('music');
+        const nb = nombreExemplaires('accessbit');
+        if (nb > 1) {
+            pilote('accessbit', lignesExemplaires('accessbit', 'ACCESSBIT', nb, 'barriere', 'servomoteur, buzzer').concat([
+                'def _accessbit_barriere(angle, n=1):',
+                '    servo = _ACCESSBITS[n - 1][0]',
+                '    servo.set_analog_period(20)',
+                '    servo.write_analog(int((500 + angle * 2000 / 180) * 1023 / 20000))',
+                '    sleep(1000)',
+                '    servo.write_digital(0)',
+                '',
+                'def _accessbit_bip(duree, nombre, n=1):',
+                '    for _ in range(max(1, min(10, int(nombre)))):',
+                '        music.pitch(1025, duree, pin=_ACCESSBITS[n - 1][1])',
+                '        sleep(duree)',
+            ]));
+            return;
+        }
+        const [servo, buzzer] = cablageKitronik('accessbit');
+        matriceKitronik([servo, buzzer]);
+        pilote('accessbit', [
+            '# Servomoteur ' + servo.replace('pin', 'P') + ', buzzer ' + buzzer.replace('pin', 'P') +
+                (modeCablageKitronik('accessbit') === 'auto' ? ' (cablage automatique)' : ''),
+            'def _accessbit_barriere(angle):',
+            '    ' + servo + '.set_analog_period(20)',
+            '    ' + servo + '.write_analog(int((500 + angle * 2000 / 180) * 1023 / 20000))',
+            '    sleep(1000)',
+            '    ' + servo + '.write_digital(0)',
+            '',
+            'def _accessbit_bip(duree, nombre):',
+            '    for _ in range(max(1, min(10, int(nombre)))):',
+            '        music.pitch(1025, duree, pin=' + buzzer + ')',
+            '        sleep(duree)',
+        ]);
+    }
+    Blockly.Blocks['accessbit_barriere'] = { init: function() {
+        this.appendDummyInput().appendField("ACCESS:bit :")
+            .appendField(new Blockly.FieldDropdown([["lever", "0"], ["baisser", "90"]]), "POSITION")
+            .appendField("la barrière");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_ACCESSBIT);
+        this.setTooltip("Lève (0°) ou baisse (90°) la barrière de l'ACCESS:bit (servomoteur sur P0). Le mouvement dure 1 seconde.");
+    }};
+    P.forBlock['accessbit_barriere'] = function(block) {
+        piloteAccessbit();
+        return '_accessbit_barriere(' + block.getFieldValue('POSITION') + argNum(block) + ')\n';
+    };
+    Blockly.Blocks['accessbit_bip'] = { init: function() {
+        this.appendValueInput("NOMBRE").setCheck("Number").appendField("ACCESS:bit :")
+            .appendField(new Blockly.FieldDropdown([["bip court", "200"], ["bip long", "800"]]), "DUREE");
+        this.appendDummyInput().appendField("fois");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_ACCESSBIT);
+        this.setTooltip("Fait sonner le buzzer de l'ACCESS:bit (P1) de 1 à 10 fois : bip court (0,2 s) ou long (0,8 s).");
+    }};
+    P.forBlock['accessbit_bip'] = function(block) {
+        piloteAccessbit();
+        const nombre = P.valueToCode(block, 'NOMBRE', P.ORDER_NONE) || '1';
+        return '_accessbit_bip(' + block.getFieldValue('DUREE') + ', ' + nombre + argNum(block) + ')\n';
+    };
+
+    // ======================================================================
+    // EXTENSION TECHNOLOGIE SERVICES : KIT PERGOLA MICRO:BIT (dec. 2026, ref. 277922 / 277925)
+    // ======================================================================
+    // Pergola en bois a 4 lames orientables (servomoteur SG90), ruban de 10 LED (WS2812, sur le mur de la maison) et
+    // capteur d'eau (pistes, sortie analogique), sur une carte d'extension a prises Grove. Brochage par defaut, choisi
+    // avec l'utilisateur : servomoteur P2 et ruban P1 comme le programme MakeCode du kit (la notice, elle, branche le
+    // servo sur P0), capteur de pluie P0 (broche non indiquee dans la notice). Lames : fermees a 0 deg, ouvertes a 85 deg
+    // (valeurs du programme du kit). Le mode « RGB » de neopixel dans MakeCode est l'ordre GRB habituel : le module
+    // neopixel de MicroPython convient tel quel. Un bloc « cabler », facultatif, change les broches.
+    // Le simulateur remplace les fonctions du pilote (index.html, _pergola_*) et dessine la pergola (dessinerPergola).
+    const COULEUR_PERGOLA = '#C2410C';
+    const CABLAGE_PERGOLA_DEFAUT = ['pin2', 'pin1', 'pin0'];   // servomoteur, ruban de LED, capteur de pluie
+    const SEUIL_PLUIE_PERGOLA = 300;                            // « il pleut » : niveau d'eau au-dessus de ce seuil
+    /** Broches du kit pergola : bloc « Pergola : câbler », sinon brochage du kit (P2, P1, P0), sinon cablage automatique
+        quand la carte d'extension du montage ne le permet pas (calculerCablageKitronik). */
+    // n : numero d'exemplaire (plusieurs pergolas, dec. 2026)
+    function cablagePergola(n) {
+        try { return cablageKitronik(cleExemplaire('pergola', n || 1)); } catch (erreur) { return CABLAGE_PERGOLA_DEFAUT.slice(); }
+    }
+    window.cablagePergola = cablagePergola;
+    window.modeCablagePergola = n => modeCablageKitronik(cleExemplaire('pergola', n || 1));
+    window.simu_pergolaBroche = (i, n) => String(cablagePergola(n)[Number(i)] || 'pin0').replace('pin', '');
+    function pilotePergola() {
+        importerMicrobit();
+        importerModule('neopixel');
+        const nb = nombreExemplaires('pergola');
+        if (nb > 1) {
+            pilote('pergola', ['# Kits pergola Technologie Services'].concat(
+                lignesExemplaires('pergola', 'PERGOLA', nb, 'pergola', 'servomoteur, ruban de 10 LED, capteur de pluie'), [
+                '_pergola_rubans = [neopixel.NeoPixel(p[1], 10) if p else None for p in _PERGOLAS]',
+                '',
+                'def _pergola_lames(angle, n=1):',
+                '    angle = max(0, min(180, int(angle)))',
+                '    servo = _PERGOLAS[n - 1][0]',
+                '    servo.set_analog_period(20)',
+                '    servo.write_analog(int((500 + angle * 2000 / 180) * 1023 / 20000))',
+                '',
+                'def _pergola_rvb(couleur):',
+                '    return ((couleur >> 16) & 255, (couleur >> 8) & 255, couleur & 255)',
+                '',
+                'def _pergola_eclairage(couleur, n=1):',
+                '    _pergola_rubans[n - 1].fill(_pergola_rvb(couleur))',
+                '    _pergola_rubans[n - 1].show()',
+                '',
+                'def _pergola_led(numero, couleur, n=1):',
+                '    i = int(numero) - 1',
+                '    if 0 <= i < 10:',
+                '        _pergola_rubans[n - 1][i] = _pergola_rvb(couleur)',
+                '        _pergola_rubans[n - 1].show()',
+                '',
+                'def _pergola_eteindre(n=1):',
+                '    _pergola_rubans[n - 1].clear()',
+                '',
+                'def _pergola_eau(n=1):',
+                '    return _PERGOLAS[n - 1][2].read_analog()',
+            ]));
+            return;
+        }
+        const [servo, led, pluie] = cablagePergola();
+        matriceKitronik([servo, led, pluie]);
+        pilote('pergola', [
+            '# Kit pergola Technologie Services : servomoteur ' + servo.replace('pin', 'P') + ', ruban de 10 LED ' +
+                led.replace('pin', 'P') + ', capteur de pluie ' + pluie.replace('pin', 'P') +
+                (modeCablageKitronik('pergola') === 'auto' ? ' (cablage automatique)' : ''),
+            '_pergola_ruban = neopixel.NeoPixel(' + led + ', 10)',
+            '',
+            'def _pergola_lames(angle):',
+            '    angle = max(0, min(180, int(angle)))',
+            '    ' + servo + '.set_analog_period(20)',
+            '    ' + servo + '.write_analog(int((500 + angle * 2000 / 180) * 1023 / 20000))',
+            '',
+            'def _pergola_rvb(couleur):',
+            '    return ((couleur >> 16) & 255, (couleur >> 8) & 255, couleur & 255)',
+            '',
+            'def _pergola_eclairage(couleur):',
+            '    _pergola_ruban.fill(_pergola_rvb(couleur))',
+            '    _pergola_ruban.show()',
+            '',
+            'def _pergola_led(numero, couleur):',
+            '    n = int(numero) - 1',
+            '    if 0 <= n < 10:',
+            '        _pergola_ruban[n] = _pergola_rvb(couleur)',
+            '        _pergola_ruban.show()',
+            '',
+            'def _pergola_eteindre():',
+            '    _pergola_ruban.clear()',
+            '',
+            'def _pergola_eau():',
+            '    return ' + pluie + '.read_analog()',
+        ]);
+    }
+    Blockly.Blocks['pergola_lames'] = { init: function() {
+        this.appendDummyInput().appendField("Pergola :")
+            .appendField(new Blockly.FieldDropdown([["ouvrir", "85"], ["fermer", "0"]]), "POSITION")
+            .appendField("les lames");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Ouvre (85°) ou ferme (0°) les lames de la pergola, actionnées par le servomoteur (P2).");
+    }};
+    P.forBlock['pergola_lames'] = function(block) {
+        pilotePergola();
+        return '_pergola_lames(' + block.getFieldValue('POSITION') + argNum(block) + ')\n';
+    };
+    Blockly.Blocks['pergola_angle'] = { init: function() {
+        this.appendValueInput("ANGLE").setCheck("Number").appendField("Pergola : orienter les lames à");
+        this.appendDummyInput().appendField("°");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Incline les lames de 0° (fermées) à 85° (ouvertes) ; le servomoteur accepte 0 à 180°.");
+    }};
+    P.forBlock['pergola_angle'] = function(block) {
+        pilotePergola();
+        return '_pergola_lames(' + (P.valueToCode(block, 'ANGLE', P.ORDER_NONE) || '0') + argNum(block) + ')\n';
+    };
+    Blockly.Blocks['pergola_eclairage'] = { init: function() {
+        this.appendDummyInput().appendField("Pergola : éclairage en").appendField(menuCouleur(), "COULEUR");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Allume les 10 LED du ruban (P1) dans la couleur choisie.");
+    }};
+    P.forBlock['pergola_eclairage'] = function(block) {
+        pilotePergola();
+        return '_pergola_eclairage(' + block.getFieldValue('COULEUR') + argNum(block) + ')\n';
+    };
+    Blockly.Blocks['pergola_led'] = { init: function() {
+        this.appendValueInput("NUMERO").setCheck("Number").appendField("Pergola : LED n°");
+        this.appendDummyInput().appendField("en").appendField(menuCouleur(), "COULEUR");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Allume une seule LED du ruban, numérotée de 1 à 10 ; les autres gardent leur couleur.");
+    }};
+    P.forBlock['pergola_led'] = function(block) {
+        pilotePergola();
+        return '_pergola_led(' + (P.valueToCode(block, 'NUMERO', P.ORDER_NONE) || '1') + ', ' + block.getFieldValue('COULEUR') + argNum(block) + ')\n';
+    };
+    Blockly.Blocks['pergola_eteindre'] = { init: function() {
+        this.appendDummyInput().appendField("Pergola : éteindre l'éclairage");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Éteint les 10 LED du ruban.");
+    }};
+    P.forBlock['pergola_eteindre'] = function(block) {
+        pilotePergola();
+        return '_pergola_eteindre(' + argNumSeul(block) + ')\n';
+    };
+    Blockly.Blocks['pergola_pluie'] = { init: function() {
+        this.appendDummyInput().appendField("Pergola : il pleut");
+        this.setOutput(true, "Boolean");
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Vrai quand le capteur de pluie (P0) est mouillé : niveau d'eau au-dessus de " + SEUIL_PLUIE_PERGOLA + ".");
+    }};
+    P.forBlock['pergola_pluie'] = function(block) {
+        pilotePergola();
+        return ['_pergola_eau(' + argNumSeul(block) + ') > ' + SEUIL_PLUIE_PERGOLA, P.ORDER_RELATIONAL];
+    };
+    Blockly.Blocks['pergola_eau'] = { init: function() {
+        this.appendDummyInput().appendField("Pergola : niveau d'eau");
+        this.setOutput(true, "Number");
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Mesure du capteur de pluie (P0), de 0 (sec) à 1023 (très mouillé).");
+    }};
+    P.forBlock['pergola_eau'] = function(block) {
+        pilotePergola();
+        return ['_pergola_eau(' + argNumSeul(block) + ')', P.ORDER_FUNCTION_CALL];
+    };
+    Blockly.Blocks['pergola_cablage'] = { init: function() {
+        const menu = (liste, defaut) => { const m = new Blockly.FieldDropdown(liste); m.setValue(defaut); return m; };
+        this.appendDummyInput().appendField("Pergola : câbler").appendField("servomoteur sur").appendField(menu(BROCHES_KITRONIK, 'pin2'), 'SERVO')
+            .appendField(" LED sur").appendField(menu(BROCHES_KITRONIK, 'pin1'), 'LED')
+            .appendField(" capteur de pluie sur").appendField(menu(BROCHES_ANALOGIQUES_KITRONIK, 'pin0'), 'PLUIE');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, servomoteur P2, LED P1 et capteur de pluie P0. " +
+            "Le capteur a besoin d'une entrée analogique (P0, P1, P2, P3, P4 ou P10).");
+    }};
+    P.forBlock['pergola_cablage'] = function(block) {
+        const p = c => 'P' + block.getFieldValue(c).slice(3);
+        return 'pass  # Pergola' + (numeroModule(block) !== '1' ? ' ' + numeroModule(block) : '') + ' : servomoteur ' + p('SERVO') + ', LED ' + p('LED') + ', capteur de pluie ' + p('PLUIE') + '\n';
+    };
+
+    // ======================================================================
+    // EXTENSION TECHNOLOGIE SERVICES : KIT PORTAIL A BRAS ARTICULE (dec. 2026, ref. 277914 / 277939, pieces 3D 277940)
+    // ======================================================================
+    // Un servomoteur SG90 (Grove) entraine un pignon de 16 dents, qui fait tourner un grand secteur dente ; le bras du
+    // secteur pousse le vantail par une biellette. Shield Grove micro:bit V2, servomoteur sur P0 (notice). Programme
+    // MakeCode du kit : bouton A -> servomoteur a 175 deg, bouton B -> 0 deg (175 ouvre, 0 ferme : a verifier sur le kit).
+    // Le servo ne renvoie pas sa position : le pilote retient le dernier angle demande (_portail_a).
+    // Le simulateur remplace les fonctions du pilote (index.html, _portail_*) et anime la vue 3D (portail-3d.js).
+    const COULEUR_PORTAIL = '#C2410C';
+    const CABLAGE_PORTAIL_DEFAUT = ['pin0'];
+    const ANGLE_PORTAIL_OUVERT = 175;
+    function cablagePortail(n) {
+        try { return cablageKitronik(cleExemplaire('portail', n || 1)); } catch (erreur) { return CABLAGE_PORTAIL_DEFAUT.slice(); }
+    }
+    window.cablagePortail = cablagePortail;
+    window.modeCablagePortail = n => modeCablageKitronik(cleExemplaire('portail', n || 1));
+    window.simu_portailBroche = n => String(cablagePortail(n)[0] || 'pin0').replace('pin', '');
+    function pilotePortail() {
+        importerMicrobit();
+        const nb = nombreExemplaires('portail');
+        if (nb > 1) {
+            pilote('portail', ['# Kits portail a bras articule Technologie Services'].concat(
+                lignesExemplaires('portail', 'PORTAIL', nb, 'portail', 'servomoteur'), [
+                '_portail_a = [0] * ' + nb,
+                '',
+                'def _portail_servo(angle, n=1):',
+                '    _portail_a[n - 1] = max(0, min(180, int(angle)))',
+                '    servo = _PORTAILS[n - 1][0]',
+                '    servo.set_analog_period(20)',
+                '    servo.write_analog(int((500 + _portail_a[n - 1] * 2000 / 180) * 1023 / 20000))',
+                '',
+                'def _portail_angle(n=1):',
+                '    return _portail_a[n - 1]',
+            ]));
+            return;
+        }
+        const [servo] = cablagePortail();
+        matriceKitronik([servo]);
+        pilote('portail', [
+            '# Kit portail a bras articule Technologie Services : servomoteur ' + servo.replace('pin', 'P') +
+                (modeCablageKitronik('portail') === 'auto' ? ' (cablage automatique)' : ''),
+            '_portail_a = 0',
+            '',
+            'def _portail_servo(angle):',
+            '    global _portail_a',
+            '    _portail_a = max(0, min(180, int(angle)))',
+            '    ' + servo + '.set_analog_period(20)',
+            '    ' + servo + '.write_analog(int((500 + _portail_a * 2000 / 180) * 1023 / 20000))',
+            '',
+            'def _portail_angle():',
+            '    return _portail_a',
+        ]);
+    }
+    Blockly.Blocks['portail_mouvement'] = { init: function() {
+        this.appendDummyInput().appendField("Portail :")
+            .appendField(new Blockly.FieldDropdown([["ouvrir", String(ANGLE_PORTAIL_OUVERT)], ["fermer", "0"]]), "POSITION")
+            .appendField("le portail");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PORTAIL);
+        this.setTooltip("Ouvre (servomoteur à 175°) ou ferme (0°) le portail. Ce sont les angles du programme du kit.");
+    }};
+    P.forBlock['portail_mouvement'] = function(block) {
+        pilotePortail();
+        return '_portail_servo(' + block.getFieldValue('POSITION') + argNum(block) + ')\n';
+    };
+    Blockly.Blocks['portail_angle'] = { init: function() {
+        this.appendValueInput("ANGLE").setCheck("Number").appendField("Portail : servomoteur à");
+        this.appendDummyInput().appendField("°");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PORTAIL);
+        this.setTooltip("Tourne le servomoteur du portail à l'angle voulu (0 à 180°) : 0° portail fermé, 175° portail ouvert.");
+    }};
+    P.forBlock['portail_angle'] = function(block) {
+        pilotePortail();
+        return '_portail_servo(' + (P.valueToCode(block, 'ANGLE', P.ORDER_NONE) || '0') + argNum(block) + ')\n';
+    };
+    Blockly.Blocks['portail_ouvert'] = { init: function() {
+        this.appendDummyInput().appendField("Portail : ouvert");
+        this.setOutput(true, "Boolean");
+        this.setColour(COULEUR_PORTAIL);
+        this.setTooltip("Vrai quand le dernier angle demandé au servomoteur est d'au moins 90° (portail à moitié ouvert ou plus).");
+    }};
+    P.forBlock['portail_ouvert'] = function(block) {
+        pilotePortail();
+        return ['_portail_angle(' + argNumSeul(block) + ') >= 90', P.ORDER_RELATIONAL];
+    };
+    Blockly.Blocks['portail_angle_valeur'] = { init: function() {
+        this.appendDummyInput().appendField("Portail : angle du servomoteur");
+        this.setOutput(true, "Number");
+        this.setColour(COULEUR_PORTAIL);
+        this.setTooltip("Dernier angle demandé au servomoteur du portail (0 à 180°).");
+    }};
+    P.forBlock['portail_angle_valeur'] = function(block) {
+        pilotePortail();
+        return ['_portail_angle(' + argNumSeul(block) + ')', P.ORDER_FUNCTION_CALL];
+    };
+    Blockly.Blocks['portail_cablage'] = { init: function() {
+        const m = new Blockly.FieldDropdown(BROCHES_KITRONIK); m.setValue('pin0');
+        this.appendDummyInput().appendField("Portail : câbler").appendField("servomoteur sur").appendField(m, 'SERVO');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PORTAIL);
+        this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, le servomoteur est sur P0, comme sur la notice du kit.");
+    }};
+    P.forBlock['portail_cablage'] = function(block) {
+        return 'pass  # Portail' + (numeroModule(block) !== '1' ? ' ' + numeroModule(block) : '') + ' : servomoteur P' + block.getFieldValue('SERVO').slice(3) + '\n';
+    };
+
+    // ======================================================================
+    // EXTENSION TECHNOLOGIE SERVICES : KIT SYSTEME DOMOTIQUE PORTE D'ENTREE (dec. 2026, ref. 277864 / 277867)
+    // ======================================================================
+    // Mur et porte imprimes en 3D, Shield Grove micro:bit V2, capteur de mouvement PIR Grove (prise P1/P15 sur la notice ;
+    // le programme MakeCode du kit lit P0, d'ou le bloc « cabler »), aimant colle dans le coin de la porte. Il n'y a pas
+    // d'ILS : la boussole de la micro:bit mesure le champ de l'aimant, porte fermee quand il depasse 100 µT sur l'axe x
+    // (programme du kit : input.magneticForce(Dimension.X) > 100). MicroPython donne compass.get_x() en nanotesla.
+    // Le simulateur remplace les fonctions du pilote (index.html, _porte_*) : boutons Fermee / Ouverte et Passage.
+    const COULEUR_PORTE = '#C2410C';
+    const CABLAGE_PORTE_DEFAUT = ['pin1'];
+    const SEUIL_AIMANT_PORTE = 100;
+    function cablagePorte(n) {
+        try { return cablageKitronik(cleExemplaire('porte', n || 1)); } catch (erreur) { return CABLAGE_PORTE_DEFAUT.slice(); }
+    }
+    window.cablagePorte = cablagePorte;
+    window.modeCablagePorte = n => modeCablageKitronik(cleExemplaire('porte', n || 1));
+    window.simu_porteBroche = n => String(cablagePorte(n)[0] || 'pin1').replace('pin', '');
+    function pilotePorte() {
+        importerMicrobit();
+        const nb = nombreExemplaires('porte');
+        if (nb > 1) {
+            // La boussole ne mesure que l'aimant de la porte 1 (la seule pres de la micro:bit)
+            pilote('porte', ["# Kits porte d'entree Technologie Services ; aimant de la porte 1 mesure par la boussole"].concat(
+                lignesExemplaires('porte', 'PORTE', nb, 'porte', 'detecteur de mouvement'), [
+                'def _porte_mouvement(n=1):',
+                '    return _PORTES[n - 1][0].read_digital() == 1',
+                '',
+                'def _porte_force():',
+                '    return compass.get_x() / 1000',
+            ]));
+            return;
+        }
+        const [pir] = cablagePorte();
+        matriceKitronik([pir]);
+        pilote('porte', [
+            "# Kit porte d'entree Technologie Services : detecteur de mouvement " + pir.replace('pin', 'P') +
+                (modeCablageKitronik('porte') === 'auto' ? ' (cablage automatique)' : '') + ", aimant mesure par la boussole",
+            'def _porte_mouvement():',
+            '    return ' + pir + '.read_digital() == 1',
+            '',
+            'def _porte_force():',
+            '    return compass.get_x() / 1000',
+        ]);
+    }
+    Blockly.Blocks['porte_fermee'] = { init: function() {
+        this.appendDummyInput().appendField("Porte : fermée");
+        this.setOutput(true, "Boolean");
+        this.setColour(COULEUR_PORTE);
+        this.setTooltip("Vrai quand l'aimant de la porte est contre la micro:bit : champ magnétique de plus de 100 µT sur l'axe x. " +
+            "Avec plusieurs portes, seule la porte 1 est mesurée : la micro:bit n'a qu'une boussole.");
+    }};
+    P.forBlock['porte_fermee'] = function() {
+        pilotePorte();
+        return ['_porte_force() > ' + SEUIL_AIMANT_PORTE, P.ORDER_RELATIONAL];
+    };
+    Blockly.Blocks['porte_force'] = { init: function() {
+        this.appendDummyInput().appendField("Porte : champ de l'aimant (µT)");
+        this.setOutput(true, "Number");
+        this.setColour(COULEUR_PORTE);
+        this.setTooltip("Champ magnétique mesuré par la boussole de la micro:bit sur l'axe x, en microteslas (µT).");
+    }};
+    P.forBlock['porte_force'] = function() {
+        pilotePorte();
+        return ['_porte_force()', P.ORDER_FUNCTION_CALL];
+    };
+    Blockly.Blocks['porte_mouvement'] = { init: function() {
+        this.appendDummyInput().appendField("Porte : mouvement détecté");
+        this.setOutput(true, "Boolean");
+        this.setColour(COULEUR_PORTE);
+        this.setTooltip("Vrai quand le détecteur de mouvement PIR voit passer quelqu'un devant la porte.");
+    }};
+    P.forBlock['porte_mouvement'] = function(block) {
+        pilotePorte();
+        return ['_porte_mouvement(' + argNumSeul(block) + ')', P.ORDER_FUNCTION_CALL];
+    };
+    Blockly.Blocks['porte_cablage'] = { init: function() {
+        const m = new Blockly.FieldDropdown(BROCHES_KITRONIK); m.setValue('pin1');
+        this.appendDummyInput().appendField("Porte : câbler").appendField("détecteur de mouvement sur").appendField(m, 'PIR');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PORTE);
+        this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, le détecteur est sur P1, comme sur la notice du kit.");
+    }};
+    P.forBlock['porte_cablage'] = function(block) {
+        return 'pass  # Porte' + (numeroModule(block) !== '1' ? ' ' + numeroModule(block) : '') + ' : detecteur de mouvement P' + block.getFieldValue('PIR').slice(3) + '\n';
+    };
+
+
+    // ======================================================================
+    // NUMERO D'EXEMPLAIRE DES CARTES KITRONIK ET DES KITS (dec. 2026, demande de l'utilisateur : jusqu'a 3 exemplaires)
+    // ======================================================================
+    // Chaque bloc de ces modules recoit un menu « numero » (1 a 3 ; champ FEU pour la STOP:bit, NUM pour les autres),
+    // place juste apres le nom du module : « LAMP:bit [2] : lampe ». Il n'est montre que si le programme a plusieurs
+    // exemplaires de ce module (deux blocs « cabler », ou un bloc deja sur le numero 2 ou 3). Un bloc « cabler » pose a cote
+    // d'un autre du meme numero prend le premier numero libre ; au-dela de trois, avertissement.
+    // « Porte : fermee » et « Porte : champ de l'aimant » n'ont pas de numero : la boussole de la micro:bit ne mesure que la
+    // porte 1 (choix de l'utilisateur).
+    const BLOCS_SANS_NUMERO = /^porte_(fermee|force)$/;
+    const extDuBloc = type => EXTS_MULTI.find(e => type.startsWith(e + '_')) || '';
+    const nomChampNumero = ext => (ext === 'stopbit' ? 'FEU' : 'NUM');
+    function plusieursExemplaires(ws, ext) {
+        const blocs = ws.getAllBlocks(false).filter(b => extDuBloc(b.type) === ext);
+        return blocs.filter(b => b.type === ext + '_cablage').length >= 2 || blocs.some(b => numeroModule(b) !== '1');
+    }
+    Object.keys(Blockly.Blocks).filter(t => extDuBloc(t) && !BLOCS_SANS_NUMERO.test(t)).forEach(type => {
+        const init = Blockly.Blocks[type].init;
+        Blockly.Blocks[type].init = function() {
+            init.call(this);
+            const ext = extDuBloc(type), entree = this.inputList[0];
+            const i = entree ? entree.fieldRow.findIndex(ch => ch instanceof Blockly.FieldLabel) : -1;
+            if (i < 0) return;
+            // « LAMP:bit : lampe » -> « LAMP:bit » + numero + « : lampe » (les deux-points du nom, « LAMP:bit », restent)
+            const libelle = entree.fieldRow[i], m = /^(.+?)(\s?:(?:\s.*)?)$/.exec(String(libelle.getValue()));
+            const menu = new Blockly.FieldDropdown(Array.from({ length: MAX_EXEMPLAIRES }, (x, k) => [String(k + 1), String(k + 1)]));
+            if (m) libelle.setValue(m[1]);
+            entree.insertFieldAt(i + 1, menu, nomChampNumero(ext));
+            if (m && m[2].trim()) entree.insertFieldAt(i + 2, new Blockly.FieldLabel(m[2].trim()));
+            menu.setVisible(!!(window.workspace && plusieursExemplaires(window.workspace, ext)));
+        };
+    });
+    let majNumerosPrevue = false, dernierNumeroChange = '';
+    function majChampsNumeros() {
+        majNumerosPrevue = false;
+        const ws = window.workspace;
+        if (!ws || (ws.isDragging && ws.isDragging())) return;
+        EXTS_MULTI.forEach(ext => {
+            const champ = nomChampNumero(ext);
+            // Le bloc dont l'eleve vient de changer le numero garde son choix ; un doublon prend le premier numero libre.
+            const cablages = ws.getAllBlocks(true).filter(b => b.type === ext + '_cablage')
+                .sort((a, b) => (b.id === dernierNumeroChange) - (a.id === dernierNumeroChange));
+            const pris = new Set();
+            cablages.forEach(b => {
+                let n = numeroModule(b);
+                if (pris.has(n)) {
+                    const libre = Array.from({ length: MAX_EXEMPLAIRES }, (x, k) => String(k + 1)).find(x => !pris.has(x));
+                    if (libre) { b.setFieldValue(libre, champ); n = libre; }
+                }
+                pris.add(n);
+            });
+            const plusieurs = plusieursExemplaires(ws, ext);
+            ws.getAllBlocks(false).filter(b => extDuBloc(b.type) === ext).forEach(b => {
+                const f = b.getField(champ);
+                if (f && f.isVisible() !== plusieurs) { f.setVisible(plusieurs); if (b.rendered) { if (b.queueRender) b.queueRender(); else b.render(); } }
+            });
+            ws.getAllBlocks(true).filter(b => b.type === ext + '_cablage').forEach((b, k) => {
+                if (b.setWarningText) b.setWarningText(k >= MAX_EXEMPLAIRES ? "Trois exemplaires au plus : ce bloc « câbler » est ignoré." : null);
+            });
+        });
+        dernierNumeroChange = '';
+    }
+    // L'espace de travail est cree plus loin (Blockly.inject) : l'ecouteur s'installe des qu'il existe.
+    (function ecouterNumeros() {
+        if (!window.workspace || !window.workspace.addChangeListener) { setTimeout(ecouterNumeros, 100); return; }
+        window.workspace.addChangeListener(e => {
+            if (e.isUiEvent) return;
+            if (e.type === Blockly.Events.BLOCK_CHANGE && (e.name === 'FEU' || e.name === 'NUM')) dernierNumeroChange = e.blockId;
+            if (majNumerosPrevue) return;
+            majNumerosPrevue = true;
+            setTimeout(majChampsNumeros, 0);
+        });
+    })();
 
     // --- Ecran OLED 0,96" 128x64 (Grove OLED Display 0.96", SSD1315 / SSD1306, I2C 0x3C) ---
     //
@@ -2789,7 +4063,7 @@ try {
 
     Blockly.Blocks['grove_barre_niveau'] = { init: function() {
         this.appendValueInput("NIVEAU").setCheck("Number").appendField("barre de LED sur")
-            .appendField(new Blockly.FieldDropdown(PORTS_GROVE), "PORT").appendField("niveau");
+            .appendField(champPortGrove(), "PORT").appendField("niveau");
         this.appendDummyInput().appendField("(0 à 10)");
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
@@ -2805,7 +4079,7 @@ try {
 
     Blockly.Blocks['grove_barre_led'] = { init: function() {
         this.appendValueInput("LED").setCheck("Number").appendField("barre de LED sur")
-            .appendField(new Blockly.FieldDropdown(PORTS_GROVE), "PORT").appendField("LED n°");
+            .appendField(champPortGrove(), "PORT").appendField("LED n°");
         this.appendDummyInput().appendField(new Blockly.FieldDropdown([["allumée", "1"], ["éteinte", "0"]]), "ETAT");
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
@@ -3021,6 +4295,55 @@ try {
     P.forBlock['grove_rtc_texte'] = function(block) {
         piloteRtc();
         return ['_grove_rtc().texte()', P.ORDER_FUNCTION_CALL];
+    };
+
+    // --- Multiplexeur I2C Grove 8 canaux (TCA9548A, adresse 0x70 ; dec. 2026) ---
+    //
+    // Deux modules a la meme adresse (LCD 16x2 et LCD RGB : 0x3E) ne peuvent pas partager le bus : on les branche sur
+    // deux canaux du multiplexeur. Le registre de controle du TCA9548A est un octet, un bit par canal (fiche technique
+    // TI) : on n'en ouvre qu'un a la fois. Chaque canal garde ses propres modules dans _grove_objets : deux ecrans
+    // identiques sur deux canaux sont deux objets, chacun initialise sur son canal.
+    function piloteMultiplexeur() {
+        piloteRegistre();
+        pilote('multiplexeur', [
+            '_MUX_CLES = ("oled", "bmp280", "sgp30", "rtc", "pca9685", "gestes", "th", "lcd", "lcdrgb", "couleur", "scd30", "scd41")',
+            '_mux_etat = {"canal": None, "pile": []}',
+            '_mux_tables = {}',
+            '',
+            'def _mux_ouvrir(canal):',
+            '    if canal != _mux_etat["canal"]:',
+            '        _mux_tables[_mux_etat["canal"]] = {c: _grove_objets.pop(c) for c in _MUX_CLES if c in _grove_objets}',
+            '        _grove_objets.update(_mux_tables.get(canal, {}))',
+            '        _mux_etat["canal"] = canal',
+            '    i2c.write(0x70, bytes([0 if canal is None else 1 << canal]))',
+            '',
+            'def _multiplexeur(canal):',
+            '    _mux_etat["pile"].append(_mux_etat["canal"])',
+            '    _mux_ouvrir(canal)',
+            '',
+            'def _multiplexeur_fin():',
+            '    _mux_ouvrir(_mux_etat["pile"].pop() if _mux_etat["pile"] else None)',
+        ]);
+    }
+
+    Blockly.Blocks['grove_mux_canal'] = { init: function() {
+        this.appendDummyInput()
+            .appendField("sur le canal")
+            .appendField(new Blockly.FieldDropdown([0, 1, 2, 3, 4, 5, 6, 7].map(n => [String(n), String(n)])), 'CANAL')
+            .appendField("du multiplexeur I2C");
+        this.appendStatementInput('DO');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_GROVE);
+        this.setTooltip("Grove 8 Channel I2C Hub (TCA9548A, adresse 0x70) : les modules I2C utilisés ici sont branchés sur ce canal. " +
+                        "Deux modules à la même adresse (deux écrans LCD) : un canal chacun.");
+    }};
+    P.forBlock['grove_mux_canal'] = function(block) {
+        piloteMultiplexeur();
+        // Les blocs contenus restent au niveau du bloc : ouvrir le canal, les executer, puis revenir au canal d'avant
+        // (blocs imbriques : un canal dans un autre ; sinon multiplexeur referme).
+        const dedans = P.blockToCode(block.getInputTargetBlock('DO'));
+        return '_multiplexeur(' + block.getFieldValue('CANAL') + ')\n' + (typeof dedans === 'string' ? dedans : '') + '_multiplexeur_fin()\n';
     };
 
     // --- Pilote 16 servos (Grove 16-Channel PWM Driver, PCA9685, I2C 0x7F ; cartes Adafruit et autres : 0x40) ---
@@ -4183,7 +5506,7 @@ try {
     // (GBSL-Informatik/maqueen-plus-v2-mpy, base sur pxt-DFRobot-Maqueenplus) :
     // moteurs sur les registres 0x00 (gauche) / 0x02 (droit), etat des cinq
     // capteurs de ligne sur un seul octet (0x1D), leur valeur brute sur les
-    // registres 0x1E a 0x26, phares sur 0x0B / 0x0C. Les DEL RGB et le capteur
+    // registres 0x1E a 0x26, phares sur 0x0B / 0x0C. Les LED RGB et le capteur
     // a ultrason ne passent PAS par le registre I2C : ce sont des broches
     // classiques (neopixel sur P15, trig/echo sur P13/P14), comme sur le
     // chassis reel.
@@ -4511,7 +5834,7 @@ try {
     };
 
     Blockly.Blocks['maqueen_rgb_couleur'] = { init: function() {
-        this.appendDummyInput().appendField("DEL RGB")
+        this.appendDummyInput().appendField("LED RGB")
             .appendField(new Blockly.FieldDropdown([
                 ["toutes", "4"], ["L1", "0"], ["L2", "1"], ["R2", "2"], ["R1", "3"]
             ]), "INDEX")
@@ -4526,7 +5849,7 @@ try {
     };
 
     Blockly.Blocks['maqueen_rgb_eteindre'] = { init: function() {
-        this.appendDummyInput().appendField("éteindre les DEL RGB");
+        this.appendDummyInput().appendField("éteindre les LED RGB");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_MAQUEEN);
@@ -4732,13 +6055,13 @@ try {
     };
 
     Blockly.Blocks['maqueen_v3_del_carrosserie'] = { init: function() {
-        this.appendDummyInput().appendField("Maqueen Plus v3 : DEL de carrosserie")
+        this.appendDummyInput().appendField("Maqueen Plus v3 : LED de carrosserie")
             .appendField(new Blockly.FieldDropdown(MENU_COTE_MAQUEEN), "COTE")
             .appendField("en").appendField(new Blockly.FieldDropdown(MENU_COULEUR_CARROSSERIE_MAQUEEN), "COULEUR");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_MAQUEEN);
-        this.setTooltip("DEL simples de la coque (registres 11/12) — distinctes du ruban RGB adressable ci-dessus.");
+        this.setTooltip("LED simples de la coque (registres 11/12) — distinctes du ruban RGB adressable ci-dessus.");
     }};
     P.forBlock['maqueen_v3_del_carrosserie'] = function(block) {
         piloteMaqueen();
@@ -4815,7 +6138,7 @@ try {
     // repandue du meme depot, hors perimetre ici). Meme adresse I2C 0x10 que
     // le Maqueen Plus, mais un protocole different : seulement 2 capteurs de
     // ligne (broches P13/P14 lues directement, pas de registre dedie),
-    // 2 DEL simples marche/arret (P8/P12, pas de RGB), ultrason a broches
+    // 2 LED simples marche/arret (P8/P12, pas de RGB), ultrason a broches
     // fixes P1/P2 (pas de choix de broche). Jamais confronte a un vrai
     // chassis Maqueen Lite.
 
@@ -4936,7 +6259,7 @@ try {
     };
 
     Blockly.Blocks['maqueenlite_del'] = { init: function() {
-        this.appendDummyInput().appendField("Maqueen Lite : DEL")
+        this.appendDummyInput().appendField("Maqueen Lite : LED")
             .appendField(new Blockly.FieldDropdown(MENU_COTE_MAQUEEN_LITE), "COTE")
             .appendField(new Blockly.FieldDropdown([["allumée", "TRUE"], ["éteinte", "FALSE"]]), "ETAT");
         this.setPreviousStatement(true, null);
@@ -5751,7 +7074,16 @@ try {
         'Texte': '#6D4415',
         'Fonctions': '#5F2BD4',
         'Listes': '#88009B',
-        'Graphique': '#8E1B3A',   // bordeaux, variante A choisie par l'utilisateur (nov. 2026)
+        'Graphique': '#9B0046',   // couleur de la R4 WiFi (harmonisation dec. 2026 ; avant : #8E1B3A)
+        'Kitronik': '#6B7280',
+        'Technologie Services': '#C2410C',   // kits Technologie Services (dec. 2026)
+        'Pergola': '#C2410C',
+        'Portail': '#C2410C',
+        "Porte d'entrée": '#C2410C',
+        'STOP:bit': '#6B7280',
+        'LAMP:bit': '#6B7280',
+        'IoT:bit': '#5C5C1E',       // tiroir de Cartes d'extension : meme olive (variante A choisie par l'utilisateur)
+        'ACCESS:bit': '#6B7280',    // gris moyen (l'anthracite de la carte disparaissait en theme sombre) (extension, nov. 2026)
         'Robots': '#6E3B8E',
     };
     // Texte des blocs : blanc par defaut ; fonce sur les couleurs claires, ou le blanc contraste a moins de 3:1 (seuil
@@ -5785,7 +7117,7 @@ try {
     // Graphique puis IA apres Listes ; Logique juste apres Boucles ; Radio entre Actionneurs (Audio) et
     // Servos (demandes de l'utilisateur, nov. 2026).
     // Robots reste en toute derniere position, apres IA (regroupement fait dans reordonnerToolbox).
-    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos', 'Cartes d\'extension', 'Grove',
+    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos', 'Cartes d\'extension', 'Grove', 'Kitronik', 'Technologie Services',
                               'Variables', 'Maths', 'Texte', 'Fonctions', 'Listes', 'Graphique', 'IA'];
     const NOMS_ROBOTS = ['Maqueen Plus', 'Maqueen Lite', 'Kitrobot v2', 'LiDAR'];   // regroupes dans « Robots »
     const CATEGORIE_LISTES = {
@@ -5793,13 +7125,13 @@ try {
         "contents": [
             { "kind": "block", "type": "lists_create_with", "extraState": { "itemCount": 3 } },
             { "kind": "block", "type": "lists_create_with", "extraState": { "itemCount": 0 } },
-            { "kind": "block", "type": "lists_repeat", "inputs": { "NUM": { "shadow": { "type": "math_number", "fields": { "NUM": "5" } } } } },
             { "kind": "block", "type": "lists_length" },
             { "kind": "block", "type": "lists_isEmpty" },
-            { "kind": "block", "type": "lists_indexOf" },
             { "kind": "block", "type": "lists_getIndex" },
             { "kind": "block", "type": "lists_setIndex" },
-            { "kind": "block", "type": "lists_getSublist" }
+            { "kind": "block", "type": "lists_getSublist" },
+            // Comme EasyBloc R4 WiFi (dec. 2026) : la liste arrive deja branchee, l'eleve voit ou la mettre.
+            { "kind": "block", "type": "controls_forEach", "inputs": { "LIST": { "block": { "type": "variables_get", "fields": { "VAR": { "name": "liste" } } } } } }
         ]
     };
     function reordonnerToolbox(toolbox) {
@@ -6003,9 +7335,20 @@ try {
                 + P.lineOnAxis('H', row.xPos + row.width);
             this.positionStatementInputConnection_(row);
         };
+        // Bord droit : jamais plus bas que le bas du bloc. La partie basse d'un bloc en C, agrandie a BAS_C ci-dessus,
+        // pouvait depasser le bas de 4 px (la languette) : le contour descendait puis remontait (« V 80 V 76 ») et
+        // ce trait d'aller-retour, dessine avec le lisere clair, faisait un petit trait vertical sous le coin bas droit
+        // (signale par l'utilisateur, nov. 2026).
+        dessin.drawRightSideRow_ = function (row) {
+            const bas = this.info_.bottomRow;
+            const y = row.yPos + row.height;
+            this.outlinePath_ += Blockly.utils.svgPaths.lineOnAxis('V', bas ? Math.min(y, bas.baseline) : y);
+        };
     })();
 
     window.workspace = Blockly.inject('blocklyDiv', {
+      // Pas de « Reduire le bloc », « Reduire / Developper les blocs » (comme EasyBloc R4 WiFi, dec. 2026)
+      collapse: false,
       renderer: 'thrasos',   // dessin des blocs de la version Arduino R4 (voir formeDesBlocs ci-dessus)
       // Police Inter des le depart (meme police que POLICE_BLOCS, plus bas) : chaque texte de bloc garde la mesure de
       // la police du theme en vigueur a sa creation ; sans cela, les premiers blocs restent mesures en sans-serif.
@@ -6052,23 +7395,27 @@ try {
               // Titres de groupes comme la version Arduino R4 (GROUPES de r4-blocks.js, nov. 2026)
               { "kind": "label", "text": "Attendre", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "attendre_temps", "inputs": { "TEMPS": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
-              { "kind": "block", "type": "attendre_jusqua" },
               { "kind": "label", "text": "Répéter régulièrement", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "repeter_toutes_les" },
               { "kind": "label", "text": "Chronomètre", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "reset_chrono" },
-              { "kind": "block", "type": "valeur_chrono" }
+              { "kind": "block", "type": "valeur_chrono" },
+              { "kind": "block", "type": "chrono_pause" },
+              { "kind": "label", "text": "Mesurer le temps", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "temps_execution" }
             ]
           },
           {
             "kind": "category", "name": "Matrice LED", "colour": "160",
             "contents": [
+              // Un texte ou une valeur (nombre, variable, calcul) : les deux exemplaires le montrent (dec. 2026).
               { "kind": "block", "type": "afficher_valeur", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } },
+              { "kind": "block", "type": "afficher_valeur", "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "25" } } } } },
               { "kind": "block", "type": "faire_defiler", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } },
+              { "kind": "block", "type": "faire_defiler", "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "25" } } } } },
               { "kind": "block", "type": "afficher_icone" },
               { "kind": "block", "type": "afficher_image_matrice" },
-              { "kind": "block", "type": "effacer_ecran" },
-              { "kind": "block", "type": "afficher_console", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } }
+              { "kind": "block", "type": "effacer_ecran" }
             ]
           },
           {
@@ -6080,7 +7427,10 @@ try {
               { "kind": "block", "type": "bouton_est_appuye" },
               { "kind": "block", "type": "logo_est_touche" },
               { "kind": "block", "type": "nombre_clics_bouton" },
-              { "kind": "block", "type": "reinitialiser_microbit" }
+              { "kind": "block", "type": "reinitialiser_microbit" },
+              // « afficher … dans la console » : dans Entrees/Sorties, comme EasyBloc R4 WiFi (dec. 2026)
+              { "kind": "label", "text": "Console", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "afficher_console", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } }
             ]
           },
           {
@@ -6101,7 +7451,6 @@ try {
               { "kind": "block", "type": "capteur_boussole_calibrer" },
               { "kind": "block", "type": "capteur_boussole_force" },
               { "kind": "block", "type": "capteur_rotation" },
-              { "kind": "block", "type": "temps_execution" },
               { "kind": "block", "type": "gamme_accelerometre" },
               { "kind": "block", "type": "micro_definir_seuil", "inputs": { "SEUIL": { "shadow": { "type": "math_number", "fields": { "NUM": "128" } } } } }
             ]
@@ -6166,12 +7515,17 @@ try {
           {
             "kind": "category", "name": "IA", "colour": "330",
             "contents": [
-              { "kind": "label", "text": "Résultat envoyé par le panneau IA", "web-class": "groupe-flyout" },
+              // Meme bouton que dans le pied du panneau IA (ia.js) : vert plein pendant l'envoi (dec. 2026).
+              { "kind": "button", "text": "Envoyer à la carte", "callbackKey": "EB_ENVOI_CARTE", "web-class": "eb-creer eb-envoi-carte" },
+              { "kind": "label", "text": "Caméra et micro", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "ia_camera" },
+              { "kind": "block", "type": "ia_micro" },
+              { "kind": "label", "text": "Reconnaissance", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "ia_lorsque_reconnu" },
               { "kind": "block", "type": "ia_classe_est" },
               { "kind": "block", "type": "ia_derniere_classe" },
               { "kind": "block", "type": "ia_confiance" },
-              { "kind": "label", "text": "QR codes et codes-barres (panneau IA)", "web-class": "groupe-flyout" },
+              { "kind": "label", "text": "QR codes et codes-barres", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "ia_qr_lorsque_lu" },
               { "kind": "block", "type": "ia_qr_visible" },
               { "kind": "block", "type": "ia_qr_texte" }
@@ -6233,6 +7587,114 @@ try {
               { "kind": "block", "type": "motorbit_moteur", "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "150" } } } } },
               { "kind": "block", "type": "motorbit_moteur_arreter" }
             ]
+            },
+            {
+            // Extension ELECFREAKS IoT:bit (nov. 2026) : masquee tant qu'on ne l'ajoute pas (Fichier > Extensions) ;
+            // tiroir de « Cartes d'extension » (demande de l'utilisateur, nov. 2026)
+            "kind": "category", "name": "IoT:bit", "colour": "#5C5C1E",
+            "contents": [
+              { "kind": "label", "text": "WiFi (module sur P8 et P12)", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "iotbit_wifi", "inputs": { "SSID": { "shadow": { "type": "text", "fields": { "TEXT": "maison" } } }, "MDP": { "shadow": { "type": "text", "fields": { "TEXT": "" } } } } },
+              { "kind": "block", "type": "iotbit_wifi_ok" },
+              { "kind": "label", "text": "ThingSpeak", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "iotbit_thingspeak", "inputs": { "CLE": { "shadow": { "type": "text", "fields": { "TEXT": "" } } }, "V1": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "label", "text": "MQTT", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "iotbit_mqtt", "inputs": { "HOTE": { "shadow": { "type": "text", "fields": { "TEXT": "broker.hivemq.com" } } }, "PORT": { "shadow": { "type": "math_number", "fields": { "NUM": "1883" } } } } },
+              { "kind": "block", "type": "iotbit_publier", "inputs": { "MSG": { "shadow": { "type": "text", "fields": { "TEXT": "bonjour" } } }, "SUJET": { "shadow": { "type": "text", "fields": { "TEXT": "classe/message" } } } } },
+              { "kind": "block", "type": "iotbit_abonner", "inputs": { "SUJET": { "shadow": { "type": "text", "fields": { "TEXT": "classe/message" } } } } },
+              { "kind": "block", "type": "iotbit_message" },
+              { "kind": "label", "text": "Buzzer (P0) : blocs Musique ; horloge DS1307 : Grove > Horloge (RTC)", "web-class": "groupe-flyout" }
+            ]
+            }
+            ]
+          },
+          {
+            // Extensions Kitronik (nov. 2026, variante A choisie par l'utilisateur) : une categorie « Kitronik », un
+            // tiroir par carte. Absente tant qu'aucune carte n'est ajoutee (Fichier > Extensions) ; seules les cartes
+            // ajoutees y figurent (construireToolbox).
+            "kind": "category", "name": "Kitronik", "colour": "#6B7280",
+            "contents": [
+            {
+              // Extension Kitronik STOP:bit (nov. 2026) : masquee tant qu'on ne l'ajoute pas (Fichier > Extensions)
+              "kind": "category", "name": "STOP:bit", "colour": "#6B7280",
+              "contents": [
+                { "kind": "label", "text": "Feu tricolore (rouge P0, orange P1, vert P2)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "stopbit_etat" },
+                { "kind": "block", "type": "stopbit_led" },
+                { "kind": "block", "type": "stopbit_eteindre" },
+                { "kind": "label", "text": "Câblage par fils (avec la Motor:bit, par exemple)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "stopbit_cablage" }
+              ]
+            },
+            {
+              // Extension Kitronik LAMP:bit (nov. 2026) : masquee tant qu'on ne l'ajoute pas (Fichier > Extensions)
+              "kind": "category", "name": "LAMP:bit", "colour": "#6B7280",
+              "contents": [
+                { "kind": "label", "text": "Lampadaire (lampe P0, capteur de lumière P1)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "lampbit_lampe" },
+                { "kind": "block", "type": "lampbit_lumiere" },
+                { "kind": "block", "type": "lampbit_sombre", "inputs": { "SEUIL": { "shadow": { "type": "math_number", "fields": { "NUM": "350" } } } } },
+                { "kind": "label", "text": "Câblage par fils (avec la Motor:bit, par exemple)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "lampbit_cablage" }
+              ]
+            },
+            {
+              // Extension Kitronik ACCESS:bit (nov. 2026) : masquee tant qu'on ne l'ajoute pas (Fichier > Extensions)
+              "kind": "category", "name": "ACCESS:bit", "colour": "#6B7280",
+              "contents": [
+                { "kind": "label", "text": "Barrière (servo P0) et buzzer (P1)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "accessbit_barriere" },
+                { "kind": "block", "type": "accessbit_bip", "inputs": { "NOMBRE": { "shadow": { "type": "math_number", "fields": { "NUM": "2" } } } } },
+                { "kind": "label", "text": "Câblage par fils (avec la Motor:bit, par exemple)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "accessbit_cablage" }
+              ]
+            }
+            ]
+          },
+          {
+            // Kits Technologie Services (dec. 2026) : une categorie « Technologie Services », un tiroir par kit (Pergola).
+            // Absente tant qu'aucun kit n'est ajoute (Fichier > Extensions), comme « Kitronik » (construireToolbox).
+            "kind": "category", "name": "Technologie Services", "colour": "#C2410C",
+            "contents": [
+            {
+              "kind": "category", "name": "Pergola", "colour": "#C2410C",
+              "contents": [
+                { "kind": "label", "text": "Lames orientables (servomoteur P2)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "pergola_lames" },
+                { "kind": "block", "type": "pergola_angle", "inputs": { "ANGLE": { "shadow": { "type": "math_number", "fields": { "NUM": "45" } } } } },
+                { "kind": "label", "text": "Éclairage (ruban de 10 LED sur P1)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "pergola_eclairage" },
+                { "kind": "block", "type": "pergola_led", "inputs": { "NUMERO": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
+                { "kind": "block", "type": "pergola_eteindre" },
+                { "kind": "label", "text": "Capteur de pluie (P0)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "pergola_pluie" },
+                { "kind": "block", "type": "pergola_eau" },
+                { "kind": "label", "text": "Câblage (si les fils ne suivent pas ce brochage)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "pergola_cablage" }
+              ]
+            },
+            {
+              "kind": "category", "name": "Portail", "colour": "#C2410C",
+              "contents": [
+                { "kind": "label", "text": "Portail à bras articulé (servomoteur P0)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "portail_mouvement" },
+                { "kind": "block", "type": "portail_angle", "inputs": { "ANGLE": { "shadow": { "type": "math_number", "fields": { "NUM": "90" } } } } },
+                { "kind": "block", "type": "portail_ouvert" },
+                { "kind": "block", "type": "portail_angle_valeur" },
+                { "kind": "label", "text": "Câblage (si le fil n'est pas sur P0)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "portail_cablage" }
+              ]
+            },
+            {
+              "kind": "category", "name": "Porte d'entrée", "colour": "#C2410C",
+              "contents": [
+                { "kind": "label", "text": "Porte d'entrée (aimant, détecteur de mouvement P1)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "porte_fermee" },
+                { "kind": "block", "type": "porte_mouvement" },
+                { "kind": "block", "type": "porte_force" },
+                { "kind": "label", "text": "Câblage (si le détecteur n'est pas sur P1)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "porte_cablage" }
+              ]
             }
             ]
           },
@@ -6247,7 +7709,7 @@ try {
               { "kind": "block", "type": "maqueen_ligne_etat" },
               { "kind": "block", "type": "maqueen_ligne_valeur" },
 
-              { "kind": "label", "text": "Phares et DEL", "web-class": "groupe-flyout" },
+              { "kind": "label", "text": "Phares et LED", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "maqueen_phare" },
               { "kind": "block", "type": "maqueen_rgb_couleur" },
               { "kind": "block", "type": "maqueen_rgb_eteindre" },
@@ -6293,7 +7755,7 @@ try {
               { "kind": "block", "type": "maqueenlite_ligne" },
               { "kind": "block", "type": "lorsque_maqueenlite_ligne" },
 
-              { "kind": "label", "text": "DEL et servos", "web-class": "groupe-flyout" },
+              { "kind": "label", "text": "LED et servos", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "maqueenlite_del" },
               { "kind": "block", "type": "maqueenlite_servo", "inputs": { "ANGLE": { "shadow": { "type": "math_number", "fields": { "NUM": "90" } } } } }
             ]
@@ -6376,16 +7838,14 @@ try {
             ]
             },
             {
-            "kind": "category", "name": "Buzzer", "colour": String(COULEUR_GROVE),
-            "contents": [
-              { "kind": "block", "type": "grove_buzzer_etat" },
-              { "kind": "block", "type": "grove_buzzer_bip", "inputs": { "DUREE": { "shadow": { "type": "math_number", "fields": { "NUM": "200" } } } } }
-              ]
-            },
-            {
+            // Buzzer et lecteur MP3 reunis dans « Musique » (dec. 2026, demande de l'utilisateur) : un titre par module.
             // Lecteur MP3 Grove v3.0 (nov. 2026, variante « quatre blocs » choisie par l'utilisateur)
-            "kind": "category", "name": "Lecteur MP3", "colour": String(COULEUR_GROVE),
+            "kind": "category", "name": "Musique", "colour": String(COULEUR_GROVE),
             "contents": [
+              { "kind": "label", "text": "Buzzer", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "grove_buzzer_etat" },
+              { "kind": "block", "type": "grove_buzzer_bip", "inputs": { "DUREE": { "shadow": { "type": "math_number", "fields": { "NUM": "200" } } } } },
+              { "kind": "label", "text": "Lecteur MP3", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_mp3_piste", "inputs": { "PISTE": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
               { "kind": "block", "type": "grove_mp3_ordre" },
               { "kind": "block", "type": "grove_mp3_volume", "inputs": { "VOLUME": { "shadow": { "type": "math_number", "fields": { "NUM": "20" } } } } },
@@ -6531,6 +7991,12 @@ try {
               { "kind": "block", "type": "grove_rtc_lire" },
               { "kind": "block", "type": "grove_rtc_texte" }
               ]
+            },
+            {
+            "kind": "category", "name": "Multiplexeur I2C", "colour": String(COULEUR_GROVE),
+            "contents": [
+              { "kind": "block", "type": "grove_mux_canal" }
+              ]
             }
 
             ]
@@ -6542,9 +8008,13 @@ try {
               { "kind": "block", "type": "au_demarrage" },
               { "kind": "block", "type": "boucle_infinie" },
               { "kind": "label", "text": "Répéter", "web-class": "groupe-flyout" },
-              { "kind": "block", "type": "controls_repeat_ext", "inputs": { "TIMES": { "shadow": { "type": "math_number", "fields": { "NUM": "10" } } } } },
+              { "kind": "block", "type": "controls_repeat_ext" },   // vide, comme la R4 WiFi (dec. 2026)
               { "kind": "block", "type": "controls_whileUntil" },
-              { "kind": "block", "type": "controls_for", "inputs": { "FROM": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } }, "TO": { "shadow": { "type": "math_number", "fields": { "NUM": "10" } } }, "BY": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } }
+              { "kind": "block", "type": "controls_for" },   // vide, comme la R4 WiFi (dec. 2026)
+              // « attendre jusqu'a » et « sortir de la boucle » dans Boucles, comme EasyBloc R4 WiFi (dec. 2026)
+              { "kind": "block", "type": "attendre_jusqua" },
+              { "kind": "label", "text": "Sortir de la boucle", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "controls_flow_statements" },
             ]
           },
           {
@@ -6578,10 +8048,8 @@ try {
               { "kind": "label", "text": "Nombres et calculs", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "math_number", "fields": { "NUM": "0" } },
               { "kind": "block", "type": "math_constant", "fields": { "CONSTANT": "PI" } },
+              // Un seul bloc de calcul : + − × ÷ et puissance se choisissent dans son menu (dec. 2026).
               { "kind": "block", "type": "math_arithmetic", "fields": { "OP": "ADD" } },
-              { "kind": "block", "type": "math_arithmetic", "fields": { "OP": "MINUS" } },
-              { "kind": "block", "type": "math_arithmetic", "fields": { "OP": "MULTIPLY" } },
-              { "kind": "block", "type": "math_arithmetic", "fields": { "OP": "DIVIDE" } },
               { "kind": "block", "type": "math_modulo", "inputs": { "DIVIDEND": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "DIVISOR": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
               { "kind": "block", "type": "math_min_max", "inputs": { "A": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "block", "type": "math_absolue", "inputs": { "NUM": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
@@ -6593,19 +8061,157 @@ try {
               { "kind": "block", "type": "math_random_bool" },
               { "kind": "label", "text": "Conversions", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "math_map", "inputs": { "VAL": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "FROMLOW": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "FROMHIGH": { "shadow": { "type": "math_number", "fields": { "NUM": "1023" } } }, "TOLOW": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "TOHIGH": { "shadow": { "type": "math_number", "fields": { "NUM": "4" } } } } },
-              { "kind": "block", "type": "math_convert", "inputs": { "NUM": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } }
+              { "kind": "block", "type": "math_convert", "inputs": { "NUM": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "block", "type": "texte_en_nombre", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "3.14" } } } } },
+              { "kind": "block", "type": "conversion_base", "fields": { "DE": "10", "VERS": "2" }, "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "255" } } } } }
             ]
           },
           {
             "kind": "category", "name": "Texte", "colour": "160",
             "contents": [
               { "kind": "block", "type": "text" },
-              { "kind": "block", "type": "text_join" }
+              { "kind": "block", "type": "text_join" },
+              { "kind": "block", "type": "text_isEmpty", "inputs": { "VALUE": { "shadow": { "type": "text", "fields": { "TEXT": "" } } } } },
+              { "kind": "block", "type": "texte_nb_caracteres", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } }
             ]
           }
         ]
       })
     });
+
+    // Bouton « Recentrer » (cible sous les boutons de zoom), comme EasyBloc R4 WiFi (dec. 2026) : le zoom s'ajuste pour que
+    // tout le programme remplisse la partie visible (30 px de marge, echelle 0,3 a 3), puis le centre. La colonne de blocs
+    // ouverte RECOUVRE le programme : le centrage se fait dans la partie a sa droite (ignoree si elle depasse 60 %).
+    // Le bouton de Blockly (resetZoom) passe par scrollCenter : il suffit de remplacer celle-ci.
+    window.workspace.scrollCenter = function () {
+        if (!this.getTopBlocks(false).length) return;
+        const boite = this.getBlocksBoundingBox();
+        const vue = this.getMetricsManager().getViewMetrics();
+        const volet = this.getFlyout();
+        let largeurVolet = (volet && volet.isVisible()) ? volet.getWidth() : 0;
+        if (largeurVolet > vue.width * 0.6) largeurVolet = 0;
+        const MARGE = 30;
+        const largeur = Math.max(1, boite.right - boite.left), hauteur = Math.max(1, boite.bottom - boite.top);
+        const z = this.options.zoomOptions || {};
+        let echelle = Math.min((vue.width - largeurVolet - 2 * MARGE) / largeur, (vue.height - 2 * MARGE) / hauteur);
+        echelle = Math.max(z.minScale || 0.3, Math.min(z.maxScale || 3, echelle));
+        if (Math.abs(echelle - this.scale) > 0.001) this.setScale(echelle);
+        const cx = (boite.left + boite.right) / 2 * this.scale;
+        const cy = (boite.top + boite.bottom) / 2 * this.scale;
+        this.scroll(largeurVolet + (vue.width - largeurVolet) / 2 - cx, vue.height / 2 - cy);
+    };
+
+    // Variables et Fonctions, comme EasyBloc R4 WiFi (dec. 2026) : en haut de la colonne, un bouton « ＋ Créer une
+    // variable » / « ＋ Créer une fonction » (fond blanc, bord et texte de la couleur de la categorie, voir index.html)
+    // et une courte phrase d'aide ; dessous, les blocs que Blockly propose (inchanges). « Créer une fonction » demande
+    // un nom puis pose un bloc « pour <nom> » vide en haut a gauche de la partie visible du programme ; le bloc
+    // « pour faire quelque chose » de Blockly disparait donc de la colonne (les deux autres blocs de definition restent).
+    (function boutonsCreerR4() {
+        const ws = window.workspace;
+        const enJson = defs => { try { return Blockly.utils.toolbox.convertFlyoutDefToJsonArray(defs); } catch (e) { return []; } };
+        ws.registerButtonCallback('EB_CREER_VARIABLE', () => Blockly.Variables.createVariableButtonHandler(ws));
+        // « Envoyer à la carte » en haut de la categorie IA : bascule l'envoi du panneau IA (ia.js) ; la classe « actif »
+        // (vert plein, index.html) suit l'etat a chaque ouverture de la colonne et a chaque changement.
+        ws.registerButtonCallback('EB_ENVOI_CARTE', () => { if (window.iaEnvoiCarte) window.iaEnvoiCarte.basculer(); });
+        const majBoutonsEnvoi = () => {
+            const actif = !!(window.iaEnvoiCarte && window.iaEnvoiCarte.actif());
+            document.querySelectorAll('.blocklyFlyoutButton.eb-envoi-carte').forEach(b => b.classList.toggle('actif', actif));
+        };
+        document.addEventListener('ia-envoi-carte', majBoutonsEnvoi);
+        const tiroirIA = ws.getToolbox() && ws.getToolbox().getFlyout();
+        if (tiroirIA) {
+            const montrer = tiroirIA.show.bind(tiroirIA);
+            tiroirIA.show = function (contenu) { montrer(contenu); majBoutonsEnvoi(); };
+        }
+        // Fonction « pour … » SANS roue dentee (dec. 2026, demande de l'utilisateur) : meme bloc procedures_defnoreturn
+        // (appels, renommage et code Python inchanges), marque « sansParametres » dans son etat sauvegarde ; l'icone des
+        // parametres est alors retiree. Le marqueur suit le bloc (copie, enregistrement .py/.xml, annuler).
+        const defSimple = Blockly.Blocks['procedures_defnoreturn'];
+        if (defSimple && !defSimple.ebSansParametres) {
+            defSimple.ebSansParametres = true;
+            const retirerRoue = bloc => {
+                const type = Blockly.icons && Blockly.icons.MutatorIcon && Blockly.icons.MutatorIcon.TYPE;
+                if (type && bloc.hasIcon && bloc.hasIcon(type)) bloc.removeIcon(type);
+            };
+            const sauver = defSimple.saveExtraState, charger = defSimple.loadExtraState;
+            defSimple.saveExtraState = function (...a) {
+                const etat = sauver.apply(this, a);
+                return this.sansParametres_ ? Object.assign({}, etat || {}, { sansParametres: true }) : etat;
+            };
+            defSimple.loadExtraState = function (etat, ...a) {
+                charger.call(this, etat, ...a);
+                if (etat && etat.sansParametres) { this.sansParametres_ = true; retirerRoue(this); }
+            };
+            const versDom = defSimple.mutationToDom, depuisDom = defSimple.domToMutation;
+            defSimple.mutationToDom = function (...a) {
+                const m = versDom.apply(this, a);
+                if (this.sansParametres_ && m) m.setAttribute('sansparametres', 'true');
+                return m;
+            };
+            defSimple.domToMutation = function (m, ...a) {
+                depuisDom.call(this, m, ...a);
+                if (m && m.getAttribute('sansparametres') === 'true') { this.sansParametres_ = true; retirerRoue(this); }
+            };
+        }
+        ws.registerButtonCallback('EB_CREER_FONCTION', () => {
+            Blockly.dialog.prompt(window.tr('Nom de la nouvelle fonction :'), '', nom => {
+                nom = String(nom || '').trim();
+                if (!nom) return;
+                const vue = ws.getMetricsManager().getViewMetrics(true);
+                const bloc = Blockly.serialization.blocks.append({ type: 'procedures_defnoreturn', fields: { NAME: nom } }, ws);
+                bloc.moveTo(new Blockly.utils.Coordinate(vue.left + 40 / ws.scale, vue.top + 40 / ws.scale));
+                bloc.select();
+            });
+        });
+        ws.registerToolboxCategoryCallback('VARIABLE', w => {
+            const defs = enJson(Blockly.Variables.flyoutCategory(w)).filter(d => String(d.kind).toUpperCase() !== 'BUTTON');
+            // Les blocs des variables (« gh ») passent en premier, avant « définir » et « incrémenter » (dec. 2026).
+            const lire = d => d.type === 'variables_get';
+            defs.splice(0, defs.length, ...defs.filter(lire), ...defs.filter(d => !lire(d)));
+            return [{ kind: 'button', text: window.tr('＋ Créer une variable'), callbackKey: 'EB_CREER_VARIABLE', 'web-class': 'eb-creer eb-creer-variable' },
+                    { kind: 'label', text: window.tr('Une variable garde en mémoire une valeur (un nombre, un texte…).'), 'web-class': 'eb-creer-aide' }].concat(defs);
+        });
+        // Colonne simplifiee (dec. 2026) : en haut, le bouton, la phrase d'aide et « Mes fonctions » (un bloc d'appel par
+        // fonction du programme) ; en bas, sous « Avancé », les blocs complets de Blockly (fonction qui renvoie une
+        // valeur, « si … retourner »), avec leur roue dentee pour les parametres.
+        ws.registerToolboxCategoryCallback('PROCEDURE', w => {
+            const defs = enJson(Blockly.Procedures.flyoutCategory(w)).filter(d => d.type !== 'procedures_defnoreturn');
+            const appel = d => d.type === 'procedures_callnoreturn' || d.type === 'procedures_callreturn';
+            const titre = texte => ({ kind: 'label', text: window.tr(texte), 'web-class': 'groupe-flyout' });
+            const appels = defs.filter(appel);
+            const simple = { kind: 'block', type: 'procedures_defnoreturn', extraState: { sansParametres: true },
+                             fields: { NAME: window.tr('faire quelque chose') } };
+            return [{ kind: 'button', text: window.tr('＋ Créer une fonction'), callbackKey: 'EB_CREER_FONCTION', 'web-class': 'eb-creer eb-creer-fonction' },
+                    { kind: 'label', text: window.tr('Ensemble d’instructions réutilisables dans un programme.'), 'web-class': 'eb-creer-aide' },
+                    simple]
+                .concat(appels.length ? [titre('Mes fonctions')].concat(appels) : [])
+                .concat([titre('Avancé')], defs.filter(d => !appel(d)));
+        });
+    })();
+
+    // Colonne de blocs (tiroir des categories), comme EasyBloc R4 WiFi (dec. 2026) :
+    // - blocs a la MEME taille que dans le programme a 100 % : echelle 1 fixe, zoomer le programme ne la change pas ;
+    // - « Boucles » ouverte au demarrage : l'eleve voit tout de suite des blocs ;
+    // - elle RECOUVRE le programme (fonctionnement de Blockly : le programme ne bouge pas) et se referme d'un clic hors du
+    //   programme (simulation, console, barre du haut...) ; Blockly la referme deja au clic sur le fond de la zone, sur la
+    //   categorie deja ouverte, et quand on fait glisser un bloc pris dedans. Une recherche en cours (bandeau.js) la garde.
+    (function colonneDeBlocsR4() {
+        const boite = window.workspace.getToolbox && window.workspace.getToolbox();
+        const tiroir = boite && boite.getFlyout && boite.getFlyout();
+        if (!boite || !tiroir) return;
+        tiroir.getFlyoutScale = () => 1;
+        setTimeout(() => {
+            const boucles = boite.getToolboxItems().find(i => i.getName && (i.getName() === 'Boucles' || i.getName() === window.tr('Boucles')));
+            if (boucles && !boite.getSelectedItem()) boite.setSelectedItem(boucles);
+        }, 300);
+        document.addEventListener('pointerdown', e => {
+            if (!tiroir.isVisible() || !boite.getSelectedItem()) return;
+            const t = e.target;
+            if (t.closest && (t.closest('.blocklyToolboxDiv') || t.closest('.blocklyFlyout') || t.closest('#blocklyDiv')
+                || t.closest('.blocklyWidgetDiv') || t.closest('.blocklyDropDownDiv') || t.closest('#tuto-bulle'))) return;
+            boite.clearSelection();
+        }, true);
+    })();
 
     // Boutons ronds (recentrer, +, -) alignes sur la corbeille et regulierement espaces.
     // Par defaut, Blockly colle + et - (2 px au lieu de 11) et aligne les boutons (32 px de
@@ -6726,20 +8332,195 @@ try {
         return { kind: 'category', name: nomAffiche, colour: couleurAffichee, contents: contenuFinal };
     }
 
+    // ------------------------------------------
+    // EXTENSIONS — categories facultatives (menu Fichier > Extensions…, variante B choisie par l'utilisateur, nov. 2026)
+    // ------------------------------------------
+    // Comme les extensions de MakeCode : l'utilisateur affiche ou masque Radio, Servos, Cartes d'extension, Grove,
+    // Graphique et IA pour alleger la colonne des categories. Tout est affiche au depart. Le choix est retenu sur ce PC
+    // (localStorage), a part des reglages du panneau administrateur (une categorie masquee par l'administrateur reste
+    // masquee). Retirer une extension n'efface pas ses blocs deja poses ; un programme qui en utilise une (fichier ouvert,
+    // exemple, exercice, Annuler) la reactive tout seul.
+    // Vide pour l'instant (demande de l'utilisateur, nov. 2026) : la fenetre servira a proposer des fonctionnalites
+    // futures. Pour en ajouter une : { nom: '<nom de la categorie>', desc: '<une phrase>' }. Liste testee avec Radio,
+    // Servos, Cartes d'extension, Grove, Graphique et IA :
+    // { nom: 'Radio', desc: 'Envoyer et recevoir des messages entre cartes micro:bit.' },
+    // { nom: 'Servos', desc: 'Piloter des servomoteurs 180° et 360°.' },
+    // { nom: 'Cartes d\'extension', desc: 'Cartes DFR0548, Grove Shield, BitMaker et Motor:bit : moteurs et prises.' },
+    // { nom: 'Grove', desc: 'Modules Grove : LED, écran, capteurs, moteurs et relais…' },
+    // { nom: 'Graphique', desc: 'Tracer des mesures en courbes dans la console.' },
+    // { nom: 'IA', desc: 'Reconnaître des images, des sons, des gestes ou des positions.' },
+    // « parDefaut: false » : extension de materiel, absente de la colonne tant que l'utilisateur ne l'a pas ajoutee
+    // (comme dans MakeCode). Son ajout est retenu sous une seconde cle (CLE_EXTENSIONS_AJOUTEES).
+    const EXTENSIONS = [
+        // adminSeulement (dec. 2026) : carte proposee seulement en mode administrateur (Ctrl+Alt+Maj+A).
+        { nom: 'STOP:bit', desc: 'Feu tricolore Kitronik STOP:bit : rouge (P0), orange (P1) et vert (P2).', parDefaut: false, adminSeulement: true },
+        { nom: 'LAMP:bit', desc: 'Lampadaire Kitronik LAMP:bit : lampe (P0) et capteur de lumière (P1).', parDefaut: false, adminSeulement: true },
+        { nom: 'ACCESS:bit', desc: 'Barrière Kitronik ACCESS:bit : servomoteur (P0) et buzzer (P1).', parDefaut: false, adminSeulement: true },
+        { nom: 'Pergola', desc: 'Kit pergola micro:bit Technologie Services : lames orientables (servomoteur P2), éclairage à 10 LED (P1) et capteur de pluie (P0).', parDefaut: false, adminSeulement: true },
+        { nom: 'Portail', desc: 'Kit portail à bras articulé Technologie Services : un servomoteur (P0) ouvre et ferme le vantail par un pignon, un secteur denté et une biellette.', parDefaut: false, adminSeulement: true },
+        { nom: "Porte d'entrée", desc: "Kit système domotique porte d'entrée Technologie Services : la boussole de la micro:bit sent l'aimant de la porte, un détecteur de mouvement (P1) voit les passages.", parDefaut: false, adminSeulement: true },
+        { nom: 'IoT:bit', desc: 'Carte ELECFREAKS IoT:bit : WiFi, ThingSpeak et MQTT, buzzer (P0) et horloge.', parDefaut: false },
+    ];
+    const CLE_EXTENSIONS = 'easybloc_ts_extensions_retirees';
+    const CLE_EXTENSIONS_AJOUTEES = 'easybloc_ts_extensions_ajoutees';
+    const extensionsRetirees = new Set();
+    const parDefaut = nom => { const e = EXTENSIONS.find(x => x.nom === nom); return !e || e.parDefaut !== false; };
+    EXTENSIONS.forEach(e => { if (e.parDefaut === false) extensionsRetirees.add(e.nom); });
+    try {
+        const lu = JSON.parse(localStorage.getItem(CLE_EXTENSIONS) || '[]');
+        if (Array.isArray(lu)) lu.forEach(n => { if (EXTENSIONS.some(e => e.nom === n)) extensionsRetirees.add(n); });
+        const ajoutees = JSON.parse(localStorage.getItem(CLE_EXTENSIONS_AJOUTEES) || '[]');
+        if (Array.isArray(ajoutees)) ajoutees.forEach(n => { if (!parDefaut(n)) extensionsRetirees.delete(n); });
+    } catch (erreur) { /* stockage indisponible ou illisible : reglage d'origine */ }
+    function memoriserExtensions() {
+        try {
+            localStorage.setItem(CLE_EXTENSIONS, JSON.stringify([...extensionsRetirees].filter(parDefaut)));
+            localStorage.setItem(CLE_EXTENSIONS_AJOUTEES, JSON.stringify(
+                EXTENSIONS.filter(e => e.parDefaut === false && !extensionsRetirees.has(e.nom)).map(e => e.nom)));
+        }
+        catch (erreur) { /* stockage indisponible : le choix vaut pour la session */ }
+    }
+    // Type de bloc -> extension qui le propose (parcours de la boite a outils d'origine, sous-categories comprises).
+    const EXTENSION_DU_BLOC = new Map();
+    (function indexerBlocs() {
+        const parcourir = (contenu, nom) => (contenu || []).forEach(el => {
+            if (el.kind === 'block' && el.type && !EXTENSION_DU_BLOC.has(el.type)) EXTENSION_DU_BLOC.set(el.type, nom);
+            // Tiroir qui est lui-meme une extension (IoT:bit dans « Cartes d'extension ») : ses blocs sont a lui.
+            if (el.contents) parcourir(el.contents, el.kind === 'category' && EXTENSIONS.some(e => e.nom === el.name) ? el.name : nom);
+        });
+        // Les extensions peuvent etre rangees dans une categorie parente (« Kitronik ») : on les cherche partout.
+        const visiter = cats => (cats || []).forEach(c => {
+            if (c.kind !== 'category') return;
+            if (EXTENSIONS.some(e => e.nom === c.name)) parcourir(c.contents, c.name); else visiter(c.contents);
+        });
+        visiter(TOOLBOX_ORIGINAL);
+    })();
+    // Programme qui utilise une extension retiree : on la remet (apres le chargement, en une seule mise a jour).
+    let reactivationPrevue = false;
+    function reactiverExtensionsUtilisees() {
+        reactivationPrevue = false;
+        if (!extensionsRetirees.size) return;
+        let change = false;
+        window.workspace.getAllBlocks(false).forEach(b => {
+            const nom = EXTENSION_DU_BLOC.get(b.type);
+            if (nom && extensionsRetirees.delete(nom)) change = true;
+        });
+        if (change) { memoriserExtensions(); appliquerToolbox(); majFenetreExtensions(); }
+    }
+    // Pour exercices.js : un niveau d'exercices lie a une extension n'est propose que si elle est ajoutee.
+    window.extensionActive = nom => !extensionsRetirees.has(nom);
+    window.workspace.addChangeListener(e => {
+        if (e.type !== Blockly.Events.BLOCK_CREATE || !extensionsRetirees.size || reactivationPrevue) return;
+        reactivationPrevue = true;
+        setTimeout(reactiverExtensionsUtilisees, 0);
+    });
+
+    let voileExtensions = null;
+    function majFenetreExtensions() {
+        if (!voileExtensions) return;
+        voileExtensions.querySelectorAll('.ext-carte').forEach(carte => {
+            const active = !extensionsRetirees.has(carte.dataset.nom);
+            carte.setAttribute('aria-pressed', String(active));
+            carte.querySelector('.ext-etat').textContent = active ? window.tr('✓ Activée') : window.tr('+ Ajouter');
+            carte.title = active ? window.tr('Cliquez pour retirer cette catégorie de la colonne')
+                                 : window.tr('Cliquez pour ajouter cette catégorie à la colonne');
+        });
+    }
+    function fermerFenetreExtensions() {
+        if (!voileExtensions) return;
+        voileExtensions.remove();
+        voileExtensions = null;
+        document.removeEventListener('keydown', clavierExtensions, true);
+        const b = document.getElementById('menu-fichier-btn');
+        if (b) b.focus();
+    }
+    function clavierExtensions(e) { if (e.key === 'Escape') { e.stopPropagation(); fermerFenetreExtensions(); } }
+    function ouvrirFenetreExtensions() {
+        if (voileExtensions) return;
+        voileExtensions = document.createElement('div');
+        voileExtensions.className = 'fen-voile';
+        voileExtensions.id = 'extensions-voile';
+        const boite = document.createElement('div');
+        boite.className = 'fen-boite ext-boite';
+        boite.setAttribute('role', 'dialog'); boite.setAttribute('aria-modal', 'true'); boite.setAttribute('aria-labelledby', 'extensions-titre');
+        boite.innerHTML = '<h3 class="fen-titre" id="extensions-titre"></h3><div class="fen-corps"><p></p><div class="ext-grille"></div>' +
+            '<p class="ext-note"></p></div><div class="fen-pied"><button type="button" class="fen-btn principal"></button></div>';
+        boite.querySelector('h3').textContent = window.tr('Extensions');
+        const admin = !!(window.modeAdminActif && window.modeAdminActif());
+        const proposees = EXTENSIONS.filter(ext => admin || !ext.adminSeulement);
+        boite.querySelector('.fen-corps > p').textContent = proposees.length
+            ? window.tr('Choisissez les catégories de blocs à afficher dans la colonne de gauche. Cliquez sur une carte pour l\'ajouter ou la retirer.')
+            : window.tr('Aucune extension pour l\'instant. De nouvelles fonctionnalités seront proposées ici.');
+        boite.querySelector('.ext-note').textContent = proposees.length
+            ? window.tr('Retirer une catégorie n\'efface pas les blocs déjà posés. Un programme qui l\'utilise la remet toute seule.') : '';
+        if (!proposees.length) {   // aucune extension : message seul, fenetre de largeur ordinaire
+            boite.querySelector('.ext-grille').remove(); boite.querySelector('.ext-note').remove(); boite.classList.remove('ext-boite');
+        }
+        const grille = boite.querySelector('.ext-grille') || document.createElement('div');
+        proposees.forEach(ext => {
+            const carte = document.createElement('button');
+            carte.type = 'button';
+            carte.className = 'ext-carte';
+            carte.dataset.nom = ext.nom;
+            const nomAffiche = (configAdmin.categories.labels && configAdmin.categories.labels[ext.nom]) || window.tr(ext.nom);
+            carte.innerHTML = '<span class="ext-nom"><span class="ext-puce" aria-hidden="true"></span><span></span></span>' +
+                '<span class="ext-desc"></span><span class="ext-etat"></span>';
+            carte.querySelector('.ext-puce').style.background = PALETTE_CATEGORIES[ext.nom] || '#888';
+            carte.querySelector('.ext-nom > span:last-child').textContent = nomAffiche;
+            carte.querySelector('.ext-desc').textContent = window.tr(ext.desc);
+            carte.addEventListener('click', () => {
+                if (extensionsRetirees.has(ext.nom)) extensionsRetirees.delete(ext.nom); else extensionsRetirees.add(ext.nom);
+                memoriserExtensions();
+                appliquerToolbox();
+                majFenetreExtensions();
+            });
+            grille.appendChild(carte);
+        });
+        const fermer = boite.querySelector('.principal');
+        fermer.textContent = window.tr('Fermer');
+        fermer.addEventListener('click', fermerFenetreExtensions);
+        voileExtensions.addEventListener('click', e => { if (e.target === voileExtensions) fermerFenetreExtensions(); });
+        voileExtensions.appendChild(boite);
+        document.body.appendChild(voileExtensions);
+        document.addEventListener('keydown', clavierExtensions, true);
+        majFenetreExtensions();
+        setTimeout(() => { (grille.querySelector('.ext-carte') || fermer).focus(); }, 30);
+    }
+    const btnExtensions = document.getElementById('extensions-btn');
+    if (btnExtensions) btnExtensions.addEventListener('click', ouvrirFenetreExtensions);
+    window.extensionsTest = { EXTENSIONS, extensionsRetirees, EXTENSION_DU_BLOC, ouvrirFenetreExtensions, reactiverExtensionsUtilisees };
+
     function construireToolbox() {
         const dispo = new Map(TOOLBOX_ORIGINAL.map(c => [c.name, c]));
         const ordre = configAdmin.categories.order.length
             ? configAdmin.categories.order : [...dispo.keys()];
         const resultat = [];
+        // Categorie absente : masquee par l'administrateur, ou extension retiree par l'utilisateur (fenetre « Extensions »).
+        // Categorie parente d'extensions (« Kitronik ») : seuls les tiroirs des extensions ajoutees ; aucune => absente.
+        const sansRetirees = cat => {
+            if (!(cat.contents || []).some(s => s.kind === 'category' && EXTENSIONS.some(e => e.nom === s.name))) return cat;
+            const contents = cat.contents.filter(s => !(s.kind === 'category' && extensionsRetirees.has(s.name)));
+            return contents.some(s => s.kind === 'category') ? Object.assign({}, cat, { contents }) : null;
+        };
+        // Categorie retiree par l'utilisateur, mais qui range une extension ajoutee (« Cartes d'extension » retiree,
+        // IoT:bit ajoutee) : seuls les tiroirs de ces extensions restent.
+        const seulementAjoutees = cat => {
+            const contents = (cat.contents || []).filter(s => s.kind === 'category' && EXTENSIONS.some(e => e.nom === s.name && !e.parDefaut) &&
+                                                             !extensionsRetirees.has(s.name));
+            return contents.length ? Object.assign({}, cat, { contents }) : null;
+        };
+        const ajouter = (nom, cat) => {
+            const c = configAdmin.categories.hidden.includes(nom) ? null
+                : extensionsRetirees.has(nom) ? seulementAjoutees(cat) : sansRetirees(cat);
+            if (c) resultat.push(construireCategorie(c));
+        };
         for (const nom of ordre) {
             if (!dispo.has(nom)) continue;
             const cat = dispo.get(nom);
             dispo.delete(nom);
-            if (!configAdmin.categories.hidden.includes(nom)) resultat.push(construireCategorie(cat));
+            ajouter(nom, cat);
         }
-        for (const [nom, cat] of dispo) {
-            if (!configAdmin.categories.hidden.includes(nom)) resultat.push(construireCategorie(cat));
-        }
+        for (const [nom, cat] of dispo) ajouter(nom, cat);
         return resultat;
     }
 
@@ -6752,6 +8533,7 @@ try {
     // sous-menus comme DHT11 sont masques par defaut (groupesConfDefaut) sans
     // que ca passe par configAdmin, l'injection Blockly seule ne le sait pas.
     appliquerToolbox();
+    reactiverExtensionsUtilisees();
 
     // --- Le panneau : construction commune (onglets) ---
 
@@ -7251,8 +9033,11 @@ try {
         afficherToastAdmin._t = setTimeout(() => toast.classList.remove('visible'), 2200);
     }
 
+    window.modeAdminActif = () => adminActif;
     function activerAdmin(actif) {
         adminActif = actif;
+        // Acces reserves a l'administrateur dans d'autres fichiers (ia.js : modeles Teachable Machine).
+        document.dispatchEvent(new CustomEvent('easybloc-admin', { detail: actif }));
         if (btnOptions) btnOptions.style.display = actif ? 'inline-block' : 'none';
         if (!actif) fermerOptions();
         afficherToastAdmin(actif ? 'Mode administrateur activé' : 'Mode administrateur désactivé');
@@ -7341,15 +9126,13 @@ try {
     const conteneurSimulateur = document.getElementById('simulator-container');
 
     /**
-     * La poignee de redimensionnement du simulateur n'a de sens que quand la
-     * transcription est masquee : c'est le seul cas ou sa bordure gauche
-     * touche directement la zone de blocs plutot que le panneau de code.
+     * Poignee de redimensionnement du simulateur, sur son bord gauche. Depuis que le code s'ouvre tout a droite (nov. 2026,
+     * voir l'ordre des panneaux dans index.html), ce bord touche toujours la zone de blocs : la poignee est la des que la
+     * simulation est affichee, code ouvert ou non.
      */
     function synchroniserResizerSimulateur() {
         if (!resizerSimulateur) return;
-        resizerSimulateur.classList.toggle('visible',
-            conteneurCode.classList.contains('replie') &&
-            !conteneurSimulateur.classList.contains('replie'));
+        resizerSimulateur.classList.toggle('visible', !conteneurSimulateur.classList.contains('replie'));
     }
 
     function basculerPanneau(bouton, panneau) {
@@ -7376,34 +9159,12 @@ try {
     synchroniserResizerSimulateur();
 
     // ------------------------------------------
-    // MASQUER LA COLONNE DE CATEGORIES PENDANT UN GLISSER DE BLOC
+    // GLISSER UN BLOC PRIS DANS LA COLONNE DE BLOCS (dec. 2026)
     // ------------------------------------------
-    // Demande de l'utilisateur : la colonne (Temps, Affichage, Capteurs...)
-    // masquee le temps qu'un bloc soit glisse, qu'il vienne d'etre pris dans
-    // le tiroir ou deja pose sur l'espace de travail (« dans les 2 cas »),
-    // pour rendre le maximum de place a la zone de blocs pendant le geste.
-    // Le tiroir (la liste de blocs qui s'ouvre a cote d'une categorie), lui,
-    // se referme deja tout seul des le debut du glisser (`autoClose`,
-    // comportement Blockly par defaut) — seule la colonne elle-meme restait
-    // affichee jusqu'ici.
-    //
-    // `Blockly.Events.BLOCK_DRAG` (= 'drag') se declenche avec `isStart` a
-    // true puis false, aussi bien pour un bloc deja sur l'espace de travail
-    // que pour un bloc tout juste sorti du tiroir (Blockly fait passer les
-    // deux par le meme mecanisme de geste en interne) — verifie en direct
-    // dans le navigateur avant d'ecrire ce code plutot que suppose.
-    // `toolbox.setVisible()` s'occupe lui-meme de rendre l'espace a la zone
-    // de blocs (verifie : largeur de la zone de travail passee de 487 a
-    // 666px une fois la colonne masquee), `Blockly.svgResize()` reste
-    // necessaire ensuite car Blockly ne s'apercoit jamais tout seul qu'on
-    // lui a change sa place (meme motif que partout ailleurs dans ce fichier).
-    //
-    // Masquer la colonne deplace l'origine de la zone de travail de sa largeur (201 px, davantage avec le zoom du
-    // navigateur) : sans compensation, tout le contenu glissait d'autant vers la gauche — y compris le bloc tenu,
-    // qui se retrouvait loin a gauche du pointeur (« pointeur dans le vide » quand on prend un bloc par sa droite).
-    // On fait donc defiler la zone de travail du meme ecart, dans l'autre sens : rien ne bouge a l'ecran, ni au
-    // masquage, ni au retour de la colonne apres le lacher. Ecart residuel (defilement borne par Blockly) : la
-    // translation du canevas est recalee directement.
+    // Demande de l'utilisateur : pendant le glisser, la colonne des categories (Boucles, Logique...) RESTE affichee
+    // (elle etait masquee jusqu'ici) ; la colonne de blocs, que Blockly referme au debut du glisser (autoClose), se
+    // ROUVRE une fois le bloc depose, sur la meme categorie et au meme endroit de defilement. Un bloc deja pose
+    // dans le programme et deplace ne rouvre rien.
     const boiteAOutils = window.workspace.getToolbox();
 
     // Trait au-dessus de chaque titre de groupe de la colonne de blocs (titres « web-class »: groupe-flyout), sauf le
@@ -7413,6 +9174,7 @@ try {
     if (tiroir && typeof tiroir.show === 'function') {
         const afficherTiroir = tiroir.show.bind(tiroir);
         tiroir.show = function (contenu) {
+            tiroir.dernierContenu = contenu;
             afficherTiroir(contenu);
             const largeur = tiroir.getWidth ? tiroir.getWidth() : 0;
             // Haut du premier bloc : un titre place plus haut est le premier de la colonne (l'ordre des elements SVG
@@ -7431,19 +9193,37 @@ try {
         };
     }
 
-    if (boiteAOutils) {
-        const espace = window.workspace;
-        const origineX = () => espace.getMetrics().absoluteLeft + espace.scrollX;   // abscisse ecran de l'origine du canevas
+    // Dans la colonne de blocs, un clic sur un menu (« P0 »...) ou sur une case (nombre, texte) l'ouvre pour la
+    // modifier, au lieu de poser le bloc dans le programme (dec. 2026) : Blockly ne le permet par defaut que dans
+    // une colonne qui ne se referme pas toute seule. Le bloc garde ensuite ce reglage quand on le fait glisser.
+    if (Blockly.Field && Blockly.Field.prototype.isClickableInFlyout) {
+        Blockly.Field.prototype.isClickableInFlyout = function () { return true; };
+    }
+
+    if (boiteAOutils && tiroir && typeof tiroir.createBlock === 'function') {
+        // Au moment ou un bloc sort de la colonne : categorie ouverte (ou contenu affiche, pour une recherche) et
+        // defilement, pour tout remettre en place au lacher.
+        let aRouvrir = null;
+        const creerBloc = tiroir.createBlock.bind(tiroir);
+        tiroir.createBlock = function (original) {
+            const ws = tiroir.getWorkspace();
+            aRouvrir = {
+                categorie: boiteAOutils.getSelectedItem(),
+                contenu: tiroir.dernierContenu,
+                haut: ws.getMetricsManager().getViewMetrics().top * ws.scale,
+            };
+            return creerBloc(original);
+        };
         window.workspace.addChangeListener((evenement) => {
-            if (evenement.type !== Blockly.Events.BLOCK_DRAG) return;
-            const avant = origineX();
-            boiteAOutils.setVisible(!evenement.isStart);
-            Blockly.svgResize(espace);
-            const ecart = origineX() - avant;
-            if (Math.abs(ecart) < 0.5) return;
-            espace.scroll(espace.scrollX - ecart, espace.scrollY);
-            // translate() attend la position ecran complete du canevas (marge de la colonne comprise).
-            if (Math.abs(origineX() - avant) >= 0.5) espace.translate(avant, espace.scrollY + espace.getMetrics().absoluteTop);
+            if (evenement.type !== Blockly.Events.BLOCK_DRAG || evenement.isStart || !aRouvrir) return;
+            const { categorie, contenu, haut } = aRouvrir;
+            aRouvrir = null;
+            if (tiroir.isVisible()) return;   // deja ouverte (recherche en cours)
+            if (categorie && boiteAOutils.getToolboxItems().includes(categorie)) boiteAOutils.setSelectedItem(categorie);
+            else if (contenu) tiroir.show(contenu);
+            else return;
+            const ws = tiroir.getWorkspace();
+            if (haut > 0 && ws.scrollbar) ws.scrollbar.set(0, haut);
         });
     }
 
@@ -7473,7 +9253,9 @@ try {
             // (260px) : #blockly-wrapper a flex-shrink actif mais pas
             // #simulator-container une fois sa largeur fixee en pixels, donc
             // rien d'autre ne l'empecherait de deborder.
-            const largeurMax = document.getElementById('main-container').clientWidth - 260 - 6;
+            // Code ouvert (tout a droite depuis nov. 2026) : sa largeur est aussi retiree.
+            const largeurCode = conteneurCode.classList.contains('replie') ? 0 : conteneurCode.getBoundingClientRect().width;
+            const largeurMax = document.getElementById('main-container').clientWidth - 260 - 6 - largeurCode;
             const nouvelleLargeur = Math.max(250, Math.min(largeurMax, largeurBrute));
             conteneurSimulateur.style.flex = `0 0 ${nouvelleLargeur}px`;
             Blockly.svgResize(window.workspace);
@@ -7488,7 +9270,6 @@ try {
         }
 
         resizerSimulateur.addEventListener('mousedown', (evenement) => {
-            if (!conteneurCode.classList.contains('replie')) return;
             xDepart = evenement.clientX;
             largeurDepart = conteneurSimulateur.getBoundingClientRect().width;
             resizerSimulateur.classList.add('actif');
@@ -7509,7 +9290,7 @@ try {
     // couvrent l'espace de travail, la boîte à outils et le tiroir (un par
     // combinaison clair/sombre × normal/élevé ; "clair normal" seul reste le
     // "Classic" fourni par Blockly, inchangé). Les couleurs "d'appareil"
-    // (sprites, carte micro:bit, DEL...) ne suivent ni l'un ni l'autre :
+    // (sprites, carte micro:bit, LED...) ne suivent ni l'un ni l'autre :
     // elles représentent quelque chose de réel, comme les couleurs des
     // boutons d'action — un robot ne devient pas "plus accessible" en
     // changeant de couleur, ce n'est pas du texte à lire.
@@ -7580,14 +9361,54 @@ try {
     });
 
     // Themes de saison (menu Affichage > Saison, bandeau.js) : variantes du sombre en contraste normal.
-    const THEME_HALLOWEEN = Blockly.Theme.defineTheme('halloweenMicrobitV2', {
+    const THEME_PRINTEMPS = Blockly.Theme.defineTheme('printempsMicrobitV2', {
         base: THEME_SOMBRE_NORMAL,
         fontStyle: POLICE_BLOCS,
         componentStyles: {
-            workspaceBackgroundColour: '#141414',
-            toolboxBackgroundColour: '#0f0d12',
-            flyoutBackgroundColour: '#1f1a24',
-            scrollbarColour: '#6b4a80'
+            workspaceBackgroundColour: '#0f1d15',
+            toolboxBackgroundColour: '#0b1610',
+            flyoutBackgroundColour: '#14261b',
+            scrollbarColour: '#3d7a52'
+        }
+    });
+    const THEME_ETE = Blockly.Theme.defineTheme('eteMicrobitV2', {
+        base: THEME_SOMBRE_NORMAL,
+        fontStyle: POLICE_BLOCS,
+        componentStyles: {
+            workspaceBackgroundColour: '#0a1d2b',
+            toolboxBackgroundColour: '#071824',
+            flyoutBackgroundColour: '#0d2738',
+            scrollbarColour: '#2f7fae'
+        }
+    });
+    const THEME_AUTOMNE = Blockly.Theme.defineTheme('automneMicrobitV2', {
+        base: THEME_SOMBRE_NORMAL,
+        fontStyle: POLICE_BLOCS,
+        componentStyles: {
+            workspaceBackgroundColour: '#1a1009',
+            toolboxBackgroundColour: '#140c06',
+            flyoutBackgroundColour: '#24160c',
+            scrollbarColour: '#9a5a2a'
+        }
+    });
+    const THEME_MICROBIT = Blockly.Theme.defineTheme('microbitMicrobitV2', {
+        base: THEME_SOMBRE_NORMAL,
+        fontStyle: POLICE_BLOCS,
+        componentStyles: {
+            workspaceBackgroundColour: '#0c141c',
+            toolboxBackgroundColour: '#0a1118',
+            flyoutBackgroundColour: '#111c27',
+            scrollbarColour: '#3a6b8a'
+        }
+    });
+    const THEME_METEO = Blockly.Theme.defineTheme('meteoMicrobitV2', {
+        base: THEME_SOMBRE_NORMAL,
+        fontStyle: POLICE_BLOCS,
+        componentStyles: {
+            workspaceBackgroundColour: '#0e151d',
+            toolboxBackgroundColour: '#0a1017',
+            flyoutBackgroundColour: '#142130',
+            scrollbarColour: '#4a6a8a'
         }
     });
     const THEME_NOEL = Blockly.Theme.defineTheme('noelMicrobitV2', {
@@ -7620,7 +9441,8 @@ try {
     }
     function appliquerThemeBlockly() {
         const clair = themeClairActif(), eleve = contrasteEleveActif();
-        const saison = { halloween: THEME_HALLOWEEN, noel: THEME_NOEL, salon: THEME_SALON }[document.documentElement.dataset.saison];
+        const saison = { printemps: THEME_PRINTEMPS, ete: THEME_ETE, automne: THEME_AUTOMNE, noel: THEME_NOEL, microbit: THEME_MICROBIT,
+                         meteo: THEME_METEO, salon: THEME_SALON }[document.documentElement.dataset.saison];
         const theme = clair
             ? (eleve ? THEME_CLAIR_ELEVE : THEME_CLAIR_NORMAL)
             // Sombre sans theme de saison : fonds de la version Arduino R4 (nov. 2026) ; la charte Educatech reste le theme « Salon ».
@@ -7956,17 +9778,32 @@ try {
         const enBas = consoleSortie.scrollTop + consoleSortie.clientHeight >= consoleSortie.scrollHeight - 8;
         const morceaux = String(texte).replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
         morceaux.forEach((morceau, i) => {
-            if (i > 0) ligneConsoleCourante[source] = null;            // saut de ligne : on ferme la ligne en cours
+            if (i > 0) {                                               // saut de ligne : on ferme la ligne en cours
+                commandeIA(ligneConsoleCourante[source]);
+                ligneConsoleCourante[source] = null;
+            }
             if (morceau === '' && i === morceaux.length - 1) return;   // rien apres le dernier saut de ligne
             if (!ligneConsoleCourante[source]) ligneConsoleCourante[source] = nouvelleLigneConsole(source);
             const ligne = ligneConsoleCourante[source];
             ligne.textContent += morceau;
             // Commandes des blocs Graphique (#G|...) : lues par le graphique, masquees dans la console (CSS).
             ligne.classList.toggle('console-commande', ligne.textContent.startsWith('#G|'));
+            // Commandes des blocs « allumer la caméra / le micro » (#IA|...) : masquees aussi, mais hors du graphique.
+            ligne.classList.toggle('console-masquee', ligne.textContent.startsWith('#IA|'));
         });
         // On ne force le defilement que si l'utilisateur etait deja en bas.
         if (enBas) consoleSortie.scrollTop = consoleSortie.scrollHeight;
         planifierGraphique();
+    }
+
+    // Ligne « #IA|camera|1 » (ou micro, 0 pour eteindre) terminee : le panneau IA lance ou arrete la reconnaissance
+    // (ia-immediat.js) et renvoie un message si c'est impossible (pas assez d'exemples, mauvais type...).
+    function commandeIA(ligne) {
+        if (!ligne || !ligne.textContent.startsWith('#IA|') || typeof window.iaCommandeProgramme !== 'function') return;
+        const [, capteur, etat] = ligne.textContent.trim().split('|');
+        Promise.resolve(window.iaCommandeProgramme(capteur, etat === '1'))
+            .then(message => { if (message) ecrireConsole('— IA : ' + window.tr(message) + ' —\n', 'info'); })
+            .catch(() => {});
     }
 
     function effacerConsole(source) {
@@ -8338,7 +10175,7 @@ try {
         ctx.textBaseline = 'middle';
 
         // Blocs Graphique presents : leurs courbes seules (X choisi par le programme, noms des axes) ; sinon les
-        // nombres ecrits avec « afficher dans la console », en fonction du temps.
+        // nombres ecrits avec « afficher … dans la console », en fonction du temps.
         const donnees = donneesGraphique();
         const commandes = donnees.commandes, series = donnees.series, axes = donnees.axes;
         // Aucune mesure : encadre d'aide (HTML, comme l'editeur Arduino R4) et exports grises.
@@ -8600,10 +10437,65 @@ try {
     let connexionVoulue = false;
     const pause = ms => new Promise(r => setTimeout(r, ms));
 
+    // ---- Vraie carte par WebUSB (nov. 2026, demande de l'utilisateur : « Connecter » puis « Televerser », sans
+    // fenetre de choix de dossier) ----
+    // Une seule autorisation du navigateur (appareil USB « BBC micro:bit CMSIS-DAP ») sert a tout : televerser le
+    // programme (envoi partiel : seules les parties changees) ET lire / ecrire la console. Bibliotheque
+    // lib/microbit/microbit-connection.js (Fondation micro:bit, MIT, celle de python.microbit.org), globale
+    // window.MicrobitConnexion. Sans WebUSB (ou sans la bibliotheque), l'ancienne voie reste : Web Serial pour la
+    // console, lecteur MICROBIT (choix de dossier) pour televerser.
+    const MC = window.MicrobitConnexion;
+    const USB_DISPO = !!MC && 'usb' in navigator;
+    let carteUSB = null;         // connexion microbit-connection, creee au premier besoin
+    let usbConnecte = false;
+    const MESSAGES_USB = {
+        'no-device-selected': 'Aucune carte choisie.',
+        'device-in-use': 'La carte est déjà utilisée par un autre onglet ou un autre logiciel : fermez-le puis réessayez.',
+        'firmware-update-required': 'Le logiciel USB de cette carte est trop ancien : mettez-le à jour (microbit.org, ' +
+            '« Mettre à jour le firmware »).',
+        'timeout': 'La carte ne répond pas : débranchez-la puis rebranchez-la, et réessayez.',
+        'connection-error': 'Connexion impossible : débranchez la carte puis rebranchez-la, et réessayez.',
+        'device-disconnected': 'La carte a été débranchée.',
+        'unsupported': 'Ce navigateur ne permet pas la connexion USB : utilisez Chrome ou Edge.',
+    };
+    const messageUSB = erreur => window.tr(MESSAGES_USB[erreur && erreur.code] ||
+        ('Connexion impossible : ' + ((erreur && erreur.message) || erreur)));
+    async function connexionUSB() {
+        if (carteUSB) return carteUSB;
+        const c = MC.createUSBConnection({ deviceSelectionMode: MC.DeviceSelectionMode.UseAnyAllowed, pauseOnHidden: false });
+        c.addEventListener('status', e => {
+            const connecte = e.status === MC.ConnectionStatus.Connected;
+            if (connecte === usbConnecte) return;
+            usbConnecte = connecte;
+            majBoutonsConsole();
+            if (connecte) {
+                etatConsole(window.tr('Carte connectée par USB. Sa sortie s\'affiche en vert.'));
+                ecrireConsole('— ' + window.tr('carte connectée') + ' —\n', 'info');
+            } else {
+                etatConsole(window.tr('Carte déconnectée.'));
+                ecrireConsole('— ' + window.tr('carte déconnectée') + ' —\n', 'info');
+            }
+            window.dispatchEvent(new CustomEvent('easybloc-carte', { detail: { connecte } }));
+        });
+        c.addEventListener('serialdata', d => ecrireConsole(d.data, 'carte'));
+        // Nouveau programme sur la carte (apres un televersement) : la ligne en cours ne continue pas.
+        c.addEventListener('serialreset', () => { ligneConsoleCourante.carte = null; });
+        await c.initialize();
+        carteUSB = c;
+        return c;
+    }
+    async function connecterUSB() {
+        const c = await connexionUSB();
+        if (!usbConnecte) await c.connect();
+        return c;
+    }
+    window.carteUSB = { dispo: USB_DISPO, connecte: () => usbConnecte, connecter: connecterUSB,
+                        deconnecter: async () => { if (carteUSB) await carteUSB.disconnect(); } };
+
     function etatConsole(texte) { if (consoleEtat) consoleEtat.textContent = texte; }
 
     function majBoutonsConsole() {
-        const connecte = !!portSerie;
+        const connecte = !!portSerie || usbConnecte;
         if (btnConsoleCarte) {
             btnConsoleCarte.innerHTML = window.icone('prise') + (connecte ? 'Déconnecter' : 'Connecter');
             btnConsoleCarte.classList.toggle('connecte', connecte);
@@ -8660,6 +10552,16 @@ try {
 
     if (btnConsoleCarte) {
         btnConsoleCarte.addEventListener('click', async () => {
+            if (USB_DISPO) {
+                try {
+                    if (usbConnecte) { await carteUSB.disconnect(); return; }
+                    etatConsole(window.tr('Connexion à la carte…'));
+                    await connecterUSB();
+                } catch (erreur) {
+                    etatConsole(messageUSB(erreur));
+                }
+                return;
+            }
             if (portSerie) { await fermerPortSerie(true, 'Carte déconnectée.'); return; }
             if (!('serial' in navigator)) {
                 etatConsole('La console de la carte demande Chrome ou Edge (Web Serial).');
@@ -8696,6 +10598,15 @@ try {
     if (formConsole) {
         formConsole.addEventListener('submit', async evenement => {
             evenement.preventDefault();
+            if (usbConnecte) {
+                const texte = champConsole.value;
+                champConsole.value = '';
+                try {
+                    await carteUSB.serialWrite(texte + '\r\n');
+                    ecrireConsole('> ' + texte + '\n', 'info');
+                } catch (erreur) { etatConsole('Envoi impossible : ' + (erreur.message || erreur)); }
+                return;
+            }
             if (!portSerie || !portSerie.writable) return;
             const texte = champConsole.value;
             champConsole.value = '';
@@ -8716,6 +10627,10 @@ try {
     // Renvoie false si aucune carte n'est connectee.
     let fileEcritureSerie = Promise.resolve();
     window.ecrireSerie = function (texte) {
+        if (usbConnecte) {
+            fileEcritureSerie = fileEcritureSerie.then(() => carteUSB.serialWrite(texte).then(() => true, () => false));
+            return fileEcritureSerie;
+        }
         if (!portSerie || !portSerie.writable) return Promise.resolve(false);
         const port = portSerie;
         fileEcritureSerie = fileEcritureSerie.then(async () => {
@@ -8732,7 +10647,7 @@ try {
         });
         return fileEcritureSerie;
     };
-    window.carteConnectee = () => !!portSerie;
+    window.carteConnectee = () => !!portSerie || usbConnecte;
 
     // ---- Panneau IA (bouton 🧠) : le moteur est dans ia.js ----
     const iaPanneau = document.getElementById('ia-panneau');
@@ -8772,9 +10687,11 @@ try {
     // une ligne dans AIDE_BLOCS, avec l'identifiant technique du bloc.
     const AIDE_BLOCS = {
         reset_chrono: "Mémorise l'instant présent comme point de départ du chronomètre. " +
-            "Il n'existe qu'un seul chronomètre dans le programme : un nouveau « remettre le chronomètre à 0 » " +
+            "Il n'existe qu'un seul chronomètre dans le programme : un nouveau « remettre le chronomètre à zéro » " +
             "remplace le précédent.",
-        valeur_chrono: "Temps écoulé depuis le dernier « remettre le chronomètre à 0 », en secondes ou en " +
+        chrono_pause: "« mettre en pause » fige le chronomètre : il ne compte plus. « relancer » le fait repartir de là " +
+            "où il s'était arrêté, sans revenir à 0 (pour revenir à 0, utilisez « remettre le chronomètre à zéro »).",
+        valeur_chrono: "Temps écoulé depuis le dernier « remettre le chronomètre à zéro », en secondes ou en " +
             "millisecondes. Si ce bloc n'a jamais été posé, le temps est compté depuis le démarrage de la carte.",
         attendre_jusqua: "Bloque le programme tant que la condition n'est pas vraie. Dans « au démarrage », le " +
             "programme attend vraiment, simulateur compris. Dans « répéter indéfiniment », le simulateur laisse " +
@@ -8796,21 +10713,27 @@ try {
 
         // ---- Affichage ----
         afficher_valeur: "Affiche une valeur (texte ou nombre) sur la matrice de LED 5×5. Un texte de plusieurs " +
-            "caractères est montré caractère par caractère ; pour le faire défiler, utiliser « faire défiler ».",
+            "caractères est montré caractère par caractère ; pour le faire défiler, utiliser « matrice LED : faire défiler ».",
         ia_lorsque_reconnu: "Exécute les blocs quand l'IA (caméra ou micro, panneau IA) passe à la classe indiquée. " +
             "« vision » : objets, gestes, positions ; « son » : sons et mots. " +
             "Choisissez la classe dans la liste (classes du panneau IA : modèle chargé ou apprentissage immédiat), ou " +
             "« ✎ autre nom… » pour un modèle pas encore chargé ; accents et majuscules sont sans importance. " +
             "Le bloc ne se redéclenche pas tant que la classe reste la même ; il repart quand l'IA a reconnu autre chose " +
             "(ou plus rien, confiance sous le seuil) entre-temps. Marche dans le simulateur et sur la vraie carte.",
-        ia_classe_est: "Vrai tant que la dernière classe reconnue par l'IA est celle indiquée. À poser dans un « si » " +
+        ia_classe_est: "Vrai tant que la classe reconnue par l'IA est celle indiquée. À poser dans un « si » " +
             "d'une boucle. Se remet à faux quand la confiance passe sous le seuil du panneau IA.",
         ia_derniere_classe: "Nom de la dernière classe reconnue, sans accents ni majuscules (« Chat noir » devient " +
             "« chat_noir »), ou un texte vide si rien n'est reconnu.",
         ia_confiance: "Certitude de l'IA pour la dernière classe reconnue, de 0 à 100 (en %). Elle est mise à jour " +
             "quand elle varie nettement, pas à chaque image.",
+        ia_camera: "« allumer » : allume la caméra de l'ordinateur et lance la reconnaissance du panneau IA (objets, " +
+            "signes de la main ou positions des bras), comme le bouton « Démarrer la comparaison ». « éteindre » l'arrête. " +
+            "Le panneau doit avoir au moins 2 classes avec des exemples. Avec la vraie carte, la console doit être connectée.",
+        ia_micro: "« allumer » : allume le micro de l'ordinateur et lance la reconnaissance des sons du panneau IA. " +
+            "« éteindre » l'arrête. Le panneau doit être réglé sur « Des sons ou des mots », avec au moins 2 classes " +
+            "qui ont des exemples. Avec la vraie carte, la console doit être connectée.",
         ia_qr_lorsque_lu: "Exécute les blocs à chaque nouveau QR code ou code-barres lu par la caméra du PC (panneau IA, " +
-            "colonne « QR codes », bouton « Lire les codes »). Le texte lu est donné par « texte du dernier code QR lu ». " +
+            "colonne « QR codes », bouton « Lire les codes »). Le texte lu est donné par « texte du code lu ». " +
             "Le même code montré en continu ne redéclenche pas le bloc ; il repart quand le code a disparu puis réapparu.",
         ia_qr_visible: "Vrai tant que la caméra voit un QR code ou un code-barres (il redevient faux moins d'une seconde " +
             "après que le code a disparu).",
@@ -8887,10 +10810,15 @@ try {
             "la carte ne s'arrête jamais de l'exécuter. Ajoutez un bloc « attendre » pour la ralentir.",
         math_min_max: "Renvoie la plus petite ou la plus grande de deux valeurs.",
         math_absolue: "Renvoie la valeur absolue d'un nombre, c'est-à-dire sans son signe (−5 devient 5).",
-        math_racine: "Renvoie la racine carrée d'un nombre.",
+        math_racine: "Renvoie la racine carrée, le logarithme népérien (ln), le logarithme décimal (log10), " +
+            "l'exponentielle (e^) ou la puissance de 10 (10^) d'un nombre, au choix dans le menu.",
         math_arrondi_custom: "Arrondit un nombre à l'entier le plus proche, au-dessus (supérieur) ou en dessous " +
             "(inférieur).",
         math_convert: "Convertit un angle de degrés en radians, ou de radians en degrés.",
+        text_isEmpty: "Vrai si le texte ne contient aucun caractère (texte vide « »), faux sinon.",
+        texte_nb_caracteres: "Compte le nombre de caractères d'un texte, espaces et ponctuation compris. Par exemple, « Bonjour ! » en compte 9.",
+        texte_en_nombre: "Convertit un texte (par exemple « 3.14 » ou un message reçu) en nombre décimal, pour pouvoir le comparer ou faire des calculs avec.",
+        conversion_base: "Écrit un nombre dans une autre base. Exemple : 255 en base 10 s'écrit « FF » en base 16 et « 11111111 » en base 2. Le nombre de départ peut être un texte (« FF », « 1010 ») ; un nombre (bloc de Maths, variable) est toujours lu en base 10.",
         math_map: "Projette une valeur d'une plage vers une autre. Exemple : une valeur de 0 à 1023 devient une " +
             "valeur de 0 à 4. Utile pour adapter la mesure d'un capteur.",
 
@@ -8928,6 +10856,7 @@ try {
             "l'horloge suit l'heure de l'ordinateur, décalée de ce que le programme a réglé.",
         grove_rtc_lire: "Lit l'heure (0 à 23), la minute, la seconde, le jour, le mois ou l'année de l'horloge temps réel Grove.",
         grove_rtc_texte: "L'heure de l'horloge temps réel sous forme de texte « hh:mm:ss », prête à afficher (écran LCD, OLED…).",
+        grove_mux_canal: "Ouvre un canal (0 à 7) du multiplexeur I2C Grove 8 canaux (TCA9548A), exécute les blocs qu'il contient, puis referme le multiplexeur. Branchez chaque module I2C sur la prise du canal choisi : deux écrans identiques peuvent ainsi fonctionner ensemble, un par canal.",
         grove_pca_init: "Prépare le pilote 16 servos PCA9685 (port I²C). Facultatif avec le module Grove (adresse 0x7F) ; " +
             "indispensable, avec l'adresse 0x40, pour la plupart des autres cartes PCA9685.",
         grove_pca_angle: "Place le servomoteur branché sur la voie indiquée du pilote 16 servos (0 à 15) à l'angle voulu (0 à 180°). " +
@@ -8959,6 +10888,73 @@ try {
             "pas. Dans le simulateur, une pastille orange vibre et un bip retentit.",
         grove_buzzer_bip: "Fait sonner le buzzer Grove pendant la durée indiquée en millisecondes (1000 ms = 1 s), puis " +
             "l'arrête. Le programme attend la fin du bip avant de continuer.",
+        stopbit_etat: "Met le feu tricolore Kitronik STOP:bit dans l'un des quatre états d'un feu de circulation : " +
+            "Stop (rouge), Prêt à démarrer (rouge et orange), Passez (vert), Prêt à s'arrêter (orange). Les feux qui ne " +
+            "font pas partie de l'état sont éteints. Rouge = P0, orange = P1, vert = P2.",
+        stopbit_led: "Allume ou éteint un seul feu de la STOP:bit (rouge sur P0, orange sur P1, vert sur P2) sans toucher aux " +
+            "deux autres. Équivaut à écrire 1 ou 0 sur la broche du feu.",
+        stopbit_eteindre: "Éteint les trois feux de la STOP:bit.",
+        stopbit_cablage: "Quand la STOP:bit est reliée par des fils (pinces crocodile ou cavaliers) au lieu d'être vissée sur la " +
+            "carte, choisit la broche de chaque feu. Indispensable pour l'utiliser avec la Motor:bit ou avec le LAMP:bit et " +
+            "l'ACCESS:bit, qui prennent aussi P0 à P2. Une broche de la matrice de LED (P3, P4, P6, P7, P9, P10) l'éteint. " +
+            "Plusieurs feux (trois au plus) : posez un bloc « câbler » par feu ; chacun prend un numéro, et chaque bloc " +
+            "STOP:bit affiche alors le numéro du feu qu'il commande. Il en va de même pour le LAMP:bit, l'ACCESS:bit et les kits.",
+        lampbit_cablage: "Quand le LAMP:bit est relié par des fils, choisit la broche de la lampe et celle du capteur de lumière " +
+            "(entrée analogique : P0, P1, P2, P3, P4 ou P10). Une broche de la matrice de LED l'éteint.",
+        iotbit_wifi: "Met en route le module WiFi de la carte ELECFREAKS IoT:bit (relié par P8 et P12) et le connecte au " +
+            "réseau indiqué. La connexion peut prendre jusqu'à 8 secondes. Dans le simulateur, elle réussit dès que le nom " +
+            "n'est pas vide, sans vraie connexion Internet.",
+        iotbit_wifi_ok: "Vrai si la dernière connexion au WiFi a réussi.",
+        iotbit_thingspeak: "Envoie jusqu'à 3 valeurs (champs 1 à 3) au canal ThingSpeak dont on donne la clé d'écriture " +
+            "(« Write API key »). ThingSpeak accepte un envoi toutes les 15 secondes avec un compte gratuit. Un champ vide " +
+            "n'est pas envoyé. Dans le simulateur, l'envoi s'affiche dans « Périphériques ».",
+        iotbit_mqtt: "Se connecte à un serveur MQTT (« broker »), par exemple broker.hivemq.com sur le port 1883, après la " +
+            "connexion au WiFi.",
+        iotbit_publier: "Publie un message sur un sujet MQTT (« topic »). Les autres appareils abonnés à ce sujet le reçoivent.",
+        iotbit_abonner: "Abonne la carte à un sujet MQTT : les messages publiés dessus lui seront envoyés.",
+        iotbit_message: "Dernier message reçu sur un sujet auquel la carte est abonnée. Sur la carte, un message n'est lu " +
+            "que pendant ce bloc ou un autre bloc IoT:bit : à utiliser dans une boucle. Dans le simulateur, le champ « message à " +
+            "recevoir » de « Périphériques » simule son arrivée.",
+        accessbit_cablage: "Quand l'ACCESS:bit est reliée par des fils, choisit la broche du servomoteur de la barrière et celle " +
+            "du buzzer. Le servomoteur préfère une broche G-VCC-S de la Motor:bit (P13 à P16, sélecteur VCC sur 5 V).",
+        lampbit_lampe: "Allume ou éteint la lampe du lampadaire Kitronik LAMP:bit (LED sur P0).",
+        lampbit_lumiere: "Lumière mesurée par le capteur du LAMP:bit (P1), de 0 (noir) à 1023 (très éclairé). Dans le " +
+            "simulateur, le curseur « Lumière ambiante » de la section LAMP:bit règle cette valeur.",
+        lampbit_sombre: "Vrai quand la lumière mesurée par le LAMP:bit est inférieure au seuil (Kitronik propose 350). " +
+            "Pratique pour allumer la lampe à la tombée de la nuit.",
+        accessbit_barriere: "Lève (0°) ou baisse (90°) la barrière de l'ACCESS:bit, actionnée par un servomoteur sur P0. " +
+            "Le bloc attend 1 seconde, le temps du mouvement, puis cesse de tenir le servo.",
+        accessbit_bip: "Fait sonner le buzzer de l'ACCESS:bit (P1, 1025 Hz) de 1 à 10 fois : bip court (0,2 s) ou long (0,8 s), " +
+            "avec un silence de même durée après chaque bip.",
+        pergola_lames: "Ouvre (85°) ou ferme (0°) les 4 lames de la pergola, entraînées par le servomoteur (P2). " +
+            "Ce sont les angles du programme fourni avec le kit.",
+        pergola_angle: "Incline les lames à l'angle voulu : 0° les ferme, 85° les ouvre, entre les deux elles laissent passer " +
+            "une partie du soleil. Le servomoteur accepte 0 à 180°.",
+        pergola_eclairage: "Allume les 10 LED du ruban fixé sur le mur de la maison (P1), toutes dans la même couleur.",
+        pergola_led: "Allume une seule LED du ruban, numérotée de 1 (première) à 10 ; les autres gardent leur couleur.",
+        pergola_eteindre: "Éteint les 10 LED du ruban de la pergola.",
+        pergola_pluie: "Vrai quand le capteur de pluie (P0) est mouillé (niveau d'eau au-dessus de 300). Dans le simulateur, " +
+            "le curseur « Pluie » de la section Pergola règle le niveau d'eau.",
+        pergola_eau: "Niveau d'eau mesuré par le capteur de pluie (P0), de 0 (sec) à 1023 (très mouillé).",
+        pergola_cablage: "Change les broches du kit pergola quand les fils ne suivent pas le brochage par défaut (servomoteur " +
+            "P2, LED P1, capteur de pluie P0). La notice du kit branche par exemple le servomoteur sur P0.",
+        portail_mouvement: "Ouvre ou ferme le portail à bras articulé : le servomoteur (P0) va à 175° pour ouvrir, à 0° pour " +
+            "fermer, comme dans le programme du kit. Le pignon du servomoteur fait tourner le secteur denté, dont le bras " +
+            "pousse le vantail par la biellette.",
+        portail_angle: "Tourne le servomoteur du portail à un angle précis, de 0° (portail fermé) à 175° (ouvert). En " +
+            "changeant l'angle petit à petit dans une boucle, le portail s'ouvre lentement.",
+        portail_ouvert: "Vrai quand le portail est ouvert à moitié ou plus : dernier angle demandé au servomoteur d'au " +
+            "moins 90°. Le servomoteur ne renvoie pas sa position : c'est l'angle demandé par le programme qui compte.",
+        portail_angle_valeur: "Dernier angle demandé au servomoteur du portail, de 0 à 180°.",
+        portail_cablage: "Change la broche du servomoteur du portail quand le fil n'est pas sur P0 (brochage de la notice).",
+        porte_fermee: "Vrai quand la porte d'entrée est fermée. Un aimant est collé dans le coin de la porte : fermée, il est " +
+            "tout près de la micro:bit, dont la boussole mesure alors plus de 100 µT sur l'axe x. Le kit n'a pas d'autre capteur.",
+        porte_force: "Champ magnétique mesuré par la boussole de la micro:bit sur l'axe x, en microteslas (µT). Porte fermée, " +
+            "l'aimant donne plus de 100 µT ; porte ouverte, il ne reste que le champ de la Terre (quelques dizaines de µT).",
+        porte_mouvement: "Vrai quand le détecteur de mouvement PIR (P1) voit passer une personne devant la porte. Il reste " +
+            "actif quelques secondes après le passage.",
+        porte_cablage: "Change la broche du détecteur de mouvement quand le fil n'est pas sur P1 (prise P1/P15 de la notice). " +
+            "Le programme fourni avec le kit lit P0 : choisir P0 pour l'utiliser tel quel.",
         grove_relais: "Commande le relais Grove : fermé, l'appareil branché sur le relais (lampe, moteur, pompe…) fonctionne ; " +
             "ouvert, il s'arrête. Le relais permet de commander un circuit séparé de la carte. Dans le simulateur, le " +
             "contact dessiné se ferme ou s'ouvre.",
@@ -8985,8 +10981,8 @@ try {
         maqueen_ligne_valeur: "Valeur brute (analogique) lue par l'un des cinq capteurs de ligne du robot. Elle " +
             "varie avec la couleur de la surface : pour un simple noir ou blanc, utiliser l'état du capteur.",
         maqueen_phare: "Allume ou éteint le phare gauche, droit ou les deux.",
-        maqueen_rgb_couleur: "Allume une DEL RGB du dessous du robot (ou toutes) avec la couleur choisie.",
-        maqueen_rgb_eteindre: "Éteint les DEL RGB du robot.",
+        maqueen_rgb_couleur: "Allume une LED RGB du dessous du robot (ou toutes) avec la couleur choisie.",
+        maqueen_rgb_eteindre: "Éteint les LED RGB du robot.",
         maqueen_distance: "Distance mesurée par le capteur à ultrasons du robot, en centimètres.",
         maqueen_v3_vitesse_suivi: "Règle la vitesse du suiveur de ligne de la version v3, sur une échelle de 1 à 5.",
         maqueen_v3_mode_carrefour: "Choisit ce que fait le robot v3 en suivi de ligne quand il rencontre un " +
@@ -9011,7 +11007,7 @@ try {
 
         // ---- Maqueen Lite ----
         maqueenlite_arreter: "Arrête le moteur choisi (gauche, droit ou les deux).",
-        maqueenlite_del: "Allume ou éteint la DEL gauche, droite ou les deux du robot.",
+        maqueenlite_del: "Allume ou éteint la LED gauche, droite ou les deux du robot.",
         maqueenlite_servo: "Place le servomoteur branché sur S1 ou S2 à l'angle choisi, en degrés.",
         lorsque_maqueenlite_ligne: "Exécute les blocs à l'intérieur quand le capteur de ligne gauche ou droit passe " +
             "à l'état haut (1) ou bas (0). L'état est vérifié à chaque tour de la boucle principale.",
@@ -9149,6 +11145,15 @@ try {
         [exStart(exB('micro_definir_seuil', { SON: 'LOUD' }, { SEUIL: exN(200) })),
          exWhen('lorsque_son_detecte', { SON: 'LOUD' }, exIcone('SAD'), exWait(1), exClear())]);
     // ---- IA (modèle Teachable Machine chargé dans le panneau 🧠) ----
+    exemple(['ia_camera'], 'Allumer la caméra avec les boutons',
+        "Le bouton A allume la caméra et lance la reconnaissance ; le bouton B l'arrête. Quand la caméra reconnaît « Chat », un cœur s'affiche.",
+        [exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('ia_camera', { ETAT: '1' })),
+         exWhen('lorsque_bouton', { BOUTON: 'b' }, exB('ia_camera', { ETAT: '0' }), exClear()),
+         exWhen('ia_lorsque_reconnu', { TYPE: 'vision', CLASSE: 'Chat' }, exIcone('HEART'))]);
+    exemple(['ia_micro'], 'Écouter dès le démarrage',
+        "Le micro s'allume au démarrage de la carte et la reconnaissance des sons commence. Quand le micro reconnaît « Clap », un fantôme s'affiche.",
+        [exStart(exB('ia_micro', { ETAT: '1' })),
+         exWhen('ia_lorsque_reconnu', { TYPE: 'son', CLASSE: 'Clap' }, exIcone('GHOST'))]);
     exemple(['ia_lorsque_reconnu'], 'Reconnaître un chat',
         "Quand la caméra reconnaît la classe « Chat », un cœur s'affiche ; quand le micro reconnaît « Clap », un fantôme.",
         [exWhen('ia_lorsque_reconnu', { TYPE: 'vision', CLASSE: 'Chat' }, exIcone('HEART')),
@@ -9188,6 +11193,11 @@ try {
     exemple(['reset_chrono', 'valeur_chrono'], 'Chronomètre',
         "Le chronomètre démarre à 0 au lancement, puis le temps écoulé (en secondes) est affiché chaque seconde.",
         [exStart(exB('reset_chrono')), exLoop(exAff(exB('valeur_chrono', { UNITE: 's' })), exWait(1))]);
+    exemple(['chrono_pause'], 'Chronomètre avec pause',
+        "Le temps écoulé s'affiche chaque seconde ; le bouton A met le chronomètre en pause, le bouton B le relance.",
+        [exStart(exB('reset_chrono')), exLoop(exAff(exB('valeur_chrono', { UNITE: 's' })), exWait(1)),
+         exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('chrono_pause', { ACTION: 'PAUSE' })),
+         exWhen('lorsque_bouton', { BOUTON: 'b' }, exB('chrono_pause', { ACTION: 'RELANCER' }))]);
     exemple(['attendre_jusqua'], 'Attendre le bouton A pour démarrer',
         "Un visage triste reste affiché tant qu'on n'appuie pas sur A ; ensuite un cœur apparaît.",
         [exStart(exIcone('SAD'), exB('attendre_jusqua', null, { CONDITION: exV(exB('bouton_est_appuye', { BOUTON: 'a' })) }),
@@ -9222,6 +11232,10 @@ try {
     exCalcul('math_racine', exB('math_racine', { OP: 'sqrt' }, { NUM: exN(16) }), 'Racine carrée de 16');
     exCalcul('math_arrondi_custom', exB('math_arrondi_custom', { OP: 'round' }, { NUM: exN(3.7) }), 'Arrondir 3,7');
     exCalcul('math_convert', exB('math_convert', { OP: 'radians' }, { NUM: exN(180) }), '180 degrés en radians');
+    exCalcul('text_isEmpty', exB('text_isEmpty', null, { VALUE: exT('') }), 'Un texte vide est-il vide ?');
+    exCalcul('texte_nb_caracteres', exB('texte_nb_caracteres', null, { TEXTE: exT('Bonjour !') }), 'Nombre de caractères de « Bonjour ! »');
+    exCalcul('texte_en_nombre', exB('math_arithmetic', { OP: 'ADD' }, { A: { block: exB('texte_en_nombre', null, { TEXTE: exT('3.14') }) }, B: exN(1) }), 'Le texte « 3.14 » plus 1');
+    exCalcul('conversion_base', exB('conversion_base', { DE: '10', VERS: '2' }, { VALEUR: exN(10) }), '10 écrit en binaire');
     exemple(['math_map'], 'Lumière de 0-255 vers 0-4',
         "Convertit le niveau de lumière (0 à 255) en une valeur de 0 à 4.",
         [exLoop(exAff(exB('math_map', null, { VAL: exV(exB('capteur_luminosite')), FROMLOW: exN(0),
@@ -9291,8 +11305,8 @@ try {
     exemple(['maqueen_phare'], 'Phares clignotants', "Les deux phares s'allument une seconde, puis s'éteignent une seconde.",
         [exLoop(exB('maqueen_phare', { COTE: 'les_deux', ETAT: '1' }), exWait(1),
                 exB('maqueen_phare', { COTE: 'les_deux', ETAT: '0' }), exWait(1))]);
-    exemple(['maqueen_rgb_couleur', 'maqueen_rgb_eteindre'], 'DEL RGB rouges',
-        "Toutes les DEL RGB s'allument en rouge deux secondes, puis s'éteignent.",
+    exemple(['maqueen_rgb_couleur', 'maqueen_rgb_eteindre'], 'LED RGB rouges',
+        "Toutes les LED RGB s'allument en rouge deux secondes, puis s'éteignent.",
         [exStart(exB('maqueen_rgb_couleur', { INDEX: '4', COULEUR: '0xFF0000' }), exWait(2),
                  exB('maqueen_rgb_eteindre'))]);
     exemple(['maqueen_distance'], 'Distance devant le robot', exTexteMesure, exMesure(exB('maqueen_distance')));
@@ -9320,7 +11334,7 @@ try {
         "Les deux moteurs tournent à la vitesse 50 pendant deux secondes, puis s'arrêtent.",
         [exStart(exB('maqueenlite_moteur', { COTE: 'les_deux' }, { VITESSE: exN(50) }), exWait(2),
                  exB('maqueenlite_arreter', { COTE: 'les_deux' }))]);
-    exemple(['maqueenlite_del'], 'DEL clignotantes (Lite)', "Les deux DEL s'allument une seconde, puis s'éteignent une seconde.",
+    exemple(['maqueenlite_del'], 'LED clignotantes (Lite)', "Les deux LED s'allument une seconde, puis s'éteignent une seconde.",
         [exLoop(exB('maqueenlite_del', { COTE: 'les_deux', ETAT: 'TRUE' }), exWait(1),
                 exB('maqueenlite_del', { COTE: 'les_deux', ETAT: 'FALSE' }), exWait(1))]);
     exemple(['maqueenlite_servo'], 'Servo de 90° à 0°', "Le servo S1 se place à 90°, puis à 0° une seconde plus tard.",
@@ -9453,6 +11467,10 @@ try {
         "toutes les 5 secondes.",
         [exStart(exB('grove_rtc_regler', null, { JOUR: exN(1), MOIS: exN(9), ANNEE: exN(2026), HEURE: exN(8), MINUTE: exN(0), SECONDE: exN(0) })),
          exLoop(exB('faire_defiler', null, { VALEUR: exV(exB('grove_rtc_texte')) }), exWait(5))]);
+    exemple(['grove_mux_canal'], 'Deux écrans LCD identiques', "Deux écrans LCD 16x2 branchés sur les canaux 0 et 1 du " +
+        "multiplexeur affichent chacun leur texte.",
+        [exStart(exB('grove_mux_canal', { CANAL: '0' }, { DO: exDans(exB('grove_lcd_texte', null, { TEXTE: exT('Écran 1'), X: exN(0), Y: exN(0) })) }),
+                 exB('grove_mux_canal', { CANAL: '1' }, { DO: exDans(exB('grove_lcd_texte', null, { TEXTE: exT('Écran 2'), X: exN(0), Y: exN(0) })) }))]);
     exemple(['grove_rtc_lire'], 'Réveil', "Le buzzer (P0) sonne à 7 h 30.",
         [exLoop(exSi(exB('logic_operation', { OP: 'AND' }, {
             A: exV(exComp('EQ', exB('grove_rtc_lire', { CHAMP: 'heure' }), exB('math_number', { NUM: 7 }))),
@@ -9498,6 +11516,73 @@ try {
     exemple(['grove_buzzer_etat'], 'Bip toutes les secondes', "Le buzzer (P0) sonne une seconde, se tait une seconde, et ainsi de suite.",
         [exLoop(exB('grove_buzzer_etat', { BROCHE: 'pin0', ETAT: '1' }), exWait(1),
                 exB('grove_buzzer_etat', { BROCHE: 'pin0', ETAT: '0' }), exWait(1))]);
+    exemple(['stopbit_etat', 'stopbit_eteindre'], 'Feu de circulation',
+        "Le feu passe au rouge 3 secondes, rouge et orange 1 seconde, vert 3 secondes, puis orange 1 seconde, et recommence.",
+        [exLoop(exB('stopbit_etat', { ETAT: '1, 0, 0' }), exWait(3), exB('stopbit_etat', { ETAT: '1, 1, 0' }), exWait(1),
+                exB('stopbit_etat', { ETAT: '0, 0, 1' }), exWait(3), exB('stopbit_etat', { ETAT: '0, 1, 0' }), exWait(1))]);
+    exemple(['lampbit_lampe', 'lampbit_sombre', 'lampbit_lumiere'], 'Lampadaire automatique',
+        "La lampe s'allume quand il fait sombre (lumière sous 350) et s'éteint quand il fait jour.",
+        [exLoop(Object.assign(exB('controls_if', null, { IF0: exV(exB('lampbit_sombre', null, { SEUIL: exN(350) })),
+                DO0: exDans(exB('lampbit_lampe', { ETAT: '1' })), ELSE: exDans(exB('lampbit_lampe', { ETAT: '0' })) }),
+                { extraState: { hasElse: true } }))]);
+    exemple(['accessbit_barriere', 'accessbit_bip'], 'Barrière de parking',
+        "Appuyer sur A : deux bips courts, la barrière se lève, reste levée 3 secondes, puis un bip long et elle se baisse.",
+        [exStart(exB('accessbit_barriere', { POSITION: '90' })),
+         exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('accessbit_bip', { DUREE: '200' }, { NOMBRE: exN(2) }), exB('accessbit_barriere', { POSITION: '0' }), exWait(3),
+                   exB('accessbit_bip', { DUREE: '800' }, { NOMBRE: exN(1) }), exB('accessbit_barriere', { POSITION: '90' }))]);
+    exemple(['pergola_lames', 'pergola_eclairage'], 'Le programme du kit pergola',
+        "Bouton A : les lames s'ouvrent et l'éclairage passe au rouge. Bouton B : les lames se ferment et l'éclairage passe au vert.",
+        [exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('pergola_lames', { POSITION: '85' }), exB('pergola_eclairage', { COULEUR: '0xFF0000' })),
+         exWhen('lorsque_bouton', { BOUTON: 'b' }, exB('pergola_lames', { POSITION: '0' }), exB('pergola_eclairage', { COULEUR: '0x00FF00' }))]);
+    exemple(['pergola_pluie', 'pergola_eau', 'pergola_angle'], 'Pergola automatique',
+        "Les lames se ferment quand il pleut et s'ouvrent quand il fait sec.",
+        [exLoop(Object.assign(exB('controls_if', null, { IF0: exV(exB('pergola_pluie')),
+                DO0: exDans(exB('pergola_lames', { POSITION: '0' })), ELSE: exDans(exB('pergola_lames', { POSITION: '85' })) }),
+                { extraState: { hasElse: true } }))]);
+    exemple(['portail_mouvement', 'portail_cablage'], 'Le programme du kit portail',
+        "Bouton A : le portail s'ouvre (servomoteur à 175°). Bouton B : il se ferme (0°).",
+        [exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('portail_mouvement', { POSITION: '175' })),
+         exWhen('lorsque_bouton', { BOUTON: 'b' }, exB('portail_mouvement', { POSITION: '0' }))]);
+    exemple(['portail_ouvert', 'portail_angle', 'portail_angle_valeur'], 'Portail à fermeture automatique',
+        "Bouton A : le portail s'ouvre, reste ouvert 5 secondes puis se referme. La matrice montre s'il est ouvert.",
+        [exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('portail_mouvement', { POSITION: '175' }), exWait(5), exB('portail_mouvement', { POSITION: '0' })),
+         exLoop(Object.assign(exB('controls_if', null, { IF0: exV(exB('portail_ouvert')),
+                DO0: exDans(exB('afficher_icone', { ICONE: 'HAPPY' })), ELSE: exDans(exB('afficher_icone', { ICONE: 'SAD' })) }),
+                { extraState: { hasElse: true } }))]);
+    exemple(['porte_fermee', 'porte_mouvement', 'porte_force', 'porte_cablage'], "Le programme du kit porte d'entrée",
+        "Sans fin : visage heureux quand la porte est fermée, triste quand elle est ouverte, fantôme quand quelqu'un passe.",
+        [exLoop(Object.assign(exB('controls_if', null, { IF0: exV(exB('porte_fermee')),
+                DO0: exDans(exB('afficher_icone', { ICONE: 'HAPPY' })), ELSE: exDans(exB('afficher_icone', { ICONE: 'SAD' })) }),
+                { extraState: { hasElse: true } }),
+                exB('controls_if', null, { IF0: exV(exB('porte_mouvement')), DO0: exDans(exB('afficher_icone', { ICONE: 'GHOST' })) }))]);
+    exemple(['stopbit_cablage', 'lampbit_cablage', 'accessbit_cablage'], 'Trois cartes Kitronik sur la Motor:bit',
+        "Câblage par fils sur la Motor:bit, moteurs libres : barrière P13, buzzer P14, lampe P15, capteur de lumière P3, " +
+        "feu sur P4, P6, P7 (la matrice de LED s'éteint). Bouton A : le feu passe au vert, la barrière se lève 3 secondes, " +
+        "puis feu rouge et barrière baissée. La lampe s'allume quand il fait sombre.",
+        [exStart(exB('accessbit_cablage', { SERVO: 'pin13', BUZZER: 'pin14' }), exB('lampbit_cablage', { LAMPE: 'pin15', CAPTEUR: 'pin3' }),
+                 exB('stopbit_cablage', { ROUGE: 'pin4', ORANGE: 'pin6', VERT: 'pin7' }),
+                 exB('stopbit_etat', { ETAT: '1, 0, 0' }), exB('accessbit_barriere', { POSITION: '90' })),
+         exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('stopbit_etat', { ETAT: '0, 0, 1' }), exB('accessbit_bip', { DUREE: '200' }, { NOMBRE: exN(2) }),
+                exB('accessbit_barriere', { POSITION: '0' }), exWait(3), exB('stopbit_etat', { ETAT: '0, 1, 0' }), exWait(1),
+                exB('stopbit_etat', { ETAT: '1, 0, 0' }), exB('accessbit_barriere', { POSITION: '90' })),
+         exLoop(Object.assign(exB('controls_if', null, { IF0: exV(exB('lampbit_sombre', null, { SEUIL: exN(350) })),
+                DO0: exDans(exB('lampbit_lampe', { ETAT: '1' })), ELSE: exDans(exB('lampbit_lampe', { ETAT: '0' })) }),
+                { extraState: { hasElse: true } }))]);
+    exemple(['iotbit_wifi', 'iotbit_wifi_ok', 'iotbit_thingspeak'], 'Température sur ThingSpeak',
+        "Se connecte au WiFi, puis envoie la température de la carte à ThingSpeak toutes les 20 secondes (visage heureux si la connexion a réussi).",
+        [exStart(exB('iotbit_wifi', null, { SSID: exT('maison'), MDP: exT('motdepasse') }),
+                 exSi(exB('iotbit_wifi_ok'), exIcone('HAPPY'))),
+         exLoop(exB('iotbit_thingspeak', null, { CLE: exT('CLE_ECRITURE'), V1: exV(exB('capteur_temperature')) }), exWait(20))]);
+    exemple(['iotbit_mqtt', 'iotbit_publier', 'iotbit_abonner', 'iotbit_message'], 'Messages MQTT',
+        "Se connecte au WiFi et au serveur MQTT, s'abonne à classe/message, affiche chaque message reçu et publie « bonjour » quand on appuie sur A.",
+        [exStart(exB('iotbit_wifi', null, { SSID: exT('maison'), MDP: exT('motdepasse') }),
+                 exB('iotbit_mqtt', null, { HOTE: exT('broker.hivemq.com'), PORT: exN(1883) }),
+                 exB('iotbit_abonner', null, { SUJET: exT('classe/message') })),
+         exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('iotbit_publier', null, { MSG: exT('bonjour'), SUJET: exT('classe/message') })),
+         exLoop(exAff(exB('iotbit_message')), exWait(1))]);
+    exemple(['stopbit_led'], 'Orange clignotant', "Le feu orange clignote toutes les demi-secondes, comme un feu en panne.",
+        [exLoop(exB('stopbit_led', { COULEUR: 'pin1', ETAT: '1' }), exWait(0.5),
+                exB('stopbit_led', { COULEUR: 'pin1', ETAT: '0' }), exWait(0.5))]);
     exemple(['grove_relais'], 'Lampe commandée', "Le relais (P0) allume la lampe 2 secondes, puis l'éteint 2 secondes.",
         [exLoop(exB('grove_relais', { BROCHE: 'pin0', ETAT: '1' }), exWait(2),
                 exB('grove_relais', { BROCHE: 'pin0', ETAT: '0' }), exWait(2))]);
@@ -9547,7 +11632,7 @@ try {
                  exB('maqueen_v3_pid_stop'))]);
     exemple(['maqueen_v3_pid_tourner'], 'Tourner de 90°', "Le robot v3 tourne de 90° vers la gauche et attend la fin du virage.",
         [exStart(exB('maqueen_v3_pid_tourner', { SENS: 'gauche', ATTENDRE: 'TRUE' }, { ANGLE: exN(90) }))]);
-    exemple(['maqueen_v3_del_carrosserie'], 'DEL de carrosserie rouges', "Les deux DEL de la coque s'allument en rouge.",
+    exemple(['maqueen_v3_del_carrosserie'], 'LED de carrosserie rouges', "Les deux LED de la coque s'allument en rouge.",
         [exStart(exB('maqueen_v3_del_carrosserie', { COTE: 'les_deux', COULEUR: 'rouge' }))]);
     exemple(['maqueen_ir_init', 'maqueen_ir_decoder', 'maqueen_ir_dernier_code'], 'Afficher le dernier code infrarouge',
         "Connecte le récepteur infrarouge sur P8, puis affiche chaque seconde le dernier code reçu (−1 si rien).",
@@ -9623,6 +11708,14 @@ try {
             document.getElementById('aide-exemple-titre').textContent = 'Exemple : ' + ex.titre;
             document.getElementById('aide-exemple-desc').textContent = ex.texte;
             document.getElementById('aide-exemple-code').textContent = codeExemple(ex);
+            // Comme mBot1 : programme deja en place -> « Remplacer mon programme » et « Ajouter a mon programme » ;
+            // espace de depart (« au demarrage » et « repeter indefiniment » vides, ou rien) -> le seul bouton d'insertion.
+            const tous = window.workspace.getAllBlocks(false);
+            const depart = tous.length <= 2 && tous.every(b => b.type === 'au_demarrage' || b.type === 'boucle_infinie');
+            const tr = t => (window.tr ? window.tr(t) : t);
+            document.getElementById('aide-remplacer').hidden = depart;
+            document.getElementById('aide-inserer').textContent = depart ? tr('Insérer cet exemple dans mon espace de travail') : tr('Ajouter à mon programme');
+            document.getElementById('aide-inserer').title = depart ? '' : tr('Ajouter ce programme d\'exemple à votre programme');
         }
 
         document.getElementById('aide-exemple-details').open = false;
@@ -9719,19 +11812,21 @@ try {
         return b;
     }
 
-    /** Ajoute l'exemple sous les blocs existants, en un seul pas d'annulation (Ctrl+Z). */
-    function insererExemple(ex) {
+    /** Ajoute l'exemple sous les blocs existants, en un seul pas d'annulation (Ctrl+Z). remplacer : efface d'abord le
+        programme (« Remplacer mon programme », comme mBot1), dans le meme pas d'annulation. */
+    function insererExemple(ex, remplacer) {
         const espace = window.workspace;
-        let x = 40, y = 40;
-        const existants = espace.getTopBlocks(false);
-        if (existants.length) {
-            const zones = existants.map(b => b.getBoundingRectangle());
-            x = Math.min(...zones.map(r => r.left));
-            y = Math.max(...zones.map(r => r.bottom)) + 60;
-        }
         let premier = null;
         Blockly.Events.setGroup(true);
         try {
+            if (remplacer) espace.clear();
+            let x = 40, y = 40;
+            const existants = espace.getTopBlocks(false);
+            if (existants.length) {
+                const zones = existants.map(b => b.getBoundingRectangle());
+                x = Math.min(...zones.map(r => r.left));
+                y = Math.max(...zones.map(r => r.bottom)) + 60;
+            }
             const aPoser = JSON.parse(JSON.stringify(ex.blocs));
             while (aPoser.length) {
                 const def = aPoser.shift();
@@ -9768,6 +11863,16 @@ try {
             insererExemple(exempleAffiche);
             fermerAideBloc();
         });
+        // « Remplacer mon programme » (comme mBot1) : apres confirmation ; Ctrl+Z rend le programme d'avant.
+        document.getElementById('aide-remplacer').addEventListener('click', () => {
+            if (!exempleAffiche) return;
+            const question = window.tr ? window.tr('Effacer votre programme et le remplacer par l\'exemple ? (Ctrl+Z le rétablit.)')
+                                       : 'Effacer votre programme et le remplacer par l\'exemple ? (Ctrl+Z le rétablit.)';
+            if (!confirm(question)) return;
+            if (editionManuelleActive) sortirEditionManuelle();
+            insererExemple(exempleAffiche, true);
+            fermerAideBloc();
+        });
         // Clic sur le voile (hors de la fenetre) ou Echap : on referme.
         voileAide.addEventListener('mousedown', e => { if (e.target === voileAide) fermerAideBloc(); });
         document.addEventListener('keydown', e => {
@@ -9778,7 +11883,7 @@ try {
     // ---- Aide sur la console (bouton « ? » de la barre du bas) ----
     // Meme fenetre que l'aide d'un bloc, sans code ni exemple.
     const TEXTE_AIDE_CONSOLE =
-        "La console affiche les messages écrits par le programme avec le bloc « afficher dans la console » " +
+        "La console affiche les messages écrits par le programme avec le bloc « afficher … dans la console » " +
         "(catégorie Matrice LED). Elle se trouve en bas de l'application.\n\n" +
         "AFFICHER OU MASQUER\n" +
         "• Bouton « Console » de la barre d'outils, ou bouton « Réduire » de la console.\n" +
@@ -9792,11 +11897,12 @@ try {
         "Seules les 1000 dernières lignes sont conservées.\n\n" +
         "AVEC LA VRAIE CARTE (Chrome ou Edge uniquement)\n" +
         "1. Branchez la carte micro:bit en USB.\n" +
-        "2. Cliquez « Connecter » et choisissez la carte micro:bit dans la liste.\n" +
-        "3. Envoyez le programme avec « Envoyer sur la carte » : la carte redémarre et la console se reconnecte " +
-        "toute seule. Les lignes envoyées par la carte s'affichent en vert.\n" +
-        "4. « Déconnecter » coupe la liaison (la console ne se reconnecte alors plus toute seule).\n" +
-        "• Si la connexion échoue, un autre onglet ou programme utilise déjà la carte : fermez-le puis réessayez.\n\n" +
+        "2. Cliquez « Connecter » : la première fois, le navigateur demande d'autoriser « BBC micro:bit CMSIS-DAP » ; " +
+        "choisissez-la, puis « Connexion ». L'autorisation est retenue.\n" +
+        "3. Envoyez le programme avec « Téléverser » : il part directement par le câble, la carte redémarre et la " +
+        "console continue d'afficher ses lignes, en vert.\n" +
+        "4. « Déconnecter » coupe la liaison.\n" +
+        "• Si la connexion échoue, un autre onglet ou logiciel utilise déjà la carte : fermez-le puis réessayez.\n\n" +
         "ENVOYER DU TEXTE À LA CARTE\n" +
         "• Écrivez dans le champ du bas puis appuyez sur Entrée (ou « Envoyer »). Le texte envoyé s'affiche en gris, " +
         "précédé de « > ».\n" +
@@ -9813,7 +11919,7 @@ try {
         "virgule décimale quand la ligne ne contient qu'un nombre (« 21,5 »).\n" +
         "• La légende donne la dernière valeur de chaque courbe. Si le simulateur et la carte envoient " +
         "des valeurs, leurs courbes sont séparées. Les 600 derniers points de chaque courbe sont tracés.\n" +
-        "• La barre du graphique : « Afficher » montre toute la mesure ou seulement la fin (10 s, 30 s, 1 min) ; « Effacer » vide le graphique sans toucher aux lignes de la console ; « Exporter » enregistre l'image (PNG), un tableau CSV ou un fichier Excel des mesures affichées.\n• Pour tracer une mesure, écrivez-la avec « afficher dans la console » dans une boucle avec une pause.\n\n" +
+        "• La barre du graphique : « Afficher » montre toute la mesure ou seulement la fin (10 s, 30 s, 1 min) ; « Effacer » vide le graphique sans toucher aux lignes de la console ; « Exporter » enregistre l'image (PNG), un tableau CSV ou un fichier Excel des mesures affichées.\n• Pour tracer une mesure, écrivez-la avec « afficher … dans la console » dans une boucle avec une pause.\n\n" +
         "EXPORTER VERS EXCEL\n" +
         "• Dans l'onglet Console, « Exporter : Excel » enregistre toutes les lignes affichées dans un fichier Excel (.xlsx).\n" +
         "• Colonnes : numéro, heure, source (Simulateur, Carte ou Information), texte, et une colonne « Valeur " +
@@ -9857,8 +11963,11 @@ try {
         "• Images, gestes et positions pilotent les blocs « vision » ; les sons pilotent les blocs « son ». Un son reconnu " +
         "le reste 1 seconde.\n" +
         "• L'apprentissage (des nombres, jamais d'images ni de sons) est rangé dans le .py téléchargé et relu à son " +
-        "ouverture ; « Exporter le modèle » le met dans un fichier .json à part. Il n'est pas dans le .hex. Les photos des " +
-        "vignettes ne sont pas enregistrées (▣ après réouverture) ; squelettes et timbres se redessinent.\n\n" +
+        "ouverture ; il n'est pas dans le .hex. Les photos n'y sont pas (▣ après réouverture) ; squelettes et timbres " +
+        "se redessinent.\n" +
+        "• « Exporter le modèle » : un fichier .ebia (EasyBloc IA), avec les photos pour les objets ou images. « Importer " +
+        "un modèle » relit le .ebia (photos comprises), les anciens .zip et .json, et un .zip de dossiers d'images : un " +
+        "dossier par classe.\n\n" +
         "2. OU CHARGER UN MODÈLE TEACHABLE MACHINE (onglets « Modèle Teachable Machine », caméra et micro)\n" +
         "• Sur teachablemachine.withgoogle.com : « Exporter le modèle », onglet Tensorflow.js. Collez l'adresse puis " +
         "« Charger » (nécessite Internet), ou « Fichiers… » et sélectionnez les 3 fichiers à la fois (model.json, " +
@@ -9868,19 +11977,19 @@ try {
         "3. PROGRAMMER\n" +
         "• « lorsque l'IA reconnaît <classe> » : exécute les blocs quand cette classe est reconnue. Choisissez la classe dans " +
         "la liste, ou « ✎ autre nom… » (majuscules et accents sont ignorés).\n" +
-        "• « l'IA reconnaît … », « dernière classe reconnue », « confiance de l'IA » : à utiliser dans des conditions.\n" +
+        "• « l'IA reconnaît … », « classe reconnue par l'IA », « confiance de l'IA » : à utiliser dans des conditions.\n" +
         "• Seuil de confiance : en dessous, aucune classe n'est retenue.\n\n" +
         "4. SIMULATEUR OU VRAIE CARTE\n" +
         "• Simulateur : lancez la simulation, puis démarrez la reconnaissance. Les classes reconnues déclenchent les blocs.\n" +
         "• Vraie carte : connectez-la avec le bouton « Connecter » de la console, envoyez le programme, " +
-        "cochez « Envoyer à la carte » puis démarrez la reconnaissance. Le navigateur doit rester ouvert : " +
+        "cliquez sur « Envoyer à la carte » puis démarrez la reconnaissance. Le navigateur doit rester ouvert : " +
         "c'est lui qui reconnaît, la carte reçoit seulement le résultat par le câble USB.\n" +
         "• Le programme doit contenir au moins un bloc IA, sinon la carte n'écoute pas le port USB.\n" +
         "• Le résultat est renvoyé deux fois par seconde ; la carte oublie un résultat de plus de 1,5 s " +
         "(navigateur fermé, câble débranché).\n\n" +
         "5. QR CODES ET CODES-BARRES\n" +
-        "• Onglet « QR code » : « ▶ Lire les codes », puis les blocs « lorsqu'un code QR est lu », " +
-        "« un code QR est visible », « texte du dernier code QR lu ». « Créer un QR code » en fabrique un à imprimer.\n\n" +
+        "• Onglet « QR code » : « ▶ Lire les codes », puis les blocs « lorsqu'un QR code est lu », " +
+        "« un QR code ou code-barres est lu », « texte du code lu ». « Créer un QR code » en fabrique un à imprimer.\n\n" +
         "LIMITES\n" +
         "• Chrome ou Edge conseillé. La caméra et le micro demandent une page en localhost ou en HTTPS.\n" +
         "• Sons : la pièce doit être assez calme ; un bruit continu de plus de 1,5 s est ignoré.\n" +
@@ -9911,6 +12020,72 @@ try {
         voileFiche.classList.remove('ouvert');
         document.getElementById('fiche-corps').textContent = '';
     }
+    /**
+     * Boutons de l'exemple d'une fiche (nov. 2026, comme mBot1 et l'aide simple) : programme deja en place ->
+     * « Remplacer mon programme » (le bouton de la fiche, qui demande confirmation) et « Ajouter a mon programme » ;
+     * espace de depart -> le bouton de la fiche inchange. Les fiches HTML ne changent pas : EasyBloc adapte leurs
+     * boutons a l'ouverture (ouvertes seules, hors d'EasyBloc, elles gardent leur unique bouton).
+     */
+    function adapterBoutonsFiche(doc) {
+        const tous = window.workspace.getAllBlocks(false);
+        const depart = tous.length <= 2 && tous.every(b => b.type === 'au_demarrage' || b.type === 'boucle_infinie');
+        if (depart || !doc) return;
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const style = doc.createElement('style');
+        style.textContent = '.aide-essayer.aide-remplacer { background: #fff; color: #222; border: 1px solid #bbb; }' +
+            '.aide-essayer.aide-remplacer:hover { background: #ececec; }' +
+            '.aide-essayer.aide-ajouter { margin-left: 8px; }' +
+            '.aide-essayer:focus-visible { outline: 3px solid #4caa3c; outline-offset: 2px; }';
+        doc.head.appendChild(style);
+        doc.querySelectorAll('.aide-essayer').forEach(bouton => {
+            if (bouton.dataset.adapte) return;
+            bouton.dataset.adapte = '1';
+            const m = /essayerExemple\('([^']*)'\)/.exec(bouton.getAttribute('onclick') || '');
+            const id = m ? m[1] : 'programme-exemple';
+            bouton.textContent = tr('Remplacer mon programme');
+            bouton.title = tr('Effacer votre programme et mettre l\'exemple à la place (Ctrl+Z pour annuler)');
+            bouton.classList.add('aide-remplacer');
+            const ajout = doc.createElement('button');
+            ajout.type = 'button';
+            ajout.className = 'aide-essayer aide-ajouter';
+            ajout.textContent = tr('Ajouter à mon programme');
+            ajout.title = tr('Ajouter ce programme d\'exemple à votre programme');
+            ajout.addEventListener('click', () => {
+                const source = doc.getElementById(id);
+                if (source) window.ajouterExempleFiche(JSON.parse(source.textContent));
+            });
+            bouton.after(ajout);
+        });
+    }
+    /**
+     * Fiche sans ascenseur (nov. 2026, demande de l'utilisateur) : a l'ouverture, rubriques repliees, le dessin de
+     * l'exemple est reduit juste assez pour que toute la fiche (legende, boutons, pied) tienne dans la fenetre. Jamais
+     * agrandi, jamais sous 60 % de sa taille : au-dela, l'ascenseur reste (petit ecran). Une rubrique depliee par
+     * l'eleve peut aussi faire revenir l'ascenseur (choix de l'utilisateur) : on ne reduit plus alors.
+     */
+    const REDUCTION_MIN_FICHE = 0.6;
+    function ajusterFiche(cadre) {
+        const doc = cadre.contentDocument;
+        if (!doc || !doc.body) return;
+        const dessins = Array.from(doc.querySelectorAll('svg.aide-blocs'));
+        if (!dessins.length || doc.querySelector('details[open]')) return;
+        dessins.forEach(svg => { svg.style.width = ''; });   // taille d'origine (limitee a la largeur de la fiche)
+        const depasse = doc.documentElement.scrollHeight - cadre.clientHeight;
+        if (depasse <= 0) return;
+        const hauteur = dessins.reduce((t, svg) => t + svg.getBoundingClientRect().height, 0);
+        if (!hauteur) return;
+        const naturelle = dessins.reduce((t, svg) => t + (Number(svg.getAttribute('height')) || svg.getBoundingClientRect().height), 0);
+        const cible = Math.max(naturelle * REDUCTION_MIN_FICHE, hauteur - depasse - 2);
+        const rapport = Math.min(1, cible / hauteur);
+        dessins.forEach(svg => { svg.style.width = (svg.getBoundingClientRect().width * rapport) + 'px'; });
+    }
+    /** « Ajouter a mon programme » d'une fiche : l'exemple s'ajoute sous les blocs existants (un seul Ctrl+Z). */
+    window.ajouterExempleFiche = function (blocs) {
+        fermerFiche();
+        if (editionManuelleActive) sortirEditionManuelle();
+        insererExemple({ blocs });
+        afficherEtat(window.tr ? window.tr('Exemple ajouté à votre programme.') : 'Exemple ajouté à votre programme.', false);
+    };
     async function ouvrirFicheBloc(bloc) {
         const chemin = 'aide/' + (window.LANGUE === 'en' ? 'en/' : '') + encodeURIComponent(bloc.type) + '.html';
         let existe = false;
@@ -9919,19 +12094,27 @@ try {
             existe = r.ok && (r.headers.get('content-type') || '').includes('html');
         } catch (erreur) { existe = false; }
         if (!existe || !voileFiche) { ouvrirAideBloc(bloc); return; }
+        // Titre « Aide : » + nom complet du bloc pose, comme EasyBloc R4 WiFi (dec. 2026) ; coupe par « … » (CSS), nom entier
+        // dans l'infobulle. Un bloc a cases a cocher (« matrice LED : afficher l'image false false… ») prend le titre de sa fiche.
         let nom = '';
-        try { nom = bloc.toString(60, '…'); } catch (erreur) { nom = bloc.type; }
-        document.getElementById('fiche-titre').textContent = (window.tr ? window.tr('Expliquer ce bloc') : 'Expliquer ce bloc')
-            + (window.LANGUE === 'en' ? ': ' : ' : ') + nom;
+        try { nom = bloc.toString(Infinity, '…'); } catch (erreur) { nom = bloc.type; }
+        const prefixe = (window.tr ? window.tr('Aide') : 'Aide') + (window.LANGUE === 'en' ? ': ' : ' : ');
+        const poserTitre = texte => { const t = document.getElementById('fiche-titre'); t.textContent = prefixe + texte; t.title = prefixe + texte; };
+        poserTitre(nom);
         const cadre = document.createElement('iframe');
-        // Titre de la fenetre = titre de la fiche une fois chargee (le texte du bloc contient aussi la valeur des cases a
-        // cocher : « afficher l'image false false… »)
         cadre.addEventListener('load', () => {
             try {
                 const h1 = cadre.contentDocument && cadre.contentDocument.querySelector('h1');
-                if (h1 && h1.textContent.trim()) document.getElementById('fiche-titre').textContent =
-                    (window.tr ? window.tr('Expliquer ce bloc') : 'Expliquer ce bloc') + (window.LANGUE === 'en' ? ': ' : ' : ') + h1.textContent.trim();
+                if (/(true|false)/.test(nom) && h1 && h1.textContent.trim()) poserTitre(h1.textContent.trim());
             } catch (erreur) { /* fiche illisible : on garde le texte du bloc */ }
+            try { adapterBoutonsFiche(cadre.contentDocument); } catch (erreur) { /* boutons de la fiche laisses tels quels */ }
+            try {
+                ajusterFiche(cadre);
+                // La police Inter peut arriver apres le chargement : on reajuste une fois prete, et si la fenetre change.
+                const polices = cadre.contentDocument.fonts;
+                if (polices && polices.ready) polices.ready.then(() => ajusterFiche(cadre));
+                if ('ResizeObserver' in window) new ResizeObserver(() => ajusterFiche(cadre)).observe(cadre);
+            } catch (erreur) { /* fiche laissee telle quelle */ }
         });
         cadre.src = chemin;
         cadre.title = window.tr ? window.tr('Fiche d\'aide du bloc') : 'Fiche d\'aide du bloc';
@@ -9941,6 +12124,19 @@ try {
         voileFiche.classList.add('ouvert');
         document.getElementById('fiche-fermer').focus();
     }
+    // Page d'aide entiere (vue Reseau, nov. 2026) dans la meme fenetre integree que les fiches.
+    window.ouvrirPageAide = function (chemin, titre) {
+        if (!voileFiche) { window.open(chemin, '_blank'); return; }
+        document.getElementById('fiche-titre').textContent = titre;
+        const cadre = document.createElement('iframe');
+        cadre.src = chemin;
+        cadre.title = titre;
+        const corps = document.getElementById('fiche-corps');
+        corps.textContent = '';
+        corps.appendChild(cadre);
+        voileFiche.classList.add('ouvert');
+        document.getElementById('fiche-fermer').focus();
+    };
     if (voileFiche) {
         document.getElementById('fiche-fermer').addEventListener('click', fermerFiche);
         voileFiche.addEventListener('click', e => { if (e.target === voileFiche) fermerFiche(); });
@@ -9973,8 +12169,71 @@ try {
         displayText: () => (window.tr ? window.tr('Expliquer ce bloc') : 'Expliquer ce bloc'),
         preconditionFn: () => 'enabled',
         callback: scope => ouvrirFicheBloc(scope.block),
-        weight: 1,
+        weight: -100,   // en tete, comme EasyBloc R4 WiFi (dec. 2026)
     });
+
+    // ---- Clic droit sur un bloc, comme EasyBloc R4 WiFi (harmonisation, dec. 2026) ----
+    // Ordre : Expliquer ce bloc (-100) · commentaire (-99, -98) · Dupliquer ce bloc (seul) (1) · Dupliquer ce bloc et
+    // celui / les N en dessous (1.5) · [Cabler automatiquement, micro:bit (2)] · Entrees en ligne (3) · Desactiver ce bloc
+    // (5) · Supprimer (6). « Reduire le bloc » est retire par l'option collapse: false de Blockly.inject ; « Aide » de
+    // Blockly (page en anglais sur Internet, blocs natifs seulement) est retiree. Grisage automatique des blocs detaches
+    // inchange (mettreAJourBlocsOrphelins).
+    (function menuClicDroitR4() {
+        const registre = Blockly.ContextMenuRegistry.registry, BLOC = Blockly.ContextMenuRegistry.ScopeType.BLOCK;
+        const tr = t => (window.tr ? window.tr(t) : t);
+        ['blockDuplicate', 'blockComment', 'blockHelp'].forEach(id => { try { registre.unregister(id); } catch (e) { /* deja absent */ } });
+        // Bloc « sortir de la boucle / passer a l'iteration suivante » (Boucles) : textes de la R4, en francais seulement.
+        if (window.LANGUE !== 'en') {
+            Blockly.Msg.CONTROLS_FLOW_STATEMENTS_OPERATOR_BREAK = 'sortir de la boucle';
+            Blockly.Msg.CONTROLS_FLOW_STATEMENTS_OPERATOR_CONTINUE = "passer à l'itération suivante";
+        }
+        Blockly.Msg.DISABLE_BLOCK = tr('Désactiver ce bloc');
+        Blockly.Msg.ENABLE_BLOCK = tr('Activer ce bloc');
+        function dupliquer(bloc, avecLaSuite) {
+            const etat = Blockly.serialization.blocks.save(bloc, { addCoordinates: false, addNextBlocks: avecLaSuite, saveIds: false });
+            const pos = bloc.getRelativeToSurfaceXY();
+            etat.x = pos.x + 40; etat.y = pos.y + 40;
+            Blockly.Events.setGroup(true);
+            let copie = null;
+            try { copie = Blockly.serialization.blocks.append(etat, bloc.workspace); } finally { Blockly.Events.setGroup(false); }
+            if (copie && copie.select) copie.select();
+            // Montage (montage.js) : les blocs de module copies sont cables comme un bloc tire de la colonne.
+            if (copie && window.cablageAuDepot) window.cablageAuDepot(copie.getDescendants(false));
+        }
+        const blocsDessous = bloc => { let n = 0; for (let b = bloc.getNextBlock(); b; b = b.getNextBlock()) n++; return n; };
+        registre.register({
+            id: 'dupliquerSeul', scopeType: BLOC, weight: 1,
+            displayText: s => (s.block && s.block.getNextBlock() ? tr('Dupliquer ce bloc seul') : tr('Dupliquer ce bloc')),
+            preconditionFn: s => (s.block.isDuplicatable() ? 'enabled' : 'hidden'),
+            callback: s => dupliquer(s.block, false),
+        });
+        registre.register({
+            id: 'dupliquerSuite', scopeType: BLOC, weight: 1.5,
+            displayText: s => { const n = blocsDessous(s.block);
+                return n > 1 ? tr('Dupliquer ce bloc et les {n} blocs en dessous').replace('{n}', n) : tr('Dupliquer ce bloc et celui en dessous'); },
+            preconditionFn: s => (s.block.isDuplicatable() && s.block.getNextBlock() ? 'enabled' : 'hidden'),
+            callback: s => dupliquer(s.block, true),
+        });
+        const commentable = b => b.isEditable() && !b.isInFlyout && !!(b.workspace.options && b.workspace.options.comments);
+        const aUnCommentaire = b => b.getCommentText() !== null && b.getCommentText() !== undefined;
+        registre.register({
+            id: 'commentaireAjouterModifier', scopeType: BLOC, weight: -99,
+            displayText: s => (aUnCommentaire(s.block) ? tr('Modifier le commentaire') : tr('Ajouter un commentaire')),
+            preconditionFn: s => (commentable(s.block) ? 'enabled' : 'hidden'),
+            callback: s => {
+                const b = s.block;
+                if (!aUnCommentaire(b)) b.setCommentText('');
+                const icone = b.getIcon && b.getIcon(Blockly.icons.IconType.COMMENT);
+                if (icone && icone.setBubbleVisible) icone.setBubbleVisible(true);
+            },
+        });
+        registre.register({
+            id: 'commentaireRetirer', scopeType: BLOC, weight: -98,
+            displayText: () => tr('Retirer le commentaire'),
+            preconditionFn: s => (commentable(s.block) && aUnCommentaire(s.block) ? 'enabled' : 'hidden'),
+            callback: s => s.block.setCommentText(null),
+        });
+    })();
     window.aideBlocTest = { ouvrir: ouvrirAideBloc, fermer: fermerAideBloc, AIDE_BLOCS,
                             espaceExemple: () => espaceExemple,
                             EXEMPLES_BLOCS, codeExemple, insererExemple };
@@ -10010,6 +12269,35 @@ try {
             etape = 'lecteur';
             fenetreEnvoi.etapeActive('lecteur');
             fenetreEnvoi.progression(15);
+            if (USB_DISPO) {
+                // Par USB : connexion (la fenetre d'autorisation du navigateur ne s'ouvre que la premiere fois), puis
+                // envoi direct. L'envoi ne peut pas etre interrompu : « Annuler » est grise pendant l'ecriture.
+                afficherEtat(window.tr('Connexion à la carte…'), false);
+                fenetreEnvoi.etape(window.tr('Connexion à la carte…'));
+                let c;
+                try { c = await connecterUSB(); } catch (erreur) {
+                    if (erreur && erreur.code === 'no-device-selected') throw ANNULE;
+                    throw new Error(messageUSB(erreur));
+                }
+                verifierAnnulation();
+                etape = 'ecriture';
+                afficherEtat(window.tr('Envoi du programme à la carte…'), false);
+                fenetreEnvoi.etapeActive('ecriture');
+                fenetreEnvoi.etape(window.tr('Envoi du programme à la carte…'));
+                if (fenetreEnvoi.boutonAnnuler) fenetreEnvoi.boutonAnnuler.disabled = true;
+                fenetreEnvoi.progression(25);
+                try {
+                    await c.flash(MC.createUniversalHexFlashDataSource(contenuHex), {
+                        partial: true,
+                        progress: (stade, avancement) => {
+                            if (typeof avancement === 'number') fenetreEnvoi.progression(25 + avancement * 74);
+                        },
+                    });
+                } catch (erreur) { throw new Error(messageUSB(erreur)); }
+                fenetreEnvoi.finir('ok', window.tr('Programme envoyé. La carte redémarre.'));
+                afficherEtat(window.tr('Programme envoyé. La carte redémarre.'), false);
+                return;
+            }
             if (!dossierCarte) {
                 afficherEtat('Choisissez le lecteur MICROBIT…', false);
                 fenetreEnvoi.etape('Choisissez le lecteur MICROBIT…');
@@ -10059,11 +12347,16 @@ try {
                 fenetreEnvoi.finir('erreur', erreur.message);
                 afficherEtat(erreur.message, true);
             } else {
-                // Apres un transfert, le lecteur se demonte et se remonte : la
-                // reference gardee ne vaut plus rien, il faut le redesigner.
-                dossierCarte = null;
-                fenetreEnvoi.finir('erreur', erreur.message + ' — recliquez pour redésigner le lecteur.');
-                afficherEtat(erreur.message + ' — recliquez pour redésigner le lecteur.', true);
+                if (USB_DISPO) {
+                    fenetreEnvoi.finir('erreur', erreur.message);
+                    afficherEtat(erreur.message, true);
+                } else {
+                    // Apres un transfert, le lecteur se demonte et se remonte : la
+                    // reference gardee ne vaut plus rien, il faut le redesigner.
+                    dossierCarte = null;
+                    fenetreEnvoi.finir('erreur', erreur.message + ' — recliquez pour redésigner le lecteur.');
+                    afficherEtat(erreur.message + ' — recliquez pour redésigner le lecteur.', true);
+                }
             }
         } finally {
             fenetreEnvoi.surAnnulation = null;
@@ -10071,8 +12364,17 @@ try {
         }
     }
 
+    // Par USB : l'etape du milieu de la fenetre d'envoi devient « Connexion » (au lieu de « Lecteur MICROBIT »).
+    if (USB_DISPO) {
+        const etapeLecteur = document.querySelector('#fenetre-envoi .etapes span[data-etape="lecteur"]');
+        if (etapeLecteur) etapeLecteur.textContent = window.tr('Connexion');
+        if (boutonEnvoyer) boutonEnvoyer.title = window.tr('Téléverser : envoyer le programme sur la carte micro:bit branchée en USB (Chrome ou Edge)');
+        if (btnConsoleCarte) btnConsoleCarte.title = window.tr('Connecter la carte micro:bit branchée en USB : lire sa console et lui envoyer les programmes (Chrome ou Edge)');
+    }
     if (boutonEnvoyer) {
-        if (typeof window.showDirectoryPicker !== 'function') {
+        if (USB_DISPO) {
+            boutonEnvoyer.addEventListener('click', envoyerSurLaCarte);
+        } else if (typeof window.showDirectoryPicker !== 'function') {
             boutonEnvoyer.disabled = true;
             boutonEnvoyer.title = "Cette fonction demande Chrome ou Edge : Firefox et Safari " +
                                   "n'ont pas l'API d'accès aux fichiers. Utilisez le bouton .hex.";
@@ -10577,7 +12879,9 @@ try {
     // Place des modules deplaces dans la simulation (montage.js, nov. 2026) : une ligne de commentaire juste apres la
     // signature, ignoree par la carte, relue a l'import (importerCodeTexte).
     const MOTIF_MONTAGE = /^# montage : (\{.*\})\s*$/m;
-    const commentaireMontage = () => (typeof window.montageCommentaire === 'function' ? window.montageCommentaire() : '');
+    // Plan de la vue Reseau (reseau-vue.js, nov. 2026) : ligne « # reseau : {...} » juste apres celle du montage.
+    const commentaireMontage = () => (typeof window.montageCommentaire === 'function' ? window.montageCommentaire() : '') +
+        (window.EB_reseauVue ? window.EB_reseauVue.commentaire() : '');
 
     // ------------------------------------------
     // Bloc de repli : "code personnalisé" (instruction) et son équivalent
@@ -10595,7 +12899,7 @@ try {
             "ce fragment se comportera exactement comme dans le fichier importé.");
     }};
     P.forBlock['code_brut'] = function(block) {
-        return block.getFieldValue('CODE') + '\n';
+        return (block.getFieldValue('CODE') || 'pass') + '\n';   // vide : « pass », sinon bloc Python sans corps
     };
 
     Blockly.Blocks['expression_brute'] = { init: function() {
@@ -10910,6 +13214,60 @@ try {
             return { bloc: { type: mg[0] === 'angle' ? 'grove_pca_angle' : 'grove_pca_continu', inputs: {
                 VOIE: { block: reconstruireExpression(mg[1][0]) },
                 [mg[0] === 'angle' ? 'ANGLE' : 'VITESSE']: { block: reconstruireExpression(mg[1][1]) } } }, consommees: 1 };
+        }
+
+        // ---- STOP:bit : _stopbit_feu(r, o, v) avec 0 ou 1, _stopbit_led(pin0 | pin1 | pin2, 0 ou 1) ----
+        // Plusieurs feux (dec. 2026) : 4e argument de _stopbit_feu = numero du feu ; _stopbit_led : broche de l'un des feux.
+        if (estAppel(appel, '_stopbit_feu') && (appel.args.length === 3 || appel.args.length === 4)) {
+            const etat = appel.args.slice(0, 3).map(valeurConstante).join(', ');
+            const feu = numeroImport(appel.args[3]);
+            if (etat === '0, 0, 0') return { bloc: { type: 'stopbit_eteindre', fields: { FEU: feu } }, consommees: 1 };
+            if (['1, 0, 0', '1, 1, 0', '0, 0, 1', '0, 1, 0'].includes(etat)) {
+                return { bloc: { type: 'stopbit_etat', fields: { ETAT: etat, FEU: feu } }, consommees: 1 };
+            }
+        }
+        if (estAppel(appel, '_stopbit_led') && appel.args.length === 2) {
+            // Broche cablee -> couleur (rouge, orange, vert = rang 0, 1, 2 du cablage relu dans le pilote, P0 a P2 sinon).
+            const broche = identifiantNom(appel.args[0]), etat = valeurConstante(appel.args[1]);
+            const k = cablagesStopbitImport.findIndex(c => c.includes(broche));
+            const rang = k >= 0 ? cablagesStopbitImport[k].indexOf(broche) : -1, feu = String(k + 1);
+            if (rang >= 0 && (etat === 0 || etat === 1)) {
+                return { bloc: { type: 'stopbit_led', fields: { COULEUR: 'pin' + rang, ETAT: String(etat), FEU: feu } }, consommees: 1 };
+            }
+        }
+
+        // ---- IoT:bit : _iot_wifi(ssid, mdp), _iot_thingspeak(cle, [v1, v2, v3]), _iot_mqtt(hote, port),
+        // _iot_publier(msg, sujet), _iot_abonner(sujet) ----
+        if (appel._type === 'Call' && appel.func._type === 'Name' && /^_iot_/.test(appel.func.id)) {
+            const a = appel.args, e = n => ({ block: reconstruireExpression(a[n]) });
+            const id = appel.func.id;
+            if (id === '_iot_wifi' && a.length === 2) return { bloc: { type: 'iotbit_wifi', inputs: { SSID: e(0), MDP: e(1) } }, consommees: 1 };
+            if (id === '_iot_mqtt' && a.length === 2) return { bloc: { type: 'iotbit_mqtt', inputs: { HOTE: e(0), PORT: e(1) } }, consommees: 1 };
+            if (id === '_iot_publier' && a.length === 2) return { bloc: { type: 'iotbit_publier', inputs: { MSG: e(0), SUJET: e(1) } }, consommees: 1 };
+            if (id === '_iot_abonner' && a.length === 1) return { bloc: { type: 'iotbit_abonner', inputs: { SUJET: e(0) } }, consommees: 1 };
+            if (id === '_iot_thingspeak' && a.length === 2 && a[1]._type === 'List') {
+                const inputs = { CLE: e(0) };
+                a[1].elts.slice(0, 3).forEach((v, i) => { if (!(v._type === 'Constant' && v.value === null)) inputs['V' + (i + 1)] = { block: reconstruireExpression(v) }; });
+                return { bloc: { type: 'iotbit_thingspeak', inputs }, consommees: 1 };
+            }
+        }
+
+        // ---- LAMP:bit : _lampbit_lampe(0 ou 1) ; ACCESS:bit : _accessbit_barriere(0 ou 90), _accessbit_bip(200 ou 800, n) ----
+        // Plusieurs exemplaires (dec. 2026) : numero en dernier argument (absent = 1).
+        if (estAppel(appel, '_lampbit_lampe') && (appel.args.length === 1 || appel.args.length === 2)) {
+            const etat = valeurConstante(appel.args[0]);
+            if (etat === 0 || etat === 1) return { bloc: { type: 'lampbit_lampe', fields: { ETAT: String(etat), NUM: numeroImport(appel.args[1]) } }, consommees: 1 };
+        }
+        if (estAppel(appel, '_accessbit_barriere') && (appel.args.length === 1 || appel.args.length === 2)) {
+            const angle = valeurConstante(appel.args[0]);
+            if (angle === 0 || angle === 90) return { bloc: { type: 'accessbit_barriere', fields: { POSITION: String(angle), NUM: numeroImport(appel.args[1]) } }, consommees: 1 };
+        }
+        if (estAppel(appel, '_accessbit_bip') && (appel.args.length === 2 || appel.args.length === 3)) {
+            const duree = valeurConstante(appel.args[0]);
+            if (duree === 200 || duree === 800) {
+                return { bloc: { type: 'accessbit_bip', fields: { DUREE: String(duree), NUM: numeroImport(appel.args[2]) },
+                                 inputs: { NOMBRE: { block: reconstruireExpression(appel.args[1]) } } }, consommees: 1 };
+            }
         }
 
         // ---- Premier lot Grove : _grove_buzzer / _grove_relais(pinX, 0 ou 1), _grove_buzzer_bip(pinX, duree),
@@ -11286,7 +13644,59 @@ try {
         return code.replace(/# >>> pilote \S+\r?\n[\s\S]*?\r?\n# <<< pilote \S+\r?\n?/g, '');
     }
 
+    /**
+     * Cablage des cartes Kitronik relu dans les pilotes du fichier (nov. 2026) : le bloc « cabler » n'ecrit qu'un
+     * commentaire, perdu a l'analyse, mais les pilotes portent les vraies broches (_STOPBIT = (...), pinX.write_digital,
+     * pin=pinY...). Renvoie les blocs « cabler » a recreer : seulement si les broches different de celles de Kitronik
+     * et que le pilote n'est pas en « cablage automatique » (que l'appli retrouvera toute seule).
+     */
+    function cablagesDuCode(code) {
+        const pilotes = {};
+        code.replace(/# >>> pilote (\S+)\r?\n([\s\S]*?)\r?\n# <<< pilote \S+/g, (tout, nom, corps) => { pilotes[nom] = corps; return tout; });
+        const blocs = [];
+        const ajouter = (ext, champs, valeurs) => {
+            const corps = pilotes[ext], c = CABLAGE_KITRONIK[ext];
+            if (!corps || /cablage automatique/.test(corps) || valeurs.some(v => !v)) return;
+            if (valeurs.every((v, i) => v === c.defaut[i])) return;
+            const fields = {};
+            champs.forEach((ch, i) => { fields[ch] = valeurs[i]; });
+            blocs.push({ type: c.bloc, fields });
+        };
+        const lire = (ext, motif) => { const m = pilotes[ext] && motif.exec(pilotes[ext]); return m ? m.slice(1) : []; };
+        // Plusieurs exemplaires (dec. 2026) : pilote a lignes « _NOM2 = (broches)   # ... » et tuple « _NOMS ». Un bloc
+        // « cabler » par exemplaire, recree meme sur les broches d'origine (sinon le cablage automatique les deplacerait) ;
+        // un exemplaire en cablage automatique n'en a pas besoin.
+        const multi = {};
+        Object.keys(pilotes).forEach(nom => {
+            const base = extDeCle(nom), c = CABLAGE_KITRONIK[base];
+            if (!c || !new RegExp('^_' + base.toUpperCase() + 'S = ', 'm').test(pilotes[nom])) return;
+            multi[base] = true;
+            const motif = new RegExp('^_' + base.toUpperCase() + '(\\d?) = \\(([^)]*)\\)(.*)$', 'gm');
+            let m;
+            while ((m = motif.exec(pilotes[nom]))) {
+                const broches = m[2].split(',').map(x => x.trim()).filter(Boolean);
+                if (/cablage automatique/.test(m[3]) || broches.length !== c.champs.length || broches.some(x => !/^pin\d+$/.test(x))) continue;
+                const fields = { [base === 'stopbit' ? 'FEU' : 'NUM']: m[1] || '1' };
+                c.champs.forEach((ch, i) => { fields[ch] = broches[i]; });
+                blocs.push({ type: c.bloc, fields });
+            }
+        });
+        if (!multi.stopbit) ajouter('stopbit', ['ROUGE', 'ORANGE', 'VERT'], lire('stopbit', /_STOPBIT = \((pin\d+), (pin\d+), (pin\d+)\)/));
+        if (!multi.lampbit) ajouter('lampbit', ['LAMPE', 'CAPTEUR'], [lire('lampbit', /(pin\d+)\.write_digital/)[0], lire('lampbit', /return (pin\d+)\.read_analog/)[0]]);
+        if (!multi.accessbit) ajouter('accessbit', ['SERVO', 'BUZZER'], [lire('accessbit', /(pin\d+)\.set_analog_period/)[0], lire('accessbit', /pin=(pin\d+)/)[0]]);
+        return blocs;
+    }
+
+    // Broches de la STOP:bit pendant une reconstruction (reconstruction de « feu ... allume / eteint »).
+    // Broches de chaque feu relues dans le pilote (feu 1, 2, 3) ; numero d'exemplaire en dernier argument d'un appel.
+    let cablagesStopbitImport = [['pin0', 'pin1', 'pin2']];
+    const numeroImport = arg => { const v = arg ? valeurConstante(arg) : 1; return v === 2 || v === 3 ? String(v) : '1'; };
     function reconstruireDepuisCode(code) {
+        const cablages = cablagesDuCode(code);
+        cablagesStopbitImport = [1, 2, 3].map(n => {
+            const feu = new RegExp('_STOPBIT' + (n > 1 ? n : '') + ' = \\((pin\\d+), (pin\\d+), (pin\\d+)\\)').exec(code);
+            return feu ? feu.slice(1) : n === 1 ? ['pin0', 'pin1', 'pin2'] : [];
+        });
         const resultatJson = window.analyserCodePython(retirerPilotes(code));
         const resultat = JSON.parse(resultatJson);
         if (!resultat.ok) return null;
@@ -11365,6 +13775,15 @@ try {
             blocsPrincipaux.push(bloc);
         });
 
+        // Blocs « cabler » des cartes Kitronik en tete de « au demarrage » (cablagesDuCode).
+        const demarrageReconstruit = blocsPrincipaux.find(b => b.type === 'au_demarrage');
+        if (cablages.length && demarrageReconstruit) {
+            const premier = demarrageReconstruit.inputs && demarrageReconstruit.inputs.DO && demarrageReconstruit.inputs.DO.block;
+            cablages.forEach((b, i) => { if (cablages[i + 1]) b.next = { block: cablages[i + 1] }; });
+            if (premier) cablages[cablages.length - 1].next = { block: premier };
+            demarrageReconstruit.inputs = Object.assign(demarrageReconstruit.inputs || {}, { DO: { block: cablages[0] } });
+        }
+
         return { blocks: { languageVersion: 0, blocks: blocsPrincipaux } };
     }
 
@@ -11393,6 +13812,12 @@ try {
             texte = texte.replace(/^# montage : \{.*\}[ \t]*\r?\n?/m, '');
         }
         if (typeof window.montageRestaurer === 'function') window.montageRestaurer(montage);
+        // Plan du reseau (ligne « # reseau : {...} ») : relu s'il est present, sinon le plan en cours est garde.
+        const ligneReseau = texte.match(/^# reseau : (\{.*\})\s*$/m);
+        if (ligneReseau) {
+            try { if (window.EB_reseauVue) window.EB_reseauVue.restaurer(JSON.parse(ligneReseau[1])); } catch (erreur) { /* plan illisible : ignore */ }
+            texte = texte.replace(/^# reseau : \{.*\}[ \t]*\r?\n?/m, '');
+        }
         if (texte.trimStart().startsWith(SIGNATURE_MARQUEUR)) {
             try {
                 const workspaceJson = reconstruireDepuisCode(texte);
@@ -11612,6 +14037,42 @@ try {
         led.classList.add('led');
         ledGrid.appendChild(led);
         leds.push(led);
+    }
+
+    // Police 5 x 5 des LED (dec. 2026) : dessin original pour les caracteres ASCII imprimables. Chaque caractere
+    // = 5 rangees, bit 4 = colonne de gauche. Les accents sont retires (« é » devient « e »), comme sur la vraie carte.
+    const POLICE_DEL = {" ": [0,0,0,0,0], "!": [4,4,4,0,4], "\"": [10,10,0,0,0], "#": [10,31,10,31,10], "$": [15,20,14,5,30], "%": [25,26,4,11,19], "&": [12,18,12,18,13], "'": [4,4,0,0,0], "(": [2,4,4,4,2], ")": [8,4,4,4,8], "*": [0,10,4,10,0], "+": [0,4,14,4,0], ",": [0,0,0,4,8], "-": [0,0,14,0,0], ".": [0,0,0,0,4], "/": [1,2,4,8,16], "0": [12,18,18,18,12], "1": [4,12,4,4,14], "2": [28,2,12,16,30], "3": [30,2,4,18,12], "4": [6,10,18,31,2], "5": [31,16,30,1,30], "6": [2,4,14,17,14], "7": [31,2,4,8,16], "8": [14,17,14,17,14], "9": [14,17,14,4,8], ":": [0,8,0,8,0], ";": [0,4,0,4,8], "<": [2,4,8,4,2], "=": [0,14,0,14,0], ">": [8,4,2,4,8], "?": [14,1,6,0,4], "@": [14,17,21,22,12], "A": [12,18,30,18,18], "B": [28,18,28,18,28], "C": [14,16,16,16,14], "D": [28,18,18,18,28], "E": [30,16,28,16,30], "F": [30,16,28,16,16], "G": [14,16,19,17,14], "H": [18,18,30,18,18], "I": [14,4,4,4,14], "J": [7,2,2,18,12], "K": [18,20,24,20,18], "L": [16,16,16,16,30], "M": [17,27,21,17,17], "N": [17,25,21,19,17], "O": [12,18,18,18,12], "P": [28,18,28,16,16], "Q": [12,18,18,12,3], "R": [28,18,28,20,18], "S": [14,16,12,2,28], "T": [31,4,4,4,4], "U": [18,18,18,18,12], "V": [17,17,17,10,4], "W": [17,17,21,27,17], "X": [17,10,4,10,17], "Y": [17,10,4,4,4], "Z": [30,2,4,8,30], "[": [14,8,8,8,14], "\\": [16,8,4,2,1], "]": [14,2,2,2,14], "^": [4,10,0,0,0], "_": [0,0,0,0,31], "`": [8,4,0,0,0], "a": [0,14,18,18,15], "b": [16,16,28,18,28], "c": [0,14,16,16,14], "d": [2,2,14,18,14], "e": [12,18,28,16,14], "f": [6,8,28,8,8], "g": [14,18,14,2,12], "h": [16,16,28,18,18], "i": [4,0,4,4,4], "j": [2,0,2,18,12], "k": [16,20,24,20,18], "l": [8,8,8,8,6], "m": [0,10,21,21,21], "n": [0,28,18,18,18], "o": [0,12,18,18,12], "p": [0,28,18,28,16], "q": [0,14,18,14,2], "r": [0,14,16,16,16], "s": [0,6,8,4,24], "t": [8,30,8,8,6], "u": [0,18,18,18,14], "v": [0,17,17,10,4], "w": [0,17,21,21,10], "x": [0,18,12,12,18], "y": [0,18,14,2,12], "z": [0,30,4,8,30], "{": [6,8,24,8,6], "|": [4,4,4,4,4], "}": [24,4,6,4,24], "~": [0,8,21,2,0]};
+    function glypheDel(c) {
+        const g = POLICE_DEL[c] || POLICE_DEL[c.normalize('NFD').replace(/[\u0300-\u036f]/g, '')] || POLICE_DEL['?'];
+        const colonnes = [];
+        for (let x = 0; x < 5; x++) colonnes.push(g.map(rang => (rang >> (4 - x)) & 1));
+        return colonnes;
+    }
+    const COLONNE_VIDE = [0, 0, 0, 0, 0];
+    // « faire défiler » : le texte entre par la droite et sort par la gauche, une colonne toutes les 150 ms (vitesse de
+    // la vraie carte). Les colonnes vides autour de chaque caractere sont retirees, une colonne separe deux caracteres.
+    function etapesDefilement(texte) {
+        const colonnes = [COLONNE_VIDE, COLONNE_VIDE, COLONNE_VIDE, COLONNE_VIDE, COLONNE_VIDE];
+        for (const c of String(texte)) {
+            let g = glypheDel(c);
+            if (c === ' ') g = [COLONNE_VIDE, COLONNE_VIDE];
+            else {
+                while (g.length > 1 && !g[0].some(Boolean)) g = g.slice(1);
+                while (g.length > 1 && !g[g.length - 1].some(Boolean)) g = g.slice(0, -1);
+            }
+            colonnes.push(...g, COLONNE_VIDE);
+        }
+        colonnes.push(COLONNE_VIDE, COLONNE_VIDE, COLONNE_VIDE, COLONNE_VIDE);
+        const etapes = [];
+        for (let p = 1; p + 5 <= colonnes.length; p++) etapes.push({ colonnes: colonnes.slice(p, p + 5), duree: 150 });
+        return etapes;
+    }
+    // « afficher » un texte ou un nombre : un caractere a la fois, 400 ms chacun ; le dernier reste affiche.
+    function etapesAffichage(texte) {
+        return Array.from(String(texte)).map(c => ({ colonnes: glypheDel(c), duree: 400 }));
+    }
+    function dessinerColonnesDel(colonnes) {
+        for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) leds[y * 5 + x].classList.toggle('on', !!colonnes[x][y]);
     }
 
     window.simuQueue = [];
@@ -11916,6 +14377,16 @@ try {
     let etatLeds = {};
     let gesteGroveEnAttente = '';
     let tamponLcd = ['                ', '                '];
+    // Un texte par canal du multiplexeur I2C : tamponLcd est celui du dernier canal utilise (montre dans
+    // « Peripheriques ») ; les autres attendent dans lcdCanaux. Le montage dessine chaque ecran avec celui de son canal.
+    let canalLcd = null, lcdCanaux = {};
+    function changerCanalLcd(canal) {
+        if (canal === canalLcd) return;
+        lcdCanaux[canalLcd] = tamponLcd;
+        tamponLcd = lcdCanaux[canal] || ['                ', '                '];
+        canalLcd = canal;
+    }
+    window.lcdParCanal = canal => (canal === canalLcd ? tamponLcd : lcdCanaux[canal]) || ['                ', '                '];
     // Module LCD RGB Backlight : couleur du fond [r, v, b] et fond allume ou
     // non. null = module v1 (fond bleu fixe, voir le CSS de #grove-lcd).
     let fondLcdRgb = null;
@@ -12172,7 +14643,247 @@ try {
      * d'avance sur quelle broche la LED est câblée, et montrer les neuf broches
      * ferait un mur de pastilles éteintes.
      */
+    // ---- PLUSIEURS EXEMPLAIRES (dec. 2026, demande de l'utilisateur : jusqu'a 3 de chaque module, cote a cote) ----
+    // Dans chaque section, les exemplaires sont dans « .exemplaires » : le premier est dans la page, les suivants sont des
+    // copies dont les id prennent « -2 », « -3 » (idN). Titre « Lampadaire 1 », « Lampadaire 2 »... montre a partir de deux.
+    const MAX_EXEMPLAIRES_SIMU = 3;
+    const idN = (id, n) => (Number(n) > 1 ? id + '-' + Number(n) : id);
+    const elN = (id, n) => document.getElementById(idN(id, n));
+    const nbExemplaires = ext => (window.nombreExemplaires ? window.nombreExemplaires(ext) : 1);
+    const TITRES_EXEMPLAIRE = { stopbit: 'Feu', lampbit: 'Lampadaire', accessbit: 'Barrière', pergola: 'Pergola', portail: 'Portail', porte: 'Porte' };
+    function exemplairesSection(ext, nb) {
+        const conteneur = document.querySelector('#grove-sec-' + ext + ' .exemplaires');
+        if (!conteneur) return;
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const liste = [...conteneur.children].filter(e => e.classList.contains('exemplaire'));
+        const modele = liste[0];
+        while (modele && liste.length < nb) {
+            const n = liste.length + 1, copie = modele.cloneNode(true);
+            copie.dataset.n = String(n);
+            copie.querySelectorAll('[id]').forEach(e => { e.id = idN(e.id, n); });
+            copie.querySelectorAll('label[for]').forEach(e => e.setAttribute('for', idN(e.getAttribute('for'), n)));
+            copie.querySelectorAll('[aria-label]').forEach(e => e.setAttribute('aria-label', e.getAttribute('aria-label') + ' (' + n + ')'));
+            copie.querySelectorAll('input[type="range"]').forEach(e => { e.value = e.defaultValue; });
+            copie.querySelectorAll('.allume, .actif').forEach(e => e.classList.remove('allume', 'actif'));
+            conteneur.appendChild(copie);
+            liste.push(copie);
+        }
+        liste.forEach((e, k) => {
+            e.hidden = k >= nb;
+            const t = e.querySelector('.exemplaire-titre');
+            if (t) { t.hidden = nb < 2; t.textContent = tr(TITRES_EXEMPLAIRE[ext]) + ' ' + (k + 1); }
+        });
+        conteneur.classList.toggle('plusieurs', nb > 1);
+    }
+    /** Numero de l'exemplaire qui contient un element (1 hors copie). */
+    const numeroExemplaire = el => { const e = el && el.closest && el.closest('.exemplaire'); return e ? Number(e.dataset.n || 1) : 1; };
+
+    // Feu Kitronik STOP:bit : rouge P0, orange P1, vert P2 (allume des que la broche n'est pas a 0, comme la vraie LED).
+    const FEUX_STOPBIT = [['rouge', 0, 'Rouge'], ['orange', 1, 'Orange'], ['vert', 2, 'Vert']];
+    function dessinerStopbit() {
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const nb = nbExemplaires('stopbit');
+        exemplairesSection('stopbit', nb);
+        for (let n = 1; n <= nb; n++) {
+            const svg = elN('grove-stopbit-visuel', n);
+            if (!svg) continue;
+            const lignes = FEUX_STOPBIT.map(([classe, i, nom]) => {
+                const broche = window.simu_kitronikBroche('stopbit', i, n);   // broche cablee (bloc « STOP:bit : cabler »)
+                const allume = (etatLeds[broche] || 0) > 0;
+                svg.querySelector('.stopbit-feu.' + classe).classList.toggle('allume', allume);
+                return '<div><b>' + tr(nom) + '</b> (P' + broche + ') : ' + tr(allume ? 'allumé' : 'éteint') + '</div>';
+            });
+            const zone = elN('grove-stopbit-etat', n);
+            if (zone) zone.innerHTML = lignes.join('');
+        }
+    }
+
+    // LAMP:bit : lampe allumee d'apres sa broche (_lampbit_lampe passe par simu_led), lumiere ambiante lue sur son curseur.
+    function dessinerLampbit() {
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const nb = nbExemplaires('lampbit');
+        exemplairesSection('lampbit', nb);
+        for (let n = 1; n <= nb; n++) {
+            const svg = elN('grove-lampbit-visuel', n);
+            if (!svg) continue;
+            const brocheLampe = window.simu_kitronikBroche('lampbit', 0, n);
+            const capteur = elN('grove-lampbit-capteur', n);
+            if (capteur) capteur.textContent = 'P' + window.simu_kitronikBroche('lampbit', 1, n);
+            const allumee = (etatLeds[brocheLampe] || 0) > 0;
+            svg.classList.toggle('allume', allumee);
+            const zone = elN('grove-lampbit-etat', n);
+            if (zone) zone.textContent = tr('Lampe') + ' (P' + brocheLampe + ') : ' + tr(allumee ? 'allumée' : 'éteinte');
+        }
+    }
+    function afficherLumiereLampbit(n) {
+        const v = elN('grove-lampbit-lumiere-val', n), c = elN('grove-lampbit-lumiere', n);
+        if (v && c) v.textContent = c.value;
+    }
+    // Curseurs des copies : un seul ecouteur sur la section (les copies sont creees plus tard)
+    const secLampbit = document.getElementById('grove-sec-lampbit');
+    if (secLampbit) secLampbit.addEventListener('input', e => {
+        if (e.target && /^grove-lampbit-lumiere(-\d)?$/.test(e.target.id)) afficherLumiereLampbit(numeroExemplaire(e.target));
+    });
+    afficherLumiereLampbit(1);
+    window.simu_lampbitLumiere = n => { const c = elN('grove-lampbit-lumiere', n || 1); return c ? Number(c.value) : 600; };
+
+    // ACCESS:bit : barriere dessinee, baissee (90 deg) au depart comme apres l'initialisation de Kitronik.
+    let anglesAccessbit = new Array(MAX_EXEMPLAIRES_SIMU).fill(90);
+    function dessinerAccessbit() {
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const nb = nbExemplaires('accessbit');
+        exemplairesSection('accessbit', nb);
+        for (let n = 1; n <= nb; n++) {
+            const angle = anglesAccessbit[n - 1];
+            const bras = elN('grove-accessbit-bras', n);
+            if (bras) bras.setAttribute('transform', 'rotate(' + (angle - 90) + ' 20 70)');
+            const zone = elN('grove-accessbit-etat', n);
+            if (zone) zone.textContent = tr('Barrière') + ' : ' + tr(angle < 45 ? 'levée' : 'baissée');
+        }
+    }
+    // ---- Extension IoT:bit (nov. 2026) : etat affiche dans « Peripheriques » (aucune vraie connexion) ----
+    let etatIot = null;
+    const iotVide = () => ({ wifi: null, thingspeak: null, mqtt: null, journal: [] });
+    function dessinerIot() {
+        const zone = document.getElementById('grove-iotbit-etat');
+        if (!zone) return;
+        const e = etatIot || iotVide(), tr = t => (window.tr ? window.tr(t) : t);
+        const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const ligne = (etat, texte) => '<div class="iotbit-ligne"><span class="iotbit-voyant' + (etat === null ? '' : etat ? ' ok' : ' ko') +
+                                       '"></span><span>' + texte + '</span></div>';
+        let h = ligne(e.wifi && e.wifi.ok, e.wifi ? (e.wifi.ok ? tr('WiFi : connecté à') + ' « ' + esc(e.wifi.texte) + ' »' : tr('WiFi : échec de connexion'))
+                                                   : tr('WiFi : pas encore connecté'));
+        if (e.thingspeak) h += ligne(e.thingspeak.ok, tr('ThingSpeak, dernier envoi :')) +
+            '<div class="iotbit-journal">' + esc(e.thingspeak.ok ? e.thingspeak.texte || '—' : tr('refusé (WiFi ou clé manquante)')) + '</div>';
+        if (e.mqtt) h += ligne(e.mqtt.ok, 'MQTT : ' + esc(e.mqtt.texte) + (e.mqtt.ok ? '' : ' (' + tr('non connecté') + ')'));
+        if (e.journal.length) h += '<div class="iotbit-journal">' + e.journal.slice(-4).map(esc).join('<br>') + '</div>';
+        zone.innerHTML = h;
+    }
+    window.simu_iot = function(action, texte, ok) {
+        window.simuQueue.push({ type: 'iot', action: String(action), texte: String(texte), ok: !!ok });
+    };
+    let messageIotEnAttente = '';
+    window.simu_iotRecevoir = function() { const m = messageIotEnAttente; messageIotEnAttente = ''; return m; };
+    window.iotTest = { etat: () => etatIot };
+
+    // ---- Kit pergola Technologie Services (dec. 2026) : lames inclinees, 10 LED, curseur « Pluie » ; un etat par pergola ----
+    let anglesPergola = new Array(MAX_EXEMPLAIRES_SIMU).fill(0);
+    let ledsPergolas = Array.from({ length: MAX_EXEMPLAIRES_SIMU }, () => new Array(10).fill(0));
+    function dessinerPergola() {
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const nb = nbExemplaires('pergola');
+        exemplairesSection('pergola', nb);
+        for (let n = 1; n <= nb; n++) {
+            const angle = anglesPergola[n - 1], leds = ledsPergolas[n - 1];
+            const svg = elN('grove-pergola-visuel', n);
+            if (svg) {
+                svg.querySelectorAll('.pergola-lame').forEach(l => { l.style.transform = 'rotate(' + (-angle) + 'deg)'; });
+                svg.querySelectorAll('.pergola-led').forEach((c, i) => {
+                    const v = leds[i] || 0, hex = '#' + v.toString(16).padStart(6, '0');
+                    c.setAttribute('fill', v ? hex : '#3b3b3b');
+                    c.style.filter = v ? 'drop-shadow(0 0 2.5px ' + hex + ')' : '';
+                });
+            }
+            if (window.pergola3D) window.pergola3D.maj(angle, leds, n);   // vues 3D (pergola-3d.js, scene commune)
+            const servo = window.simu_pergolaBroche(0, n), led = window.simu_pergolaBroche(1, n);
+            const capteur = elN('grove-pergola-capteur', n);
+            if (capteur) capteur.textContent = 'P' + window.simu_pergolaBroche(2, n);
+            const lames = angle <= 5 ? tr('fermées') : (angle >= 80 && angle <= 95) ? tr('ouvertes') : tr('inclinées à') + ' ' + angle + '°';
+            const allumees = leds.filter(v => v).length;
+            const zone = elN('grove-pergola-etat', n);
+            if (zone) zone.innerHTML = '<div><b>' + tr('Lames') + '</b> (P' + servo + ') : ' + lames + '</div>' +
+                '<div><b>' + tr('Éclairage') + '</b> (P' + led + ') : ' + (allumees ? allumees + ' LED ' + tr('allumée(s)') : tr('éteint')) + '</div>';
+        }
+    }
+    function afficherPluiePergola(n) {
+        const c = elN('grove-pergola-pluie', n);
+        if (!c) return;
+        const v = elN('grove-pergola-pluie-val', n);
+        if (v) v.textContent = c.value;
+        const gouttes = elN('grove-pergola-gouttes', n);
+        if (gouttes) gouttes.style.opacity = String(Math.min(1, Number(c.value) / 600));
+        if (window.pergola3D) window.pergola3D.pluie(Number(c.value), n);
+    }
+    const secPergola = document.getElementById('grove-sec-pergola');
+    if (secPergola) secPergola.addEventListener('input', e => {
+        if (e.target && /^grove-pergola-pluie(-\d)?$/.test(e.target.id)) afficherPluiePergola(numeroExemplaire(e.target));
+    });
+    afficherPluiePergola(1);
+    window.simu_pergolaEau = n => { const c = elN('grove-pergola-pluie', n || 1); return c ? Number(c.value) : 0; };
+    window.simu_pergola = function(action, a, b, n) {
+        window.simuQueue.push({ type: 'pergola', action: String(action), a: Number(a), b: Number(b), n: Number(n) || 1 });
+    };
+    window.pergolaTest = { etat: n => ({ angle: anglesPergola[(n || 1) - 1], leds: ledsPergolas[(n || 1) - 1].slice() }) };
+
+    // ---- Kit portail a bras articule (dec. 2026) : angle du servomoteur de chaque portail, vues 3D (portail-3d.js) ----
+    let anglesPortail = new Array(MAX_EXEMPLAIRES_SIMU).fill(0);
+    function dessinerPortail() {
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const nb = nbExemplaires('portail');
+        exemplairesSection('portail', nb);
+        const dp = window.LANGUE === 'en' ? ': ' : ' : ';
+        for (let n = 1; n <= nb; n++) {
+            const angle = anglesPortail[n - 1];
+            if (window.portail3D) window.portail3D.maj(angle, n);
+            const etat = angle <= 5 ? tr('fermé') : angle >= 170 ? tr('ouvert') : tr('entrouvert');
+            const zone = elN('grove-portail-etat', n);
+            if (zone) zone.innerHTML = '<div><b>' + tr('Portail') + '</b>' + dp + etat + '</div>' +
+                '<div><b>' + tr('Servomoteur') + '</b> (P' + window.simu_portailBroche(n) + ')' + dp + angle + '°</div>';
+        }
+    }
+    window.simu_portail = function(angle, n) { window.simuQueue.push({ type: 'portail', angle: Number(angle), n: Number(n) || 1 }); };
+    window.simu_portailAngle = n => anglesPortail[(n || 1) - 1];
+    window.portailTest = { etat: n => ({ angle: anglesPortail[(n || 1) - 1] }) };
+
+    // ---- Kit porte d'entree (dec. 2026) : porte ouverte ou fermee (aimant), passage devant le PIR, vues 3D (porte-3d.js) ----
+    // Fermee, l'aimant donne 150 µT sur l'axe x ; ouverte, il ne reste que le champ terrestre (30 µT). Un passage garde le
+    // detecteur actif 3 secondes, comme le PIR Grove. Plusieurs portes : chacune s'ouvre et a son detecteur, mais la
+    // boussole de la micro:bit ne mesure que l'aimant de la porte 1 (choix de l'utilisateur).
+    const FORCE_PORTE_FERMEE = 150, FORCE_PORTE_OUVERTE = 30, DUREE_PASSAGE_PORTE = 3000;
+    let portesOuvertes = new Array(MAX_EXEMPLAIRES_SIMU).fill(false);
+    let passagesPorte = new Array(MAX_EXEMPLAIRES_SIMU).fill(0);
+    const minuteursPorte = [];
+    const mouvementPorte = n => Date.now() < passagesPorte[(n || 1) - 1];
+    function dessinerPorte() {
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const nb = nbExemplaires('porte');
+        exemplairesSection('porte', nb);
+        const dp = window.LANGUE === 'en' ? ': ' : ' : ';
+        for (let n = 1; n <= nb; n++) {
+            const ouverte = portesOuvertes[n - 1], mouvement = mouvementPorte(n);
+            if (window.porte3D) window.porte3D.maj({ ouverte, mouvement }, n);
+            const aimant = n === 1 ? ' (' + tr('aimant') + dp + (ouverte ? FORCE_PORTE_OUVERTE : FORCE_PORTE_FERMEE) + ' µT)' : ' (' + tr('aimant non mesuré') + ')';
+            const zone = elN('grove-porte-etat', n);
+            if (zone) zone.innerHTML = '<div><b>' + tr('Porte') + '</b>' + dp + tr(ouverte ? 'ouverte' : 'fermée') + aimant + '</div>' +
+                '<div><b>' + tr('Mouvement') + '</b> (P' + window.simu_porteBroche(n) + ')' + dp + tr(mouvement ? 'oui' : 'non') + '</div>';
+            [['grove-porte-fermee', !ouverte], ['grove-porte-ouverte', ouverte]].forEach(([id, oui]) => {
+                const b = elN(id, n); if (b) b.setAttribute('aria-pressed', oui ? 'true' : 'false'); });
+            const passage = elN('grove-porte-passage', n);
+            if (passage) passage.classList.toggle('actif', mouvement);
+        }
+    }
+    const secPorte = document.getElementById('grove-sec-porte');
+    if (secPorte) secPorte.addEventListener('click', e => {
+        const b = e.target && e.target.closest && e.target.closest('button');
+        if (!b || !b.id) return;
+        const n = numeroExemplaire(b);
+        if (/^grove-porte-(fermee|ouverte)(-\d)?$/.test(b.id)) { portesOuvertes[n - 1] = /ouverte/.test(b.id); dessinerPorte(); }
+        else if (/^grove-porte-passage(-\d)?$/.test(b.id)) {
+            passagesPorte[n - 1] = Date.now() + DUREE_PASSAGE_PORTE;
+            dessinerPorte();
+            clearTimeout(minuteursPorte[n - 1]);
+            minuteursPorte[n - 1] = setTimeout(dessinerPorte, DUREE_PASSAGE_PORTE + 50);
+        }
+    });
+    window.simu_porteForce = () => (portesOuvertes[0] ? FORCE_PORTE_OUVERTE : FORCE_PORTE_FERMEE);
+    window.simu_porteMouvement = n => mouvementPorte(n);
+    window.porteTest = { etat: n => ({ ouverte: portesOuvertes[(n || 1) - 1], mouvement: mouvementPorte(n), force: window.simu_porteForce() }) };
+
+    window.simu_accessbit = function(angle, n) { window.simuQueue.push({ type: 'accessbit', angle: Number(angle), n: Number(n) || 1 }); };
+
     function dessinerLeds() {
+        dessinerStopbit();
+        dessinerLampbit();
         if (!zoneLeds) return;
         const broches = Object.keys(etatLeds);
         if (!broches.length) {
@@ -12212,6 +14923,13 @@ try {
         ['grove-sec-buzzer',   /^grove_buzzer_/],
         ['grove-sec-mp3',      /^grove_mp3_/],
         ['grove-sec-relais',   /^grove_relais$/],
+        ['grove-sec-stopbit',  /^stopbit_/],
+        ['grove-sec-lampbit',  /^lampbit_/],
+        ['grove-sec-accessbit', /^accessbit_/],
+        ['grove-sec-pergola',  /^pergola_/],
+        ['grove-sec-portail',  /^portail_/],
+        ['grove-sec-porte',    /^porte_/],
+        ['grove-sec-iotbit',   /^iotbit_/],
         ['grove-sec-oled',     /^grove_oled_/],
         ['grove-sec-gestes',   /^grove_gestes_/],
         ['grove-sec-lcd',      /^grove_lcd(rgb)?_/],
@@ -12232,6 +14950,13 @@ try {
     ];
 
     function rafraichirPanneauGrove() {
+        // Legendes des cartes Kitronik : broches du bloc « cabler », a jour des qu'il change (sans attendre la simulation).
+        dessinerStopbit();
+        dessinerPergola();
+        dessinerPortail();
+        dessinerPorte();
+        dessinerLampbit();
+        dessinerAccessbit();
         const types = window.workspace.getAllBlocks(false).map(b => b.type);
         let auMoinsUne = false;
         for (const [id, motif] of SECTIONS_GROVE) {
@@ -12243,6 +14968,32 @@ try {
         }
         const panneau = document.getElementById('grove-panneau');
         if (panneau) panneau.classList.toggle('replie', !auMoinsUne);
+        // Au moins deux des trois kits (pergola, portail, porte d'entree) : une seule scene 3D (section « Maquettes »,
+        // maquettes-3d.js) remplace leurs vues et ne montre que les kits utilises ; legendes et commandes restent.
+        // Plusieurs exemplaires (dec. 2026) : nombre de chaque kit ; deux exemplaires du meme kit suffisent a la scene commune.
+        const nbKit = ext => (types.some(t => t.startsWith(ext + '_')) ? nombreExemplaires(ext) : 0);
+        const kitsUtilises = { pergola: nbKit('pergola'), portail: nbKit('portail'), porte: nbKit('porte') };
+        const commune = Object.values(kitsUtilises).reduce((a, b) => a + b, 0) >= 2
+            && !!(window.maquettes3D && window.maquettes3D.disponible());
+        if (commune) window.maquettes3D.kits(kitsUtilises);
+        const secMaquettes = document.getElementById('grove-sec-maquettes');
+        if (secMaquettes) secMaquettes.classList.toggle('replie', !commune);
+        // Scene retiree pendant qu'elle est agrandie : on la reduit (sinon le plein cadre et son voile restent a l'ecran)
+        if (!commune && window.maquettes3D && window.maquettes3D.agrandir) window.maquettes3D.agrandir(false);
+        ['grove-sec-pergola', 'grove-sec-portail', 'grove-sec-porte'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.toggle('vue3d-commune', commune); });
+        [window.maquettes3D, window.pergola3D, window.portail3D, window.porte3D].forEach(v => { if (v && v.reevaluer) v.reevaluer(); });
+        // Au moins deux cartes Kitronik (feu, lampadaire, barriere ; dec. 2026) : scene 3D commune (section « Cartes
+        // Kitronik », kitronik-3d.js) avec les cartes utilisees ; leurs petits dessins 2D sont masques, legendes et curseur restent.
+        // Plusieurs exemplaires (dec. 2026) : nombre de cartes de chaque sorte (deux feux suffisent a montrer la scene).
+        const cartesKitronik = { stopbit: nbKit('stopbit'), lampbit: nbKit('lampbit'), accessbit: nbKit('accessbit') };
+        const sceneKitronik = Object.values(cartesKitronik).reduce((a, b) => a + b, 0) >= 2
+            && !!(window.kitronik3D && window.kitronik3D.disponible());
+        if (sceneKitronik) window.kitronik3D.cartes(cartesKitronik);
+        const secKitronik = document.getElementById('grove-sec-kitronik');
+        if (secKitronik) secKitronik.classList.toggle('replie', !sceneKitronik);
+        if (!sceneKitronik && window.kitronik3D && window.kitronik3D.agrandir) window.kitronik3D.agrandir(false);
+        ['grove-sec-stopbit', 'grove-sec-lampbit', 'grove-sec-accessbit'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.toggle('vue3d-commune', sceneKitronik); });
+        if (window.kitronik3D) window.kitronik3D.reevaluer();
 
         // Montrer ou masquer ces sections change la hauteur de la colonne de
         // droite, donc celle du canevas. Sans cet avertissement, Blockly garde
@@ -12461,6 +15212,10 @@ try {
         afficher7Segments('00,00,00,00', false);
         gesteGroveEnAttente = '';
         tamponLcd = ['                ', '                '];
+        canalLcd = null;
+        lcdCanaux = {};
+        canalMuxSimu = null;
+        pileMuxSimu.length = 0;
         if (zoneLcd) zoneLcd.classList.remove('eteint');
         fondLcdRgb = null;
         retroLcdAllume = true;
@@ -12475,6 +15230,17 @@ try {
         dessinerMotorbit();
         etatLeds = {};
         dessinerLeds();
+        anglesAccessbit = anglesAccessbit.map(() => 90);
+        dessinerAccessbit();
+        anglesPergola = anglesPergola.map(() => 0);
+        ledsPergolas = ledsPergolas.map(() => new Array(10).fill(0));
+        dessinerPergola();
+        anglesPortail = anglesPortail.map(() => 0);
+        dessinerPortail();
+        passagesPorte = passagesPorte.map(() => 0);   // la position des portes reste celle choisie par l'utilisateur
+        dessinerPorte();
+        etatIot = null;
+        dessinerIot();
         etatServos = {};
         dessinerServos();
         etatSortiesGrove = { buzzer: {}, relais: {} };
@@ -12505,8 +15271,14 @@ try {
 
     window.simu_lcd = function(action, texte, x, y) {
         window.simuQueue.push({ type: 'lcd', action: String(action),
-                                texte: String(texte), x: Number(x), y: Number(y) });
+                                texte: String(texte), x: Number(x), y: Number(y), canal: canalMuxSimu });
     };
+    // Multiplexeur I2C (bloc « sur le canal … ») : canal ouvert au moment ou le programme ecrit sur l'ecran. Chaque
+    // canal a son propre ecran LCD simule (dec. 2026, demande de l'utilisateur : deux ecrans, deux textes).
+    let canalMuxSimu = null;
+    const pileMuxSimu = [];
+    window.simu_mux = function(canal) { pileMuxSimu.push(canalMuxSimu); canalMuxSimu = Number(canal); };
+    window.simu_muxFin = function() { canalMuxSimu = pileMuxSimu.length ? pileMuxSimu.pop() : null; };
     window.simu_motorbitMoteur = function(numero, vitesse) {
         window.simuQueue.push({ type: 'motorbitMoteur', numero: Number(numero), vitesse: Number(vitesse) });
     };
@@ -12764,7 +15536,7 @@ try {
         document.getElementById('maqueen-del-l1'), document.getElementById('maqueen-del-l2'),
         document.getElementById('maqueen-del-r2'), document.getElementById('maqueen-del-r1')
     ];
-    // Les deux DEL dessinées sur le robot lui-même (pas seulement dans le
+    // Les deux LED dessinées sur le robot lui-même (pas seulement dans le
     // panneau) : L1 à gauche, R1 à droite, mêmes indices que delsMaqueen.
     const delsSpriteMaqueen = [
         document.getElementById('maqueen-sprite-del-1'), document.getElementById('maqueen-sprite-del-2')
@@ -13058,7 +15830,7 @@ try {
             const [r, v, b] = MQ.rgb[i];
             el.style.background = (r || v || b) ? 'rgb(' + r + ',' + v + ',' + b + ')' : '#333';
         });
-        // L1 (indice 0) et R1 (indice 3) : les deux DEL les plus visibles sur
+        // L1 (indice 0) et R1 (indice 3) : les deux LED les plus visibles sur
         // le petit gabarit du robot, gauche et droite.
         [0, 3].forEach((indiceRgb, i) => {
             const el = delsSpriteMaqueen[i];
@@ -14188,39 +16960,19 @@ try {
             pattern.forEach(index => { if(leds[index]) leds[index].classList.add('on'); });
             window.simu_playQueue();
         }
-        // GESTION MAGIQUE DE L'AFFICHAGE ET DÉFILEMENT DU TEXTE
         else if (action.type === 'showText' || action.type === 'scrollText') {
-            leds.forEach(led => led.classList.remove('on')); // Éteindre les LEDs
-            if (textContainer && textContent) {
-                textContainer.style.display = 'flex';
-                textContent.textContent = action.value;
-
-                if (action.type === 'scrollText') {
-                    textContent.style.animation = 'none';
-                    void textContent.offsetWidth; // Force le redémarrage de l'animation
-                    let duration = Math.max(2, action.value.length * 0.3); // Le défilement s'adapte à la longueur
-                    textContent.style.animation = `scroll-left ${duration}s linear forwards`;
-
-                    const jeton = jetonSimulation;
-                    setTimeout(() => {
-                        if (jeton !== jetonSimulation) return;
-                        textContainer.style.display = 'none';
-                        window.simu_playQueue();
-                    }, duration * 1000);
-                } else {
-                    // Affichage fixe (show)
-                    textContent.style.animation = 'none';
-                    textContent.style.transform = 'none';
-                    const jeton = jetonSimulation;
-                    setTimeout(() => {
-                        if (jeton !== jetonSimulation) return;
-                        textContainer.style.display = 'none';
-                        window.simu_playQueue();
-                    }, 1000); // Reste affiché 1 seconde avant de continuer
-                }
-            } else {
-                window.simu_playQueue();
-            }
+            // Texte dessine par les 25 LED (police POLICE_DEL), comme sur la vraie carte (dec. 2026).
+            if (textContainer) textContainer.style.display = 'none';
+            const etapes = action.type === 'scrollText' ? etapesDefilement(action.value) : etapesAffichage(action.value);
+            const jeton = jetonSimulation;
+            let i = 0;
+            const suivante = () => {
+                if (jeton !== jetonSimulation) return;
+                if (i >= etapes.length) { window.simu_playQueue(); return; }
+                dessinerColonnesDel(etapes[i].colonnes);
+                setTimeout(suivante, etapes[i++].duree);
+            };
+            suivante();
         }
         else if (action.type === 'son') {
             // On enchaîne après la dernière note, pour que le son reste dans
@@ -14239,6 +16991,33 @@ try {
             afficher7Segments(action.motifs, action.points);
             window.simu_playQueue();
         }
+        else if (action.type === 'iot') {
+            etatIot = etatIot || iotVide();
+            const a = action.action;
+            if (a === 'wifi' || a === 'thingspeak' || a === 'mqtt') etatIot[a] = { texte: action.texte, ok: action.ok };
+            else if (a === 'publier') etatIot.journal.push('→ ' + action.texte + (action.ok ? '' : ' (non envoyé)'));
+            else if (a === 'abonner') etatIot.journal.push((window.tr ? window.tr('abonné à') : 'abonné à') + ' ' + action.texte);
+            dessinerIot();
+            window.simu_playQueue();
+        }
+        else if (action.type === 'accessbit') {
+            anglesAccessbit[(action.n || 1) - 1] = action.angle;
+            dessinerAccessbit();
+            window.simu_playQueue();
+        }
+        else if (action.type === 'pergola') {
+            const k = (action.n || 1) - 1;
+            if (action.action === 'lames') anglesPergola[k] = Math.max(0, Math.min(180, Math.round(action.a)));
+            else if (action.action === 'tout') ledsPergolas[k] = ledsPergolas[k].map(() => action.a);
+            else if (action.action === 'led' && action.a >= 1 && action.a <= 10) ledsPergolas[k][Math.floor(action.a) - 1] = action.b;
+            dessinerPergola();
+            window.simu_playQueue();
+        }
+        else if (action.type === 'portail') {
+            anglesPortail[(action.n || 1) - 1] = Math.max(0, Math.min(180, Math.round(action.angle)));
+            dessinerPortail();
+            window.simu_playQueue();
+        }
         else if (action.type === 'led') {
             etatLeds[action.broche] = Math.max(0, Math.min(1023, action.niveau));
             dessinerLeds();
@@ -14249,6 +17028,7 @@ try {
             window.simu_playQueue();
         }
         else if (action.type === 'lcd') {
+            changerCanalLcd(action.canal === undefined ? null : action.canal);
             if (action.action === 'init' || action.action === 'effacer') {
                 tamponLcd = ['                ', '                '];
                 if (action.action === 'init') {
@@ -14649,7 +17429,7 @@ try {
             // La broche est un <rect> SVG transparent (voir .mb-edge) : ":active"
             // seul n'est pas assez fiable pour donner un retour visuel au clic,
             // d'ou une classe posee/retiree explicitement, comme le reste du
-            // retour visuel de la carte (boutons, DEL).
+            // retour visuel de la carte (boutons, LED).
             element.addEventListener('mousedown', () => {
                 window[nomVariableGlobale] = true;
                 element.classList.add('mb-edge-zone-active');
@@ -14689,6 +17469,14 @@ try {
     // désarme. Le tout est synchrone — le gestionnaire Brython de #run-sim
     // s'exécute pendant l'appel à click() — donc le geste est bien vu par le
     // programme, et par lui seul.
+    // IoT:bit : message MQTT a recevoir, lu par le prochain « dernier message MQTT recu » (le programme interroge en boucle).
+    const btnIot = document.getElementById('grove-iotbit-envoi');
+    if (btnIot) btnIot.addEventListener('click', () => {
+        const champ = document.getElementById('grove-iotbit-msg');
+        messageIotEnAttente = champ ? champ.value : '';
+        if (etatIot && messageIotEnAttente) { etatIot.journal.push('← ' + messageIotEnAttente); dessinerIot(); }
+    });
+
     const btnRadio = document.getElementById('grove-radio-envoi');
     if (btnRadio) {
         btnRadio.addEventListener('click', () => {

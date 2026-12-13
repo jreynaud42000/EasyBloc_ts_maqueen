@@ -1494,6 +1494,23 @@ function dessinHub(x, y) {
     return s.join('\n');
 }
 
+/** Multiplexeur I2C Grove 8 canaux (TCA9548A, dec. 2026) : dessin schematique, pas releve sur photo comme le hub.
+    Meme principe que dessinHub : prise d'entree I2C ouverte vers le haut (cable de la carte), puis 8 prises de canal
+    CH0 a CH7 ouvertes vers le bas, vers leurs modules (MUX_PRISES : centre de chaque prise, en mm ; [0] = entree). */
+export const MUX_PRISES = [5.9, 14.9, 23.9, 32.9, 41.9, 50.9, 59.9, 68.9, 77.9];
+function dessinMux(x, y) {
+    const k = K_MODULE, X = v => x + v * k, Y = v => y + v * k;
+    const T = (tx, ty, t, taille, ancre, rot) => serigraphie(X, Y, k, tx, ty, t, taille, ancre, rot);
+    const s = [`<rect x="${X(0)}" y="${Y(0)}" width="${84 * k}" height="${20 * k}" rx="${0.8 * k}" fill="${C_MODULE.pcb}" stroke="${C_MODULE.bord}" stroke-width="1.2"/>`];
+    MUX_PRISES.forEach((cx, i) => {
+        const bas = i > 0, y = v => bas ? 19 - v : v;
+        s.push(priseDroite(X, Y, k, cx - 2.7, 4.5, cx + 2.7, 14.5, [6.5, 8.5, 10.5, 12.5], cx - 0.4));
+        [['GND', 6.5], ['VCC', 8.5], ['SDA', 10.5], ['SCL', 12.5]].forEach(([t, v]) => s.push(T(cx + 3.1, y(v), t, 0.75)));
+        s.push(T(cx, bas ? 2.9 : 16.4, bas ? 'CH' + (i - 1) : 'I2C', 1.0, 'middle'));
+    });
+    return s.join('\n');
+}
+
 /** Corps d'un servomoteur vu de dessus (dessin libre du modele « corpsServo », nov. 2026) : prise Grove au bout de son
     cable a gauche (GND, VCC, NC, SIG), 3 fils (marron GND, rouge VCC, orange signal), pattes de fixation percees,
     boitier, tourelle et axe a droite (x 30,4 mm). sansPrise : branche par 3 fils sur les broches de la carte (DFR0548,
@@ -1549,26 +1566,66 @@ function dessinServo(x, y, m) {
         const t = Math.PI - a * Math.PI / 180, c = Math.cos(t), si = Math.sin(t);
         out.push(`<path d="M ${cx + c * (r - 4)} ${cy - si * (r - 4)} L ${cx + c * (r + 4)} ${cy - si * (r + 4)}" stroke="#6b7278" stroke-width="1.6"/>`);
     });
-    // Palonnier en croix : 4 bras effiles perces, moyeu, vis ; le repere orange est sur le bras de gauche (0 degre)
-    const bras = (lg, couleur) => `<path d="M 0 ${-1.8 * k} L ${-lg} ${-1.1 * k} A ${1.1 * k} ${1.1 * k} 0 0 0 ${-lg} ${1.1 * k} L 0 ${1.8 * k} Z"
-              fill="${couleur}" stroke="#8b949b" stroke-width="1"/>
-            ${[3.6, 5.2, 6.8].filter(d => d * k < lg - 0.5 * k).map(d => `<circle cx="${-d * k}" cy="0" r="${0.38 * k}" fill="#b5bcc2"/>`).join('')}`;
-    out.push(`<g transform="translate(${cx} ${cy})"><g class="mv-croix-servo" transform="rotate(90)">
-                <g transform="rotate(180)">${bras(7.6 * k, '#f4f4f4')}</g>
-                <g transform="rotate(90)">${bras(6.4 * k, '#f4f4f4')}</g>
-                <g transform="rotate(-90)">${bras(6.4 * k, '#f4f4f4')}</g>
-                ${bras(7.6 * k, '#f4f4f4')}
-                <circle cx="${-6.6 * k}" cy="0" r="${0.75 * k}" fill="#f39c12"/>
-                <circle cx="0" cy="0" r="${2.6 * k}" fill="#f4f4f4" stroke="#8b949b" stroke-width="1"/>
-                <circle cx="0" cy="0" r="${0.9 * k}" fill="#9aa1a5" stroke="#6b7278" stroke-width="0.8"/>
-              </g></g>`);
+    // Palonnier a un bras orange (dec. 2026, maquette A choisie par l'utilisateur : la croix blanche se voyait mal) :
+    // le secteur orange clair montre l'angle parcouru depuis 0 (a gauche) ; 90 = vers le haut, 180 = a droite.
+    out.push(`<g transform="translate(${cx} ${cy})">
+                <path class="mv-secteur-servo" d="${secteurServo(90)}" fill="#f39c12" fill-opacity="0.35"/>
+                <g class="mv-croix-servo" transform="rotate(90)">
+                  <path d="M 0 ${-2.0 * k} L ${-SERVO_BRAS * k} ${-1.2 * k} A ${1.2 * k} ${1.2 * k} 0 0 0 ${-SERVO_BRAS * k} ${1.2 * k} L 0 ${2.0 * k} Z"
+                        fill="#f39c12" stroke="#854f0b" stroke-width="1.2"/>
+                  ${[3.8, 5.6, 7.4].map(d => `<circle cx="${-d * k}" cy="0" r="${0.4 * k}" fill="#854f0b"/>`).join('')}
+                  <circle cx="0" cy="0" r="${2.6 * k}" fill="#f4f4f4" stroke="#5f5e5a" stroke-width="1.2"/>
+                  <circle cx="0" cy="0" r="${0.9 * k}" fill="#9aa1a5" stroke="#6b7278" stroke-width="0.8"/>
+                </g></g>`);
     return out.join('\n');
+}
+
+const SERVO_BRAS = 8.4;
+/** Secteur de 0 (a gauche) a l'angle du bras, centre sur l'axe (rayon un peu plus court que le bras). */
+function secteurServo(angle) {
+    const a = Math.max(0, Math.min(180, Number(angle) || 0)) * Math.PI / 180, r = (SERVO_BRAS - 0.6) * K_MODULE;
+    if (a < 0.01) return '';
+    return `M 0 0 L ${-r} 0 A ${r} ${r} 0 0 1 ${(-r * Math.cos(a)).toFixed(2)} ${(-r * Math.sin(a)).toFixed(2)} Z`;
+}
+
+// Rotation visible du bras (dec. 2026, demande de l'utilisateur : le bras sautait d'un angle a l'autre) : il tourne a
+// vitesse constante, SERVO_VITESSE degres par seconde, ralentie pour que l'eleve voie le mouvement (un vrai SG90 fait
+// 60 degres en 0,1 s). Le dernier angle de chaque servomoteur est garde par module, pour qu'un montage redessine
+// reparte de la position atteinte et non de 90.
+const SERVO_VITESSE = 90;
+const angleServos = new Map(), animServos = new WeakMap();
+function tournerServo(g, croix, secteur, cible) {
+    const cle = ((g.closest && g.closest('[data-id]')) || g).getAttribute('data-id') + '|' + (g.getAttribute('data-voie') || '');
+    const anim = animServos.get(croix);
+    if (anim && anim.cible === cible) return;
+    if (anim) { cancelAnimationFrame(anim.id); clearTimeout(anim.fin); }
+    const poser = v => {
+        croix.setAttribute('transform', `rotate(${v.toFixed(1)})`);
+        if (secteur) secteur.setAttribute('d', secteurServo(v));
+        angleServos.set(cle, v);
+    };
+    const depart = anim ? anim.actuel : (angleServos.has(cle) ? angleServos.get(cle) : 90);
+    const duree = Math.abs(cible - depart) / SERVO_VITESSE * 1000;
+    // Page cachee : le navigateur suspend requestAnimationFrame, le bras va directement a sa place.
+    if (duree < 20 || typeof requestAnimationFrame !== 'function' || (typeof document !== 'undefined' && document.hidden)) { poser(cible); animServos.set(croix, { cible, actuel: cible, id: 0 }); return; }
+    const etat = { cible, actuel: depart, id: 0 }, t0 = performance.now();
+    const pas = t => {
+        const f = Math.min(1, (t - t0) / duree);
+        etat.actuel = depart + (cible - depart) * f;
+        poser(etat.actuel);
+        if (f < 1) etat.id = requestAnimationFrame(pas);
+    };
+    animServos.set(croix, etat);
+    poser(depart);
+    etat.id = requestAnimationFrame(pas);
+    // Filet de securite si les images cessent d'arriver (onglet passe en arriere-plan pendant la rotation).
+    etat.fin = setTimeout(() => { if (etat.actuel !== cible) { cancelAnimationFrame(etat.id); etat.actuel = cible; poser(cible); } }, duree + 200);
 }
 
 /** Servomoteur dessine en direct : angle (degres, palonnier) ou rotation continue (tourne, duree d'un tour, inverse). */
 export function allumerServo(g, etat) {
     const croix = g.querySelector('.mv-croix-servo');
-    if (croix && etat.angle !== undefined) croix.setAttribute('transform', `rotate(${Number(etat.angle).toFixed(1)})`);
+    if (croix && etat.angle !== undefined) tournerServo(g, croix, g.querySelector('.mv-secteur-servo'), Number(etat.angle));
     const roue = g.querySelector('.mv-roue-servo');
     if (roue) {
         roue.classList.toggle('mv-tourne', !!etat.tourne);
@@ -1788,6 +1845,9 @@ export const DESSINS_MODULES = {
     // Jamais tourne (afficheur) : ses modules sont toujours sur la rangee du dessous, leurs cables partent par le bas.
     hub: { largeur: 40, hauteur: 20, afficheur: true, connecteur: { x: 5.9, y: 4.5, sens: 'haut', contacts: [7.4, 6.4, 5.4, 4.4] },
            dessin: (x, y) => dessinHub(x, y) },
+    // Multiplexeur I2C : comme le hub, entree par le haut, 8 canaux ouverts vers le bas (montage.js, MUX_PRISES)
+    mux: { largeur: 84, hauteur: 20, afficheur: true, prises: MUX_PRISES, connecteur: { x: 5.9, y: 4.5, sens: 'haut', contacts: [7.4, 6.4, 5.4, 4.4] },
+           dessin: (x, y) => dessinMux(x, y) },
     // Servomoteur : prise Grove a gauche au bout de son cable (GND VCC NC SIG de haut en bas) ; sur DFR0548 et Motor:bit,
     // 3 fils (signal, +, -) jusqu'a l'entree du boitier (orange, rouge, marron)
     servo: { largeur: 42, hauteur: 20,

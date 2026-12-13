@@ -384,8 +384,61 @@ for (const genre of ['vision', 'son']) {
     });
     $('.ia-demarrer', col).addEventListener('click', () => basculer(genre));
 }
-if (curseurSeuil) curseurSeuil.addEventListener('input', () => { valeurSeuil.textContent = curseurSeuil.value; });
+// Seuil de confiance (maquette A, dec. 2026) : sous les barres de l'onglet affiche, avec un trait sur chaque barre.
+const groupeSeuil = $('#ia-seuil-groupe');
+function majSeuil() {
+    if (!curseurSeuil) return;
+    valeurSeuil.textContent = curseurSeuil.value;
+    if (panneau) panneau.style.setProperty('--ia-seuil', curseurSeuil.value + '%');
+}
+function placerSeuil() {
+    const col = panneau && panneau.querySelector('.ia-colonne[data-genre="' + panneau.dataset.onglet + '"]');
+    const barres = col && col.querySelector('.ia-classes');
+    if (groupeSeuil && barres && barres.nextElementSibling !== groupeSeuil) barres.after(groupeSeuil);
+}
+if (curseurSeuil) curseurSeuil.addEventListener('input', majSeuil);
+majSeuil();
+if (panneau) new MutationObserver(placerSeuil).observe(panneau, { attributes: true, attributeFilter: ['data-onglet'] });
+placerSeuil();
 if (caseCarte) caseCarte.addEventListener('change', majEtatCarte);
+
+// « Envoyer à la carte » : bouton a deux etats (dec. 2026) dans le pied du panneau et en haut de la categorie IA (un.js).
+// La case cachee #ia-vers-carte reste la reference lue par l'envoi des resultats.
+const boutonEnvoi = $('#ia-envoi-carte');
+function majBoutonEnvoi() {
+    const actif = !!(caseCarte && caseCarte.checked);
+    if (boutonEnvoi) {
+        boutonEnvoi.setAttribute('aria-pressed', String(actif));
+        $('.ia-envoi-texte', boutonEnvoi).textContent = window.tr ? window.tr(actif ? 'Envoi à la carte en cours' : 'Envoyer à la carte')
+                                                                   : (actif ? 'Envoi à la carte en cours' : 'Envoyer à la carte');
+    }
+    majEtatCarte();
+    document.dispatchEvent(new CustomEvent('ia-envoi-carte', { detail: actif }));
+}
+window.iaEnvoiCarte = {
+    actif: () => !!(caseCarte && caseCarte.checked),
+    definir: actif => { if (caseCarte) { caseCarte.checked = !!actif; majBoutonEnvoi(); } },
+    basculer: () => window.iaEnvoiCarte.definir(!window.iaEnvoiCarte.actif()),
+};
+if (boutonEnvoi) boutonEnvoi.addEventListener('click', window.iaEnvoiCarte.basculer);
+majBoutonEnvoi();
+
+// « Mode miroir » (dec. 2026) : l'image de la camera est retournee comme dans une glace (cochee par defaut). Le choix ne
+// change que l'affichage (apercu, squelette, vignettes des nouvelles photos), pas ce que l'IA apprend ou reconnait.
+const CLE_MIROIR = 'ia_miroir_v1';
+let miroir = true;
+try { miroir = localStorage.getItem(CLE_MIROIR) !== '0'; } catch (erreur) { /* stockage indisponible : miroir */ }
+window.iaMiroir = () => miroir;
+function appliquerMiroir() {
+    if (panneau) panneau.classList.toggle('sans-miroir', !miroir);
+    document.querySelectorAll('#ia-panneau .ia-miroir').forEach(c => { c.checked = miroir; });
+}
+document.querySelectorAll('#ia-panneau .ia-miroir').forEach(c => c.addEventListener('change', () => {
+    miroir = c.checked;
+    try { localStorage.setItem(CLE_MIROIR, miroir ? '1' : '0'); } catch (erreur) { /* le choix ne survivra pas au rechargement */ }
+    appliquerMiroir();
+}));
+appliquerMiroir();
 setInterval(() => { if (caseCarte && caseCarte.checked) majEtatCarte(); }, 2000);
 
 // Camera et micro ne doivent pas rester allumes en cachette : on coupe a la fermeture de la page.
@@ -432,9 +485,11 @@ window.iaClassesConnues = function (genre) {
     let avecTM = false;
     try { avecTM = localStorage.getItem(CLE_TM) === '1'; } catch (erreur) { /* navigation privee : cases decochees */ }
     const enMarche = genre => !!document.querySelector('.ia-colonne[data-genre="' + genre + '"] .ia-demarrer.en-marche');
+    // Modeles Teachable Machine : la case et les onglets ne sont proposes qu'en mode administrateur (dec. 2026, un.js).
+    const modeAdmin = () => !!(window.modeAdminActif && window.modeAdminActif());
     function majOngletsTM() {
         onglets.forEach(b => {
-            if (TM.includes(b.dataset.onglet)) b.hidden = !(avecTM || b.dataset.onglet === panneau.dataset.onglet || enMarche(b.dataset.onglet));
+            if (TM.includes(b.dataset.onglet)) b.hidden = !((avecTM && modeAdmin()) || b.dataset.onglet === panneau.dataset.onglet || enMarche(b.dataset.onglet));
         });
     }
     function choisirOnglet(o) {
@@ -475,6 +530,8 @@ window.iaClassesConnues = function (genre) {
             try { localStorage.setItem(CLE_TM, avecTM ? '1' : '0'); } catch (erreur) { /* le choix ne survivra pas au rechargement */ }
             majOngletsTM();
         });
+        option.hidden = !modeAdmin();
+        document.addEventListener('easybloc-admin', e => { option.hidden = !e.detail; majOngletsTM(); });
         gauche.appendChild(option);
     }
     for (const genre of TM) {

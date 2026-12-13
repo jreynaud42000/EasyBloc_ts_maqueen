@@ -6,15 +6,15 @@
    ══════════════════════════════════════════════════════════════════════════ */
 window.FICHES_EN = {
   afficher_icone: {
-    titre: 'show icon …',
+    titre: 'LED matrix: show pattern …',
     sert: 'Lights up a ready-made little picture on the board\'s **LED matrix**: a heart, a happy face, a sad face or a ghost.',
     util: [
       'Choose the icon in the block\'s list.',
       'Put the block in the ‘on start’ block to show it once, or in the ‘forever’ block with the ‘wait’ block to make an animation.',
     ],
     savoir: [
-      'The icon **stays on** until the next thing is shown, or until the ‘clear the screen’ block.',
-      'To draw your own picture, LED by LED, use the ‘show image’ block.',
+      'The icon **stays on** until the next thing is shown, or until the ‘LED matrix: clear the matrix’ block.',
+      'To draw your own picture, LED by LED, use the ‘LED matrix: show image’ block.',
     ],
     legende: 'The heart shows for one second, then clears for one second, forever.',
   },
@@ -169,46 +169,58 @@ window.FICHES_EN = {
     legende: 'The board\'s temperature shows, then the measurement starts again 5 seconds later.',
   },
   reset_chrono: {
-    titre: 'reset the stopwatch to 0',
+    titre: 'reset the stopwatch to zero',
     sert: '**Restarts** the program\'s stopwatch **from 0**.',
     util: [
       'Put it where the measurement must start: in the ‘on start’ block, or when a button is pressed.',
-      'Then read the elapsed time with the ‘stopwatch value in …’ block.',
+      'Then read the elapsed time with the ‘stopwatch …’ block.',
     ],
     savoir: [
-      'There is **only one** stopwatch in the program: each ‘reset the stopwatch to 0’ block restarts it from 0.',
+      'There is **only one** stopwatch in the program: each ‘reset the stopwatch to zero’ block restarts it from 0.',
     ],
     legende: 'The stopwatch starts from 0 at start, then the elapsed time, in seconds, shows every second.',
   },
+  chrono_pause: {
+    titre: 'pause / resume the stopwatch',
+    sert: '**Freezes** the stopwatch (pause) or makes it **carry on** from where it stopped (resume).',
+    util: [
+      'Choose in the menu: **pause** or **resume**.',
+      'During the pause, the ‘stopwatch …’ block always gives the same value.',
+    ],
+    savoir: [
+      '‘resume’ does **not** reset the stopwatch to 0: for that, use ‘reset the stopwatch to zero’.',
+    ],
+    legende: 'The elapsed time shows every second; button A pauses the stopwatch, button B resumes it.',
+  },
   valeur_chrono: {
-    titre: 'stopwatch value in …',
-    sert: 'Returns the **elapsed time** since the last ‘reset the stopwatch to 0’ block.',
+    titre: 'stopwatch …',
+    sert: 'Returns the **elapsed time** since the last ‘reset the stopwatch to zero’ block.',
     util: [
       'Choose the unit: **(s)** for seconds, **(ms)** for milliseconds.',
       'Put this block in a block that expects a number: show, compare, store in a variable.',
     ],
     savoir: [
-      'Without a ‘reset the stopwatch to 0’ block, the time is counted from the start of the board.',
+      'Without a ‘reset the stopwatch to zero’ block, the time is counted from the start of the board.',
       'In seconds, the result can be a decimal number (for example 2.5).',
     ],
     legende: 'The stopwatch starts from 0 at start, then the elapsed time, in seconds, shows every second.',
   },
   // ═══════════════ LED matrix ═══════════════
   afficher_valeur: {
-    titre: 'show …',
+    titre: 'LED matrix: show …',
     sert: 'Shows a **number** or a **text** on the board\'s **LED matrix**.',
     util: [
       'Attach in the box a number, a text, or a block that returns a value (a measurement, a variable…).',
     ],
     savoir: [
       'A text of several characters shows **one character after the other**, without scrolling; the last one stays on.',
-      'To slide a text from right to left, use the ‘scroll’ block.',
-      'The value stays on until the next thing is shown, or until the ‘clear the screen’ block.',
+      'To slide a text from right to left, use the ‘LED matrix: scroll’ block.',
+      'The value stays on until the next thing is shown, or until the ‘LED matrix: clear the matrix’ block.',
     ],
     legende: 'A random number from 1 to 6 shows, then another one 2 seconds later, forever.',
   },
   faire_defiler: {
-    titre: 'scroll …',
+    titre: 'LED matrix: scroll …',
     sert: '**Slides** a text or a number from right to left on the **LED matrix**.',
     util: [
       'Attach in the box a text, a number, or a block that returns a value.',
@@ -220,7 +232,7 @@ window.FICHES_EN = {
     legende: 'The text ‘Hello!’ scrolls once at start.',
   },
   afficher_image_matrice: {
-    titre: 'show image …',
+    titre: 'LED matrix: show image …',
     sert: 'Lights up on the **LED matrix** a picture that you draw yourself, LED by LED.',
     util: [
       'Each box of the block matches one LED of the matrix: tick the boxes of the LEDs to light up.',
@@ -228,12 +240,12 @@ window.FICHES_EN = {
     savoir: [
       'The grid of the block has the same layout as the matrix: **5 rows of 5 LEDs**.',
       'The ticked LEDs light up at **full brightness**.',
-      'The picture stays on until the next thing is shown, or until the ‘clear the screen’ block.',
+      'The picture stays on until the next thing is shown, or until the ‘LED matrix: clear the matrix’ block.',
     ],
     legende: 'A smile drawn box by box shows at start.',
   },
   effacer_ecran: {
-    titre: 'clear the screen',
+    titre: 'LED matrix: clear the matrix',
     sert: '**Turns off all the LEDs** of the board\'s matrix.',
     util: [
       'Put it after something shown to make it disappear, for example with the ‘wait’ block to make a picture blink.',
@@ -244,7 +256,7 @@ window.FICHES_EN = {
     legende: 'The heart shows for one second, then clears for one second, forever.',
   },
   afficher_console: {
-    titre: 'show in the console …',
+    titre: 'show … in the console …',
     sert: 'Writes a number or a text in the **console**, on a new line each time. Handy to follow measurements without using the LED matrix.',
     util: [
       'Attach in the box a text, a number, or a block that returns a value.',
@@ -544,14 +556,14 @@ window.FICHES_EN = {
     legende: 'The forwards-backwards tilt (pitch) shows every second on the LED matrix.',
   },
   temps_execution: {
-    titre: 'running time …',
+    titre: 'time since start …',
     sert: 'Returns the **time elapsed since the board started**.',
     util: [
       'Choose the unit: **(ms)** for milliseconds, **(micros)** for microseconds.',
     ],
     savoir: [
       '1 second = 1000 milliseconds = 1,000,000 microseconds.',
-      'To measure a duration from a chosen moment, use the stopwatch blocks (‘Time’ category) instead.',
+      'To measure a duration from a chosen moment, use the stopwatch blocks instead, just above in the same category.',
     ],
     legende: 'The time elapsed since start, in milliseconds, shows every second.',
   },
@@ -1682,6 +1694,34 @@ window.FICHES_EN = {
     legende: 'The radio uses band 7: the boards that must hear each other use the same band.',
   },
   // ═══════════════ AI ═══════════════
+  ia_camera: {
+    titre: 'turn on / turn off the camera',
+    sert: '**turn on**: turns on the computer\'s camera and **starts the recognition** of the AI panel (objects, hand signs or arm positions), like the ‘Start the comparison’ button. **turn off**: stops it.',
+    util: [
+      'Choose **turn on** or **turn off** in the list.',
+      'Put the block in ‘on start’ or in a ‘when’ block (a button, for example).',
+    ],
+    savoir: [
+      'The AI panel must have **at least 2 classes** with examples, and be set to objects, hand signs or arm positions.',
+      'If the recognition cannot start, a message in the console explains why.',
+      'Recognition happens **on the computer**: the board only asks for it to start. With the real board, the console must be **connected** (‘Connect’ button) and EasyBloc must stay open.',
+    ],
+    legende: 'Button A starts the recognition, button B stops it. When the camera recognises ‘Chat’, a heart is shown.',
+  },
+  ia_micro: {
+    titre: 'turn on / turn off the microphone',
+    sert: '**turn on**: turns on the computer\'s microphone and **starts the sound recognition** of the AI panel, like the ‘Start the comparison’ button. **turn off**: stops it.',
+    util: [
+      'Choose **turn on** or **turn off** in the list.',
+      'Put the block in ‘on start’ or in a ‘when’ block (a button, for example).',
+    ],
+    savoir: [
+      'The AI panel must be set to ‘Sounds or words’, with **at least 2 classes** that have examples.',
+      'If the recognition cannot start, a message in the console explains why.',
+      'Recognition happens **on the computer**: the board only asks for it to start. With the real board, the console must be **connected** (‘Connect’ button) and EasyBloc must stay open.',
+    ],
+    legende: 'The microphone turns on at start and sound recognition begins. When it recognises ‘Clap’, a ghost is shown.',
+  },
   ia_lorsque_reconnu: {
     titre: 'when the AI … recognises …',
     sert: 'Runs the blocks inside it when the AI **recognises the chosen class**: an object, a gesture or a position with the camera (**vision**), a sound or a word with the microphone (**sound**).',
@@ -1699,7 +1739,7 @@ window.FICHES_EN = {
   },
   ia_classe_est: {
     titre: 'the AI … recognises …',
-    sert: 'Returns **true** while the last class recognised by the AI (camera or microphone) is the chosen one, **false** otherwise.',
+    sert: 'Returns **true** while the class recognised by the AI (camera or microphone) is the chosen one, **false** otherwise.',
     util: [
       'Choose **vision** or **sound**, then the class.',
       'Put this block in an ‘if’ block, in the ‘forever’ block.',
@@ -1711,7 +1751,7 @@ window.FICHES_EN = {
     legende: 'While the camera recognises ‘Cat’, a heart is shown; otherwise the screen is empty.',
   },
   ia_derniere_classe: {
-    titre: 'last class recognised by the AI …',
+    titre: 'class recognised by the AI …',
     sert: 'Returns the **name of the last class** recognised by the AI (camera or microphone), or an empty text if nothing is recognised.',
     util: [
       'Choose **vision** or **sound**.',
@@ -1742,7 +1782,7 @@ window.FICHES_EN = {
     titre: 'when a QR code is read',
     sert: 'Runs the blocks inside it **at each new QR code** (or barcode) read by the computer\'s camera.',
     util: [
-      'Put this block on its own in the workspace; inside, read the text with the ‘text of the last QR code read’ block.',
+      'Put this block on its own in the workspace; inside, read the text with the ‘text of the code read’ block.',
     ],
     savoir: [
       'Reading happens **on the computer**: in the AI window, ‘QR code’ tab, click ‘▶ Read the codes’. The board receives the text through the **USB cable**.',
@@ -1751,7 +1791,7 @@ window.FICHES_EN = {
     legende: 'Each new code read scrolls its text on the LED matrix.',
   },
   ia_qr_visible: {
-    titre: 'a QR code is visible',
+    titre: 'a QR code or barcode is read',
     sert: 'Returns **true** while the computer\'s camera sees a QR code (or a barcode), **false** otherwise.',
     util: [
       'Put this block in an ‘if’ block, in the ‘forever’ block.',
@@ -1763,7 +1803,7 @@ window.FICHES_EN = {
     legende: 'A happy face shows while a code is visible; otherwise the screen is empty.',
   },
   ia_qr_texte: {
-    titre: 'text of the last QR code read',
+    titre: 'text of the code read',
     sert: 'Returns the **text** contained in the last QR code (or barcode) read, or an empty text if no code has been read.',
     util: [
       'Put this block in the ‘when a QR code is read’ block to react to each code.',
@@ -2616,12 +2656,28 @@ window.FICHES_EN = {
     titre: 'clock: time as text (hh:mm:ss)',
     sert: 'Returns the real-time clock\'s **time** as **text** ‘hh:mm:ss’, for example ‘08:05:30’.',
     util: [
-      'Show the text on the LED matrix (‘scroll’ block) or on a screen (LCD, OLED…).',
+      'Show the text on the LED matrix (‘LED matrix: scroll’ block) or on a screen (LCD, OLED…).',
     ],
     savoir: [
       'Numbers smaller than 10 are written with a **0 in front**: 8:5 becomes ‘08:05’.',
     ],
     legende: 'The clock is set once at start, then the time scrolls every 5 seconds.',
+  },
+  grove_mux_canal: {
+    titre: 'on channel … of the I2C multiplexer',
+    sert: 'Lets **two I2C modules with the same address** work together, for example two LCD screens: each one is plugged into its own **channel** of the Grove 8-channel I2C multiplexer (TCA9548A).',
+    util: [
+      'Plug the multiplexer into the board\'s **I2C** port, then each module into the socket of its channel (**CH0 to CH7**).',
+      'Choose the channel in the block\'s list, then put the blocks of the module plugged into that channel **inside** it.',
+      'One module per channel: an ‘on channel 0’ block for the first screen, an ‘on channel 1’ block for the second one.',
+    ],
+    savoir: [
+      'The block **opens** the channel, runs the blocks inside it, then **closes** the multiplexer (or goes back to the previous channel).',
+      'Two modules with the same address on the board\'s bus: the wiring outlines them in red and offers ‘**Use the I2C multiplexer**’, which puts each one on its own channel.',
+      'Modules with a different address (OLED screen, clock…) can stay plugged into the board, without the multiplexer.',
+      'In the simulator, each LCD screen of the wiring shows the text of **its channel**; the ‘Peripherals’ table shows the last screen used.',
+    ],
+    legende: 'The first screen (channel 0) shows ‘Screen 1’, the second one (channel 1) shows ‘Screen 2’.',
   },
   // ═══════════════ Logic ═══════════════
   controls_if: {
@@ -2784,13 +2840,15 @@ window.FICHES_EN = {
   },
   math_racine: {
     titre: 'square root …',
-    sert: 'Returns the **square root** of a number: the square root of 16 is 4, because 4 × 4 = 16.',
+    sert: 'Returns the **square root** of a number (that of 16 is 4, because 4 × 4 = 16), or another function chosen in the menu.',
     util: [
+      'Choose the function in the menu: **square root**, **ln** (natural logarithm), **log10** (common logarithm), **e^** (exponential) or **10^** (power of 10).',
       'Attach the number.',
     ],
     savoir: [
       'The result is a decimal number (4.0).',
-      'The square root of a **negative** number stops the program with an error.',
+      'The square root, ln and log10 of a **negative** number (or of 0 for ln and log10) stop the program with an error.',
+      'log10(1000) = 3 and 10^3 = 1000: they are inverse functions, like ln and e^.',
     ],
     legende: 'At start, the square root of 16 (that is 4) shows.',
   },
@@ -2841,7 +2899,7 @@ window.FICHES_EN = {
     legende: 'Each press on button A flips a coin: happy face or sad face.',
   },
   math_map: {
-    titre: 'map … of … and … to … and …',
+    titre: 'map the value … of … to … towards … to …',
     sert: 'Changes a value from a starting **range** to another range: for example a measurement from 0 to 1023 into a value from 0 to 4.',
     util: [
       'Attach the value, then the two limits of the starting range, then the two limits of the target range.',
@@ -2862,6 +2920,33 @@ window.FICHES_EN = {
       '180° is π radians (about 3.14).',
     ],
     legende: 'At start, 180 degrees converted to radians (about 3.14) show.',
+  },
+  texte_en_nombre: {
+    titre: 'convert the text … to a number',
+    sert: 'Converts a **text** (for example “3.14” or a message received by radio) into a **decimal number**.',
+    util: [
+      'Attach the text: a text block, a variable or a received message.',
+      'The result can be compared or calculated with like any number.',
+    ],
+    savoir: [
+      'The decimal separator is the **point**: “3.14”.',
+      'A text that is not a number (“hello”) **stops the program** with an error.',
+    ],
+    legende: 'At start, the text “3.14” is turned into a number, then 1 is added to it: 4.14 shows.',
+  },
+  conversion_base: {
+    titre: 'convert … from base … to base …',
+    sert: 'Writes a number in **another base**: 10 (decimal), 16 (hexadecimal) or 2 (binary).',
+    util: [
+      'Attach the number, then choose the starting base and the target base.',
+      'A number in base 16 or base 2 is written in a **text** block: “FF”, “1010”.',
+    ],
+    savoir: [
+      '255 is written “FF” in base 16 and “11111111” in base 2.',
+      'The result is a **text**. To calculate with a base-10 result, use ‘convert the text … to a number’.',
+      'A number (Maths block, variable) is always read in base 10.',
+    ],
+    legende: 'At start, 10 written in binary (“1010”) scrolls.',
   },
 
   // ═══════════════ Text ═══════════════
@@ -2888,6 +2973,30 @@ window.FICHES_EN = {
       'The pieces are stuck together **without spaces**: add the spaces in your texts (‘Temp: ’ with a space at the end).',
     ],
     legende: 'At start, the board scrolls ‘Temp: ’ followed by the temperature.',
+  },
+  text_isEmpty: {
+    titre: '… is empty',
+    sert: 'Tells whether a **text is empty**, that is, whether it contains no characters.',
+    util: [
+      'Attach the text to test: a text block, a variable or a received message.',
+      'Put the block in an ‘if’ to act only when the text is empty (or not).',
+    ],
+    savoir: [
+      'A text that contains only a space ‘ ’ **is not empty**.',
+    ],
+    legende: 'At start, the board checks whether the empty text is empty: ‘True’ shows.',
+  },
+  texte_nb_caracteres: {
+    titre: 'number of characters in …',
+    sert: '**Counts the characters** in a text: letters, digits, spaces and punctuation.',
+    util: [
+      'Attach the text: a text block, a variable or a received message.',
+    ],
+    savoir: [
+      '‘Hello!’ has **6 characters**: the exclamation mark counts too, like spaces.',
+      'An empty text has 0 characters.',
+    ],
+    legende: 'At start, the number of characters in ‘Hello!’ (6) shows.',
   },
 
   // ═══════════════ Variables ═══════════════
@@ -3069,6 +3178,18 @@ window.FICHES_EN = {
       'Texts must be identical, capital letters and accents included: ‘sam’ is not ‘Sam’.',
     ],
     legende: 'At start, the board looks for ‘Sam’ in the ‘names’ list and shows its position: 2.',
+  },
+  controls_forEach: {
+    titre: 'for each item … in list …',
+    sert: 'Repeats its blocks **once for each item** of the list; the variable takes the value of each item in turn.',
+    util: [
+      'The block comes with the ‘list’ variable already attached: replace it with your list.',
+      'In ‘do’, use the item variable (‘i’ by default): it holds the first item, then the second…',
+    ],
+    savoir: [
+      'With an empty list, the blocks in ‘do’ do not run.',
+    ],
+    legende: 'At start, the three names of the list scroll one after the other.',
   },
   lists_getIndex: {
     titre: 'in list … get # …',
@@ -3301,8 +3422,188 @@ window.FICHES_EN = {
     ],
     legende: 'The board LEDs blink in yellow, on for half a second, off for half a second.',
   },
+  stopbit_etat: {
+    titre: 'STOP:bit: set traffic light to …',
+    sert: 'Puts the **Kitronik STOP:bit traffic light** into one of the four states of a traffic light: **Stop** (red), **Ready to go** (red and amber), **Go** (green), **Ready to stop** (amber).',
+    util: [
+      'First add the STOP:bit with **File > Extensions**: its blocks appear in the **Kitronik** category.',
+      'Choose the state in the block\'s list, then add the ‘wait’ block to keep it for a few seconds.',
+    ],
+    savoir: [
+      'The lights that are not part of the chosen state **turn off**.',
+      'Board screwed onto the micro:bit: red on **P0**, amber on **P1**, green on **P2**. Connected with wires, choose the pins with the ‘STOP:bit: wire’ block.',
+    ],
+    legende: 'The light goes red for 3 seconds, red and amber for 1 second, green for 3 seconds, then amber for 1 second, and starts again.',
+  },
+  stopbit_led: {
+    titre: 'STOP:bit: light … …',
+    sert: 'Turns **a single light** of the **STOP:bit** (red, amber or green) on or off, without touching the other two.',
+    util: [
+      'Choose the colour of the light, then **on** or **off**.',
+    ],
+    savoir: [
+      'For a real traffic light, the ‘STOP:bit: set traffic light to …’ block is simpler: it sets the three lights at once.',
+      'Red on **P0**, amber on **P1**, green on **P2** (board screwed onto the micro:bit).',
+    ],
+    legende: 'The amber light blinks every half second, like a broken traffic light.',
+  },
+  stopbit_eteindre: {
+    titre: 'STOP:bit: turn all three lights off',
+    sert: '**Turns off** the red, the amber and the green of the **STOP:bit**.',
+    util: [
+      'Put it at the end of a cycle, or when the program must stop the traffic light.',
+    ],
+    savoir: [
+      'The light stays off until the next STOP:bit block that turns a light on.',
+    ],
+    legende: 'The light goes red for 3 seconds, red and amber for 1 second, green for 3 seconds, then amber for 1 second, and starts again.',
+  },
+  stopbit_cablage: {
+    titre: 'STOP:bit: wire red on … amber on … green on …',
+    sert: 'Tells which **pins** the three lights of the **STOP:bit** are connected to when it is plugged in **with wires** (crocodile clips or cables) instead of being screwed onto the board.',
+    util: [
+      'Put it **only once**, in the ‘on start’ block, before the other STOP:bit blocks.',
+      'Choose the pin of each light. The right-click ‘Wire automatically’ can also do it for you.',
+    ],
+    savoir: [
+      'Without this block, the board keeps Kitronik\'s pins: **P0, P1, P2**.',
+      'It is mainly useful with the **Motor:bit**, or with the LAMP:bit and the ACCESS:bit, which also use P0 to P2.',
+      'A pin of the **LED matrix** (P3, P4, P6, P7, P9, P10) **turns the matrix off**.',
+    ],
+    legende: 'Three Kitronik boards connected with wires to the Motor:bit. Button A: the light turns green, the barrier rises for 3 seconds, then red light and barrier down. The lamp turns on when it is dark.',
+  },
+  lampbit_lampe: {
+    titre: 'LAMP:bit: lamp …',
+    sert: 'Turns the **lamp** of the **Kitronik LAMP:bit** street light on or off.',
+    util: [
+      'First add the LAMP:bit with **File > Extensions**: its blocks appear in the **Kitronik** category.',
+      'Choose **on** or **off**.',
+    ],
+    savoir: [
+      'The lamp is on pin **P0** when the board is screwed onto the micro:bit.',
+      'With the ‘LAMP:bit: it is dark’ block, it makes an automatic street light.',
+    ],
+    legende: 'The lamp turns on when it is dark (light below 350) and turns off when it is daylight.',
+  },
+  lampbit_lumiere: {
+    titre: 'LAMP:bit: light level',
+    sert: 'Measures the **light** received by the sensor of the **LAMP:bit**.',
+    util: [
+      'Plug it where a number is expected: in the ‘LED matrix: show’ block, or in a comparison with the ‘if’ block.',
+    ],
+    savoir: [
+      'The value goes from **0** (dark) to **1023** (very bright). The sensor is on pin **P1**.',
+      'In the simulator, the **‘Ambient light’** slider of the LAMP:bit section sets this value.',
+    ],
+    legende: 'The lamp turns on when it is dark (light below 350) and turns off when it is daylight.',
+  },
+  lampbit_sombre: {
+    titre: 'LAMP:bit: it is dark (light below …)',
+    sert: 'Tells whether **it is dark**: the light measured by the **LAMP:bit** is smaller than the threshold written in the block.',
+    util: [
+      'Plug it into an ‘if’ block.',
+      'Write the threshold, from 0 to 1023: Kitronik suggests **350**.',
+    ],
+    savoir: [
+      'A **bigger** threshold turns the lamp on earlier, while it is still a little light.',
+    ],
+    legende: 'The lamp turns on when it is dark (light below 350) and turns off when it is daylight.',
+  },
+  lampbit_cablage: {
+    titre: 'LAMP:bit: wire lamp on … light sensor on …',
+    sert: 'Tells which **pins** the lamp and the light sensor of the **LAMP:bit** are connected to when it is plugged in **with wires**.',
+    util: [
+      'Put it **only once**, in the ‘on start’ block, before the other LAMP:bit blocks.',
+      'Choose the pin of the lamp and the pin of the sensor.',
+    ],
+    savoir: [
+      'Without this block, the board keeps Kitronik\'s pins: lamp on **P0**, sensor on **P1**.',
+      'The sensor needs an **analogue input**: P0, P1, P2, P3, P4 or P10.',
+      'A pin of the **LED matrix** (P3, P4, P6, P7, P9, P10) **turns the matrix off**.',
+    ],
+    legende: 'Three Kitronik boards connected with wires to the Motor:bit. Button A: the light turns green, the barrier rises for 3 seconds, then red light and barrier down. The lamp turns on when it is dark.',
+  },
+  accessbit_barriere: {
+    titre: 'ACCESS:bit: … the barrier',
+    sert: '**Raises** or **lowers** the barrier of the **Kitronik ACCESS:bit**, moved by a servo motor.',
+    util: [
+      'First add the ACCESS:bit with **File > Extensions**: its blocks appear in the **Kitronik** category.',
+      'Choose **raise** or **lower**.',
+    ],
+    savoir: [
+      'The block **waits 1 second**, the time of the movement, then the program goes on.',
+      'Raise = **0°**, lower = **90°**. The servo motor is on pin **P0**.',
+    ],
+    legende: 'Press A: two short beeps, the barrier rises, stays up for 3 seconds, then a long beep and it lowers.',
+  },
+  accessbit_bip: {
+    titre: 'ACCESS:bit: … … times',
+    sert: 'Sounds the **buzzer** of the **ACCESS:bit**, from 1 to 10 times.',
+    util: [
+      'Choose **short beep** (0.2 s) or **long beep** (0.8 s), then write the number of beeps.',
+    ],
+    savoir: [
+      'A silence of the same length follows each beep. The program waits for the end of the beeps before going on.',
+      'The buzzer is on pin **P1**.',
+    ],
+    legende: 'Press A: two short beeps, the barrier rises, stays up for 3 seconds, then a long beep and it lowers.',
+  },
+  accessbit_cablage: {
+    titre: 'ACCESS:bit: wire servo motor on … buzzer on …',
+    sert: 'Tells which **pins** the barrier\'s servo motor and the buzzer of the **ACCESS:bit** are connected to when it is plugged in **with wires**.',
+    util: [
+      'Put it **only once**, in the ‘on start’ block, before the other ACCESS:bit blocks.',
+      'Choose the pin of the servo motor and the pin of the buzzer.',
+    ],
+    savoir: [
+      'Without this block, the board keeps Kitronik\'s pins: servo motor on **P0**, buzzer on **P1**.',
+      'On the **Motor:bit**, the servo motor prefers a **G-VCC-S** pin (P13 to P16, VCC selector on 5 V).',
+    ],
+    legende: 'Three Kitronik boards connected with wires to the Motor:bit. Button A: the light turns green, the barrier rises for 3 seconds, then red light and barrier down. The lamp turns on when it is dark.',
+  },
+  code_brut: {
+    titre: 'code …',
+    sert: 'Keeps a **line of MicroPython** that EasyBloc could not turn into blocks, when you open a .py file.',
+    util: [
+      'You do not have to put it yourself: it appears when a program written in MicroPython is opened.',
+      'Read the line: replace it with the real blocks if you can, then delete this block.',
+    ],
+    savoir: [
+      'The line is **copied as it is** into the program sent to the board: it works if the MicroPython is correct.',
+      'The **simulator** cannot always run it.',
+    ],
+    legende: 'On start, the board plays the ‘Happy Birthday’ tune with a line of MicroPython kept as it is.',
+  },
+  expression_brute: {
+    titre: '( … )',
+    sert: 'Keeps a **value written in MicroPython** (a calculation, a measurement) that EasyBloc could not turn into blocks, when you open a .py file.',
+    util: [
+      'You do not have to put it yourself: it appears when a program written in MicroPython is opened.',
+      'Replace it with the real block if you can, then delete it.',
+    ],
+    savoir: [
+      'What is written is **copied as it is** into the program sent to the board.',
+      'The **simulator** cannot always calculate it.',
+    ],
+    legende: 'The board keeps showing the value read on pin P0, written in MicroPython.',
+  },
+  controls_flow_statements: {
+    titre: 'break out of loop / continue with next iteration',
+    sert: 'Inside a loop, **leaves the loop** at once, or **goes on to the next turn** without finishing this one.',
+    util: [
+      'Put it in a loop (‘repeat’, ‘while’, ‘count from…’), most often in an ‘if’ block.',
+      'Choose in its list: **break out of loop** or **continue with next iteration**.',
+    ],
+    savoir: [
+      'Outside a loop, the block does nothing: Blockly shows a warning.',
+      'After ‘break out of loop’, the program goes on with the blocks placed **below** the loop.',
+    ],
+    legende: 'The heart blinks up to 10 times; pressing button A stops the loop earlier, then the matrix is cleared.',
+  },
 };
 window.EXEMPLES_EN = {
+  'Écran 1': 'Screen 1',
+  'Écran 2': 'Screen 2',
   'prenoms': 'names',
   'scores': 'scores',
   'courses': 'shopping',

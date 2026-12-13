@@ -42,15 +42,15 @@ function OBTENIR(liste, ou, n) { var b = B('lists_getIndex', { MODE: 'GET', WHER
 window.FICHES = [
   {
     t: 'afficher_icone',
-    titre: 'afficher l\'icône …',
+    titre: 'matrice LED : afficher le motif …',
     sert: 'Allume sur la **matrice de LED** de la carte une petite image toute prête : un cœur, un visage heureux, un visage triste ou un fantôme.',
     util: [
       'Choisissez l\'icône dans la liste du bloc.',
       'Placez le bloc dans le bloc « au démarrage » pour l\'afficher une fois, ou dans le bloc « répéter indéfiniment » avec le bloc « attendre » pour faire une animation.',
     ],
     savoir: [
-      'L\'icône **reste affichée** jusqu\'au prochain affichage, ou jusqu\'au bloc « effacer l\'écran ».',
-      'Pour dessiner votre propre image, LED par LED, utilisez le bloc « afficher l\'image ».',
+      'L\'icône **reste affichée** jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice LED : effacer la matrice ».',
+      'Pour dessiner votre propre image, LED par LED, utilisez le bloc « matrice LED : afficher l\'image ».',
     ],
     legende: 'Le cœur s\'affiche une seconde, puis s\'efface une seconde, sans fin.',
   },
@@ -233,50 +233,63 @@ window.FICHES = [
   },
   {
     t: 'reset_chrono',
-    titre: 'remettre le chronomètre à 0',
+    titre: 'remettre le chronomètre à zéro',
     sert: 'Fait **repartir de 0** le chronomètre du programme.',
     util: [
       'Placez-le au moment où la mesure doit commencer : dans le bloc « au démarrage », ou quand un bouton est pressé.',
-      'Lisez ensuite le temps écoulé avec le bloc « valeur du chronomètre en … ».',
+      'Lisez ensuite le temps écoulé avec le bloc « chronomètre … ».',
     ],
     savoir: [
-      'Il n\'y a **qu\'un seul** chronomètre dans le programme : chaque bloc « remettre le chronomètre à 0 » le fait repartir de 0.',
+      'Il n\'y a **qu\'un seul** chronomètre dans le programme : chaque bloc « remettre le chronomètre à zéro » le fait repartir de 0.',
     ],
     legende: 'Le chronomètre part de 0 au démarrage, puis le temps écoulé, en secondes, s\'affiche chaque seconde.',
   },
   {
     t: 'valeur_chrono',
-    titre: 'valeur du chronomètre en …',
-    sert: 'Renvoie le **temps écoulé** depuis le dernier bloc « remettre le chronomètre à 0 ».',
+    titre: 'chronomètre …',
+    sert: 'Renvoie le **temps écoulé** depuis le dernier bloc « remettre le chronomètre à zéro ».',
     valeur: 'nombre',
     util: [
       'Choisissez l\'unité : **(s)** pour les secondes, **(ms)** pour les millisecondes.',
       'Mettez ce bloc dans un bloc qui attend un nombre : afficher, comparer, ranger dans une variable.',
     ],
     savoir: [
-      'Sans bloc « remettre le chronomètre à 0 », le temps est compté depuis le démarrage de la carte.',
+      'Sans bloc « remettre le chronomètre à zéro », le temps est compté depuis le démarrage de la carte.',
       'En secondes, le résultat peut être un nombre à virgule (par exemple 2.5).',
     ],
     legende: 'Le chronomètre part de 0 au démarrage, puis le temps écoulé, en secondes, s\'affiche chaque seconde.',
   },
+  {
+    t: 'chrono_pause',
+    titre: 'mettre en pause / relancer le chronomètre',
+    sert: '**Fige** le chronomètre (pause) ou le fait **repartir** de là où il s\'était arrêté (relancer).',
+    util: [
+      'Choisissez dans le menu : **mettre en pause** ou **relancer**.',
+      'Pendant la pause, le bloc « chronomètre … » donne toujours la même valeur.',
+    ],
+    savoir: [
+      '« relancer » ne remet **pas** le chronomètre à 0 : pour cela, utilisez « remettre le chronomètre à zéro ».',
+    ],
+    legende: 'Le temps écoulé s\'affiche chaque seconde ; le bouton A met le chronomètre en pause, le bouton B le relance.',
+  },
   // ═══════════════ Matrice LED ═══════════════
   {
     t: 'afficher_valeur',
-    titre: 'afficher …',
+    titre: 'matrice LED : afficher …',
     sert: 'Montre un **nombre** ou un **texte** sur la **matrice de LED** de la carte.',
     util: [
       'Accrochez dans la case un nombre, un texte, ou un bloc qui renvoie une valeur (une mesure, une variable…).',
     ],
     savoir: [
       'Un texte de plusieurs caractères s\'affiche **un caractère après l\'autre**, sans défiler ; le dernier reste allumé.',
-      'Pour faire glisser un texte de droite à gauche, utilisez le bloc « faire défiler ».',
-      'La valeur reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « effacer l\'écran ».',
+      'Pour faire glisser un texte de droite à gauche, utilisez le bloc « matrice LED : faire défiler ».',
+      'La valeur reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice LED : effacer la matrice ».',
     ],
     legende: 'Un nombre au hasard entre 1 et 6 s\'affiche, puis un autre 2 secondes plus tard, sans fin.',
   },
   {
     t: 'faire_defiler',
-    titre: 'faire défiler …',
+    titre: 'matrice LED : faire défiler …',
     sert: 'Fait **glisser** un texte ou un nombre de droite à gauche sur la **matrice de LED**.',
     util: [
       'Accrochez dans la case un texte, un nombre, ou un bloc qui renvoie une valeur.',
@@ -289,7 +302,7 @@ window.FICHES = [
   },
   {
     t: 'afficher_image_matrice',
-    titre: 'afficher l\'image …',
+    titre: 'matrice LED : afficher l\'image …',
     sert: 'Allume sur la **matrice de LED** une image que vous dessinez vous-même, LED par LED.',
     util: [
       'Chaque case du bloc correspond à une LED de la matrice : cochez les cases des LED à allumer.',
@@ -297,13 +310,13 @@ window.FICHES = [
     savoir: [
       'La grille du bloc a la même disposition que la matrice : **5 lignes de 5 LED**.',
       'Les LED cochées s\'allument à **pleine luminosité**.',
-      'L\'image reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « effacer l\'écran ».',
+      'L\'image reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice LED : effacer la matrice ».',
     ],
     legende: 'Un sourire dessiné case par case s\'affiche au démarrage.',
   },
   {
     t: 'effacer_ecran',
-    titre: 'effacer l\'écran',
+    titre: 'matrice LED : effacer la matrice',
     sert: '**Éteint toutes les LED** de la matrice de la carte.',
     util: [
       'Placez-le après un affichage pour le faire disparaître, par exemple avec le bloc « attendre » pour faire clignoter une image.',
@@ -315,7 +328,7 @@ window.FICHES = [
   },
   {
     t: 'afficher_console',
-    titre: 'afficher dans la console …',
+    titre: 'afficher … dans la console',
     sert: 'Écrit un nombre ou un texte dans la **console**, sur une nouvelle ligne à chaque fois. Pratique pour suivre des mesures sans occuper la matrice de LED.',
     util: [
       'Accrochez dans la case un texte, un nombre, ou un bloc qui renvoie une valeur.',
@@ -651,7 +664,7 @@ window.FICHES = [
   },
   {
     t: 'temps_execution',
-    titre: 'temps d\'exécution …',
+    titre: 'temps écoulé depuis le démarrage …',
     sert: 'Renvoie le **temps écoulé depuis le démarrage** de la carte.',
     valeur: 'nombre',
     util: [
@@ -659,7 +672,7 @@ window.FICHES = [
     ],
     savoir: [
       '1 seconde = 1000 millisecondes = 1 000 000 microsecondes.',
-      'Pour mesurer une durée à partir d\'un moment choisi, utilisez plutôt les blocs du chronomètre (catégorie « Temps »).',
+      'Pour mesurer une durée à partir d\'un moment choisi, utilisez plutôt les blocs du chronomètre, juste au-dessus dans la même catégorie.',
     ],
     legende: 'Le temps écoulé depuis le démarrage, en millisecondes, s\'affiche chaque seconde.',
   },
@@ -993,16 +1006,16 @@ window.FICHES = [
   },
   {
     t: 'maqueenlite_del',
-    titre: 'Maqueen Lite : DEL … …',
-    sert: '**Allume** ou **éteint** la DEL gauche, la DEL droite ou les deux DEL à l\'avant du robot **Maqueen Lite**.',
+    titre: 'Maqueen Lite : LED … …',
+    sert: '**Allume** ou **éteint** la LED gauche, la LED droite ou les deux LED à l\'avant du robot **Maqueen Lite**.',
     util: [
-      'Choisissez la DEL (gauche, droite ou les deux), puis **allumée** ou **éteinte**.',
+      'Choisissez la LED (gauche, droite ou les deux), puis **allumée** ou **éteinte**.',
     ],
     savoir: [
-      'La DEL gauche est commandée par la broche **P8**, la droite par la broche **P12**.',
-      'La DEL reste dans son état jusqu\'au prochain bloc qui la commande.',
+      'La LED gauche est commandée par la broche **P8**, la droite par la broche **P12**.',
+      'La LED reste dans son état jusqu\'au prochain bloc qui la commande.',
     ],
-    legende: 'Les deux DEL s\'allument une seconde, puis s\'éteignent une seconde, sans fin.',
+    legende: 'Les deux LED s\'allument une seconde, puis s\'éteignent une seconde, sans fin.',
   },
   {
     t: 'maqueenlite_servo',
@@ -1507,29 +1520,29 @@ window.FICHES = [
   },
   {
     t: 'maqueen_rgb_couleur',
-    titre: 'DEL RGB … en …',
-    sert: 'Allume une des **quatre DEL RGB** du dessous du robot, ou toutes, dans la **couleur** choisie.',
+    titre: 'LED RGB … en …',
+    sert: 'Allume une des **quatre LED RGB** du dessous du robot, ou toutes, dans la **couleur** choisie.',
     util: [
-      'Choisissez la DEL : **L1**, **L2**, **R1**, **R2**, ou **toutes**.',
+      'Choisissez la LED : **L1**, **L2**, **R1**, **R2**, ou **toutes**.',
       'Choisissez la couleur dans la liste du bloc.',
     ],
     savoir: [
-      'Les DEL RGB sont commandées par la broche **P15** : elle ne peut pas servir à autre chose.',
-      'La DEL garde sa couleur jusqu\'au prochain bloc qui la change, ou jusqu\'au bloc « éteindre les DEL RGB ».',
+      'Les LED RGB sont commandées par la broche **P15** : elle ne peut pas servir à autre chose.',
+      'La LED garde sa couleur jusqu\'au prochain bloc qui la change, ou jusqu\'au bloc « éteindre les LED RGB ».',
     ],
-    legende: 'Toutes les DEL RGB s\'allument en rouge deux secondes, puis s\'éteignent.',
+    legende: 'Toutes les LED RGB s\'allument en rouge deux secondes, puis s\'éteignent.',
   },
   {
     t: 'maqueen_rgb_eteindre',
-    titre: 'éteindre les DEL RGB',
-    sert: '**Éteint les quatre DEL RGB** du dessous du robot **Maqueen Plus**.',
+    titre: 'éteindre les LED RGB',
+    sert: '**Éteint les quatre LED RGB** du dessous du robot **Maqueen Plus**.',
     util: [
-      'Placez-le où les DEL doivent s\'éteindre.',
+      'Placez-le où les LED doivent s\'éteindre.',
     ],
     savoir: [
       'Il n\'éteint pas les phares : utilisez pour eux le bloc « phare … éteint ».',
     ],
-    legende: 'Toutes les DEL RGB s\'allument en rouge deux secondes, puis s\'éteignent.',
+    legende: 'Toutes les LED RGB s\'allument en rouge deux secondes, puis s\'éteignent.',
   },
   {
     t: 'maqueen_distance',
@@ -1708,16 +1721,16 @@ window.FICHES = [
   },
   {
     t: 'maqueen_v3_del_carrosserie',
-    titre: 'Maqueen Plus v3 : DEL de carrosserie … en …',
-    sert: 'Allume la DEL **gauche**, la DEL **droite** ou les deux DEL de la **coque** du robot V3 dans la couleur choisie.',
+    titre: 'Maqueen Plus v3 : LED de carrosserie … en …',
+    sert: 'Allume la LED **gauche**, la LED **droite** ou les deux LED de la **coque** du robot V3 dans la couleur choisie.',
     util: [
-      'Choisissez la DEL, puis la couleur : rouge, vert, jaune, bleu, violet, cyan, blanc, ou **éteint**.',
+      'Choisissez la LED, puis la couleur : rouge, vert, jaune, bleu, violet, cyan, blanc, ou **éteint**.',
     ],
     savoir: [
       'Ce bloc demande un châssis **Maqueen Plus V3**.',
-      'Ces DEL sont différentes des quatre DEL RGB du dessous (bloc « DEL RGB … en … »).',
+      'Ces LED sont différentes des quatre LED RGB du dessous (bloc « LED RGB … en … »).',
     ],
-    legende: 'Les deux DEL de la coque s\'allument en rouge.',
+    legende: 'Les deux LED de la coque s\'allument en rouge.',
   },
   {
     t: 'maqueen_ir_init',
@@ -1917,6 +1930,43 @@ window.FICHES = [
   },
   // ═══════════════ IA ═══════════════
   {
+    t: 'ia_camera',
+    titre: 'allumer / éteindre la caméra',
+    sert: '**allumer** : allume la caméra de l\'ordinateur et **lance la reconnaissance** du panneau IA (objets, signes de la main ou positions des bras), comme le bouton « Démarrer la comparaison ». **éteindre** : l\'arrête.',
+    util: [
+      'Choisissez **allumer** ou **éteindre** dans la liste.',
+      'Placez le bloc dans « au démarrage » ou dans un bloc « lorsque » (un bouton, par exemple).',
+    ],
+    savoir: [
+      'Le panneau IA doit avoir **au moins 2 classes** avec des exemples, et être réglé sur des objets, des signes de la main ou des positions des bras.',
+      'Si la reconnaissance ne peut pas démarrer, un message l\'explique dans la console.',
+      'La reconnaissance se fait **sur l\'ordinateur** : la carte demande seulement de la lancer. Avec la vraie carte, la console doit être **connectée** (bouton « Connecter ») et EasyBloc doit rester ouvert.',
+    ],
+    legende: 'Le bouton A lance la reconnaissance, le bouton B l\'arrête. Quand la caméra reconnaît « Chat », un cœur s\'affiche.',
+    exemple: [
+      QUAND('lorsque_bouton', { BOUTON: 'a' }, B('ia_camera', { ETAT: '1' })),
+      QUAND('lorsque_bouton', { BOUTON: 'b' }, B('ia_camera', { ETAT: '0' }), B('effacer_ecran')),
+      QUAND('ia_lorsque_reconnu', { TYPE: 'vision', CLASSE: 'Chat' }, ICONE('HEART'))],
+  },
+  {
+    t: 'ia_micro',
+    titre: 'allumer / éteindre le micro',
+    sert: '**allumer** : allume le micro de l\'ordinateur et **lance la reconnaissance des sons** du panneau IA, comme le bouton « Démarrer la comparaison ». **éteindre** : l\'arrête.',
+    util: [
+      'Choisissez **allumer** ou **éteindre** dans la liste.',
+      'Placez le bloc dans « au démarrage » ou dans un bloc « lorsque » (un bouton, par exemple).',
+    ],
+    savoir: [
+      'Le panneau IA doit être réglé sur « Des sons ou des mots », avec **au moins 2 classes** qui ont des exemples.',
+      'Si la reconnaissance ne peut pas démarrer, un message l\'explique dans la console.',
+      'La reconnaissance se fait **sur l\'ordinateur** : la carte demande seulement de la lancer. Avec la vraie carte, la console doit être **connectée** (bouton « Connecter ») et EasyBloc doit rester ouvert.',
+    ],
+    legende: 'Le micro s\'allume au démarrage et la reconnaissance des sons commence. Quand il reconnaît « Clap », un fantôme s\'affiche.',
+    exemple: [
+      START(B('ia_micro', { ETAT: '1' })),
+      QUAND('ia_lorsque_reconnu', { TYPE: 'son', CLASSE: 'Clap' }, ICONE('GHOST'))],
+  },
+  {
     t: 'ia_lorsque_reconnu',
     titre: 'lorsque l\'IA … reconnaît …',
     sert: 'Exécute les blocs placés à l\'intérieur quand l\'IA **reconnaît la classe choisie** : un objet, un geste ou une position avec la caméra (**vision**), un son ou un mot avec le micro (**son**).',
@@ -1935,7 +1985,7 @@ window.FICHES = [
   {
     t: 'ia_classe_est',
     titre: 'l\'IA … reconnaît …',
-    sert: 'Renvoie **vrai** tant que la dernière classe reconnue par l\'IA (caméra ou micro) est celle choisie, **faux** sinon.',
+    sert: 'Renvoie **vrai** tant que la classe reconnue par l\'IA (caméra ou micro) est celle choisie, **faux** sinon.',
     valeur: 'logique',
     util: [
       'Choisissez **vision** ou **son**, puis la classe.',
@@ -1949,7 +1999,7 @@ window.FICHES = [
   },
   {
     t: 'ia_derniere_classe',
-    titre: 'dernière classe reconnue par l\'IA …',
+    titre: 'classe reconnue par l\'IA …',
     sert: 'Renvoie le **nom de la dernière classe** reconnue par l\'IA (caméra ou micro), ou un texte vide si rien n\'est reconnu.',
     valeur: 'texte',
     util: [
@@ -1981,10 +2031,10 @@ window.FICHES = [
   },
   {
     t: 'ia_qr_lorsque_lu',
-    titre: 'lorsqu\'un code QR est lu',
+    titre: 'lorsqu\'un QR code est lu',
     sert: 'Exécute les blocs placés à l\'intérieur **à chaque nouveau QR code** (ou code-barres) lu par la caméra de l\'ordinateur.',
     util: [
-      'Posez ce bloc seul dans l\'espace de travail ; à l\'intérieur, lisez le texte avec le bloc « texte du dernier code QR lu ».',
+      'Posez ce bloc seul dans l\'espace de travail ; à l\'intérieur, lisez le texte avec le bloc « texte du code lu ».',
     ],
     savoir: [
       'La lecture se fait **sur l\'ordinateur** : dans la fenêtre IA, onglet « QR code », cliquez sur « ▶ Lire les codes ». La carte reçoit le texte par le **câble USB**.',
@@ -1995,7 +2045,7 @@ window.FICHES = [
   },
   {
     t: 'ia_qr_visible',
-    titre: 'un code QR est visible',
+    titre: 'un QR code ou code-barres est lu',
     sert: 'Renvoie **vrai** tant que la caméra de l\'ordinateur voit un QR code (ou un code-barres), **faux** sinon.',
     valeur: 'logique',
     util: [
@@ -2012,11 +2062,11 @@ window.FICHES = [
   },
   {
     t: 'ia_qr_texte',
-    titre: 'texte du dernier code QR lu',
+    titre: 'texte du code lu',
     sert: 'Renvoie le **texte** contenu dans le dernier QR code (ou code-barres) lu, ou un texte vide si aucun code n\'a été lu.',
     valeur: 'texte',
     util: [
-      'Placez ce bloc dans le bloc « lorsqu\'un code QR est lu » pour réagir à chaque code.',
+      'Placez ce bloc dans le bloc « lorsqu\'un QR code est lu » pour réagir à chaque code.',
     ],
     savoir: [
       'Le texte arrive **sans accents** (« Élève » devient « Eleve ») et coupé à **60 caractères**.',
@@ -2970,12 +3020,29 @@ window.FICHES = [
     sert: 'Renvoie l\'**heure** de l\'horloge temps réel sous forme de **texte** « hh:mm:ss », par exemple « 08:05:30 ».',
     valeur: 'texte',
     util: [
-      'Affichez le texte sur la matrice de LED (bloc « faire défiler ») ou sur un écran (LCD, OLED…).',
+      'Affichez le texte sur la matrice de LED (bloc « matrice LED : faire défiler ») ou sur un écran (LCD, OLED…).',
     ],
     savoir: [
       'Les nombres plus petits que 10 sont écrits avec un **0 devant** : 8 h 5 devient « 08:05 ».',
     ],
     legende: 'L\'horloge est réglée une fois au démarrage, puis l\'heure défile toutes les 5 secondes.',
+  },
+  {
+    t: 'grove_mux_canal',
+    titre: 'sur le canal … du multiplexeur I2C',
+    sert: 'Fait fonctionner **ensemble deux modules I2C qui ont la même adresse**, par exemple deux écrans LCD : chacun est branché sur son **canal** du multiplexeur I2C Grove 8 canaux (TCA9548A).',
+    util: [
+      'Branchez le multiplexeur sur le port **I2C** de la carte, puis chaque module sur la prise de son canal (**CH0 à CH7**).',
+      'Choisissez le canal dans la liste du bloc, puis placez **dedans** les blocs du module branché sur ce canal.',
+      'Un module par canal : un bloc « sur le canal 0 » pour le premier écran, un bloc « sur le canal 1 » pour le second.',
+    ],
+    savoir: [
+      'Le bloc **ouvre** le canal, exécute les blocs qu\'il contient, puis **referme** le multiplexeur (ou revient au canal d\'avant).',
+      'Deux modules à la même adresse sur le bus de la carte : le montage les entoure de rouge et propose « **Utiliser le multiplexeur I2C** », qui range chacun sur son canal.',
+      'Les modules dont l\'adresse est différente (écran OLED, horloge…) peuvent rester branchés sur la carte, sans multiplexeur.',
+      'Dans le simulateur, chaque écran LCD du montage montre le texte de **son canal** ; le tableau « Périphériques » montre le dernier écran utilisé.',
+    ],
+    legende: 'Le premier écran (canal 0) affiche « Écran 1 », le second (canal 1) affiche « Écran 2 ».',
   },
   // ═══════════════ Logique ═══════════════
   {
@@ -3177,14 +3244,16 @@ window.FICHES = [
   {
     t: 'math_racine',
     titre: 'racine carrée …',
-    sert: 'Renvoie la **racine carrée** d\'un nombre : la racine carrée de 16 est 4, car 4 × 4 = 16.',
+    sert: 'Renvoie la **racine carrée** d\'un nombre (celle de 16 est 4, car 4 × 4 = 16), ou une autre fonction choisie dans le menu.',
     valeur: 'nombre',
     util: [
+      'Choisissez la fonction dans le menu : **racine carrée**, **ln** (logarithme népérien), **log10** (logarithme décimal), **e^** (exponentielle) ou **10^** (puissance de 10).',
       'Accrochez le nombre.',
     ],
     savoir: [
       'Le résultat est un nombre à virgule (4.0).',
-      'La racine carrée d\'un nombre **négatif** arrête le programme avec une erreur.',
+      'La racine carrée, ln et log10 d\'un nombre **négatif** (ou de 0 pour ln et log10) arrêtent le programme avec une erreur.',
+      'log10(1000) = 3 et 10^3 = 1000 : ce sont des fonctions inverses, comme ln et e^.',
     ],
     legende: 'Au démarrage, la racine carrée de 16 (soit 4) s\'affiche.',
   },
@@ -3247,7 +3316,7 @@ window.FICHES = [
   },
   {
     t: 'math_map',
-    titre: 'projeter … de … et … à … et …',
+    titre: 'transformer la valeur … de … à … vers … à …',
     sert: 'Transforme une valeur d\'une **plage** de départ vers une autre plage : par exemple une mesure de 0 à 1023 en une valeur de 0 à 4.',
     valeur: 'nombre',
     util: [
@@ -3271,6 +3340,39 @@ window.FICHES = [
       '180° correspondent à π radians (environ 3,14).',
     ],
     legende: 'Au démarrage, 180 degrés convertis en radians (environ 3,14) s\'affichent.',
+  },
+  {
+    t: 'texte_en_nombre',
+    titre: 'convertir le texte … en nombre',
+    sert: 'Convertit un **texte** (par exemple « 3.14 » ou un message reçu par radio) en **nombre décimal**.',
+    valeur: 'nombre',
+    util: [
+      'Accrochez le texte : un bloc de texte, une variable ou un message reçu.',
+      'Le résultat se compare ou se calcule comme n\'importe quel nombre.',
+    ],
+    savoir: [
+      'Le séparateur décimal est le **point** : « 3.14 », pas « 3,14 ».',
+      'Un texte qui n\'est pas un nombre (« bonjour ») **arrête le programme** avec une erreur.',
+    ],
+    legende: 'Au démarrage, le texte « 3.14 » est converti en nombre, puis 1 lui est ajouté : 4.14 s\'affiche.',
+    exemple: [START(AFF(B('math_arithmetic', { OP: 'ADD' }, { A: V(B('texte_en_nombre', null, { TEXTE: T('3.14') })), B: N(1) })))],
+  },
+  {
+    t: 'conversion_base',
+    titre: 'convertir … de la base … vers la base …',
+    sert: 'Écrit un nombre dans une **autre base** : 10 (décimal), 16 (hexadécimal) ou 2 (binaire).',
+    valeur: 'texte',
+    util: [
+      'Accrochez le nombre, puis choisissez la base de départ et la base d\'arrivée.',
+      'Un nombre en base 16 ou en base 2 s\'écrit dans un bloc de **texte** : « FF », « 1010 ».',
+    ],
+    savoir: [
+      '255 s\'écrit « FF » en base 16 et « 11111111 » en base 2.',
+      'Le résultat est un **texte**. Pour calculer avec un résultat en base 10, utilisez « convertir le texte … en nombre ».',
+      'Un nombre (bloc de Maths, variable) est toujours lu en base 10.',
+    ],
+    legende: 'Au démarrage, 10 écrit en binaire (« 1010 ») défile.',
+    exemple: [START(DEFILE(B('conversion_base', { DE: '10', VERS: '2' }, { VALEUR: N(10) })))],
   },
 
   // ═══════════════ Texte ═══════════════
@@ -3303,6 +3405,36 @@ window.FICHES = [
     ],
     legende: 'Au démarrage, la carte fait défiler « Temp : » suivi de la température.',
     exemple: [START(DEFILE(Object.assign(B('text_join', null, { ADD0: T('Temp : '), ADD1: V(B('capteur_temperature')) }), { extraState: { itemCount: 2 } })))],
+  },
+  {
+    t: 'text_isEmpty',
+    titre: '… est vide',
+    sert: 'Indique si un **texte est vide**, c\'est-à-dire s\'il ne contient aucun caractère.',
+    valeur: 'logique',
+    util: [
+      'Accrochez le texte à tester : un bloc de texte, une variable ou un message reçu.',
+      'Placez le bloc dans un « si » pour agir seulement quand le texte est vide (ou non).',
+    ],
+    savoir: [
+      'Un texte qui contient seulement une espace « » **n\'est pas vide**.',
+    ],
+    legende: 'Au démarrage, la carte vérifie si le texte vide est vide : la matrice affiche « True » (vrai, en anglais).',
+    exemple: [START(AFF(B('text_isEmpty', null, { VALUE: T('') })))],
+  },
+  {
+    t: 'texte_nb_caracteres',
+    titre: 'nombre de caractères de …',
+    sert: '**Compte les caractères** d\'un texte : lettres, chiffres, espaces et ponctuation.',
+    valeur: 'nombre',
+    util: [
+      'Accrochez le texte : un bloc de texte, une variable ou un message reçu.',
+    ],
+    savoir: [
+      '« Bonjour ! » compte **9 caractères** : l\'espace et le point d\'exclamation comptent aussi.',
+      'Un texte vide compte 0 caractère.',
+    ],
+    legende: 'Au démarrage, le nombre de caractères de « Bonjour ! » (9) s\'affiche.',
+    exemple: [START(AFF(B('texte_nb_caracteres', null, { TEXTE: T('Bonjour !') })))],
   },
 
   // ═══════════════ Variables ═══════════════
@@ -3527,6 +3659,21 @@ window.FICHES = [
     legende: 'Au démarrage, la carte cherche « Sam » dans la liste « prenoms » et affiche sa position : 2.',
     exemple: [START(DEF('prenoms', LISTE(T('Léa'), T('Sam'), T('Noé'))),
       AFF(B('lists_indexOf', { END: 'FIRST' }, { VALUE: V(VAR('prenoms')), FIND: T('Sam') })))],
+  },
+  {
+    t: 'controls_forEach',
+    titre: 'pour chaque élément … dans la liste …',
+    sert: 'Répète ses blocs **une fois pour chaque élément** de la liste ; la variable prend tour à tour la valeur de chaque élément.',
+    util: [
+      'Le bloc arrive avec la variable « liste » déjà branchée : remplacez-la par votre liste.',
+      'Dans « faire », utilisez la variable de l\'élément (« i » par défaut) : elle vaut le premier élément, puis le deuxième…',
+    ],
+    savoir: [
+      'Avec une liste vide, les blocs de « faire » ne s\'exécutent pas.',
+    ],
+    legende: 'Au démarrage, les trois prénoms de la liste défilent l\'un après l\'autre.',
+    exemple: [START(DEF('prenoms', LISTE(T('Léa'), T('Sam'), T('Noé'))),
+      B('controls_forEach', { VAR: { name: 'prenom' } }, { LIST: V(VAR('prenoms')), DO: S(DEFILE(VAR('prenom'))) }))],
   },
   {
     t: 'lists_getIndex',
@@ -3821,5 +3968,205 @@ window.FICHES = [
     ],
     legende: 'Les LED de la carte clignotent en jaune, une demi-seconde allumées, une demi-seconde éteintes.',
     exemple: [LOOP(B('bitmaker_leds', { COULEUR: '0xFFFF00' }), ATT(0.5), B('bitmaker_leds_eteindre'), ATT(0.5))],
+  },
+  // ═══════════════ Kitronik (catégorie « Kitronik », Fichier > Extensions) et code brut (nov. 2026) ═══════════════
+  {
+    t: 'stopbit_etat',
+    titre: 'STOP:bit : mettre le feu sur …',
+    sert: 'Met le **feu tricolore Kitronik STOP:bit** dans l\'un des quatre états d\'un feu de circulation : **Stop** (rouge), **Prêt à démarrer** (rouge et orange), **Passez** (vert), **Prêt à s\'arrêter** (orange).',
+    util: [
+      'Ajoutez d\'abord la STOP:bit avec **Fichier > Extensions** : ses blocs apparaissent dans la catégorie **Kitronik**.',
+      'Choisissez l\'état dans la liste du bloc, puis ajoutez le bloc « attendre » pour le garder quelques secondes.',
+    ],
+    savoir: [
+      'Les feux qui ne font pas partie de l\'état choisi **s\'éteignent**.',
+      'Carte vissée sur la micro:bit : rouge sur **P0**, orange sur **P1**, vert sur **P2**. Reliée par des fils, choisissez les broches avec le bloc « STOP:bit : câbler ».',
+    ],
+    legende: 'Le feu passe au rouge 3 secondes, rouge et orange 1 seconde, vert 3 secondes, puis orange 1 seconde, et recommence.',
+  },
+  {
+    t: 'stopbit_led',
+    titre: 'STOP:bit : feu … …',
+    sert: 'Allume ou éteint **un seul feu** de la **STOP:bit** (rouge, orange ou vert), sans toucher aux deux autres.',
+    util: [
+      'Choisissez la couleur du feu, puis **allumé** ou **éteint**.',
+    ],
+    savoir: [
+      'Pour un vrai feu de circulation, le bloc « STOP:bit : mettre le feu sur … » est plus simple : il règle les trois feux à la fois.',
+      'Rouge sur **P0**, orange sur **P1**, vert sur **P2** (carte vissée sur la micro:bit).',
+    ],
+    legende: 'Le feu orange clignote toutes les demi-secondes, comme un feu en panne.',
+  },
+  {
+    t: 'stopbit_eteindre',
+    titre: 'STOP:bit : éteindre les trois feux',
+    sert: '**Éteint** le rouge, l\'orange et le vert de la **STOP:bit**.',
+    util: [
+      'Placez-le à la fin d\'un cycle, ou quand le programme doit arrêter le feu.',
+    ],
+    savoir: [
+      'Le feu reste éteint jusqu\'au prochain bloc STOP:bit qui allume un feu.',
+    ],
+    legende: 'Le feu passe au rouge 3 secondes, rouge et orange 1 seconde, vert 3 secondes, puis orange 1 seconde, et recommence.',
+  },
+  {
+    t: 'stopbit_cablage',
+    titre: 'STOP:bit : câbler rouge sur … orange sur … vert sur …',
+    sert: 'Indique sur quelles **broches** sont reliés les trois feux de la **STOP:bit** quand elle est branchée **par des fils** (pinces crocodile ou câbles) au lieu d\'être vissée sur la carte.',
+    util: [
+      'Posez-le **une seule fois**, dans le bloc « au démarrage », avant les autres blocs STOP:bit.',
+      'Choisissez la broche de chaque feu. Le clic droit « Câbler automatiquement » peut aussi le faire pour vous.',
+    ],
+    savoir: [
+      'Sans ce bloc, la carte garde les broches de Kitronik : **P0, P1, P2**.',
+      'Il sert surtout avec la **Motor:bit**, ou avec le LAMP:bit et l\'ACCESS:bit, qui prennent aussi P0 à P2.',
+      'Une broche de la **matrice de LED** (P3, P4, P6, P7, P9, P10) **éteint la matrice**.',
+    ],
+    legende: 'Trois cartes Kitronik reliées par des fils à la Motor:bit. Bouton A : le feu passe au vert, la barrière se lève 3 secondes, puis feu rouge et barrière baissée. La lampe s\'allume quand il fait sombre.',
+  },
+  {
+    t: 'lampbit_lampe',
+    titre: 'LAMP:bit : lampe …',
+    sert: 'Allume ou éteint la **lampe** du lampadaire **Kitronik LAMP:bit**.',
+    util: [
+      'Ajoutez d\'abord le LAMP:bit avec **Fichier > Extensions** : ses blocs apparaissent dans la catégorie **Kitronik**.',
+      'Choisissez **allumée** ou **éteinte**.',
+    ],
+    savoir: [
+      'La lampe est sur la broche **P0** quand la carte est vissée sur la micro:bit.',
+      'Associé au bloc « LAMP:bit : il fait sombre », il fait un lampadaire automatique.',
+    ],
+    legende: 'La lampe s\'allume quand il fait sombre (lumière sous 350) et s\'éteint quand il fait jour.',
+  },
+  {
+    t: 'lampbit_lumiere',
+    titre: 'LAMP:bit : niveau de lumière',
+    sert: 'Mesure la **lumière** reçue par le capteur du **LAMP:bit**.',
+    valeur: 'nombre',
+    util: [
+      'Branchez-le là où on attend un nombre : dans le bloc « matrice LED : afficher », ou dans une comparaison avec le bloc « si ».',
+    ],
+    savoir: [
+      'La valeur va de **0** (noir) à **1023** (très éclairé). Le capteur est sur la broche **P1**.',
+      'Dans le simulateur, le curseur **« Lumière ambiante »** de la section LAMP:bit règle cette valeur.',
+    ],
+    legende: 'La lampe s\'allume quand il fait sombre (lumière sous 350) et s\'éteint quand il fait jour.',
+  },
+  {
+    t: 'lampbit_sombre',
+    titre: 'LAMP:bit : il fait sombre (lumière sous …)',
+    sert: 'Dit s\'il **fait sombre** : la lumière mesurée par le **LAMP:bit** est plus petite que le seuil écrit dans le bloc.',
+    valeur: 'logique',
+    util: [
+      'Branchez-le dans un bloc « si ».',
+      'Écrivez le seuil, de 0 à 1023 : Kitronik propose **350**.',
+    ],
+    savoir: [
+      'Un seuil plus **grand** allume la lampe plus tôt, quand il fait encore un peu jour.',
+    ],
+    legende: 'La lampe s\'allume quand il fait sombre (lumière sous 350) et s\'éteint quand il fait jour.',
+  },
+  {
+    t: 'lampbit_cablage',
+    titre: 'LAMP:bit : câbler lampe sur … capteur de lumière sur …',
+    sert: 'Indique sur quelles **broches** sont reliés la lampe et le capteur de lumière du **LAMP:bit** quand il est branché **par des fils**.',
+    util: [
+      'Posez-le **une seule fois**, dans le bloc « au démarrage », avant les autres blocs LAMP:bit.',
+      'Choisissez la broche de la lampe et celle du capteur.',
+    ],
+    savoir: [
+      'Sans ce bloc, la carte garde les broches de Kitronik : lampe sur **P0**, capteur sur **P1**.',
+      'Le capteur a besoin d\'une **entrée analogique** : P0, P1, P2, P3, P4 ou P10.',
+      'Une broche de la **matrice de LED** (P3, P4, P6, P7, P9, P10) **éteint la matrice**.',
+    ],
+    legende: 'Trois cartes Kitronik reliées par des fils à la Motor:bit. Bouton A : le feu passe au vert, la barrière se lève 3 secondes, puis feu rouge et barrière baissée. La lampe s\'allume quand il fait sombre.',
+  },
+  {
+    t: 'accessbit_barriere',
+    titre: 'ACCESS:bit : … la barrière',
+    sert: '**Lève** ou **baisse** la barrière de la **Kitronik ACCESS:bit**, actionnée par un servomoteur.',
+    util: [
+      'Ajoutez d\'abord l\'ACCESS:bit avec **Fichier > Extensions** : ses blocs apparaissent dans la catégorie **Kitronik**.',
+      'Choisissez **lever** ou **baisser**.',
+    ],
+    savoir: [
+      'Le bloc **attend 1 seconde**, le temps du mouvement, puis le programme continue.',
+      'Lever = **0°**, baisser = **90°**. Le servomoteur est sur la broche **P0**.',
+    ],
+    legende: 'Appuyer sur A : deux bips courts, la barrière se lève, reste levée 3 secondes, puis un bip long et elle se baisse.',
+  },
+  {
+    t: 'accessbit_bip',
+    titre: 'ACCESS:bit : … … fois',
+    sert: 'Fait sonner le **buzzer** de l\'**ACCESS:bit**, de 1 à 10 fois.',
+    util: [
+      'Choisissez **bip court** (0,2 s) ou **bip long** (0,8 s), puis écrivez le nombre de bips.',
+    ],
+    savoir: [
+      'Un silence de même durée suit chaque bip. Le programme attend la fin des bips avant de continuer.',
+      'Le buzzer est sur la broche **P1**.',
+    ],
+    legende: 'Appuyer sur A : deux bips courts, la barrière se lève, reste levée 3 secondes, puis un bip long et elle se baisse.',
+  },
+  {
+    t: 'accessbit_cablage',
+    titre: 'ACCESS:bit : câbler servomoteur sur … buzzer sur …',
+    sert: 'Indique sur quelles **broches** sont reliés le servomoteur de la barrière et le buzzer de l\'**ACCESS:bit** quand elle est branchée **par des fils**.',
+    util: [
+      'Posez-le **une seule fois**, dans le bloc « au démarrage », avant les autres blocs ACCESS:bit.',
+      'Choisissez la broche du servomoteur et celle du buzzer.',
+    ],
+    savoir: [
+      'Sans ce bloc, la carte garde les broches de Kitronik : servomoteur sur **P0**, buzzer sur **P1**.',
+      'Sur la **Motor:bit**, le servomoteur préfère une broche **G-VCC-S** (P13 à P16, sélecteur VCC sur 5 V).',
+    ],
+    legende: 'Trois cartes Kitronik reliées par des fils à la Motor:bit. Bouton A : le feu passe au vert, la barrière se lève 3 secondes, puis feu rouge et barrière baissée. La lampe s\'allume quand il fait sombre.',
+  },
+  {
+    t: 'code_brut',
+    titre: 'code …',
+    sert: 'Garde une **ligne de MicroPython** qu\'EasyBloc n\'a pas su transformer en blocs, quand vous ouvrez un fichier .py.',
+    util: [
+      'Vous n\'avez pas à le poser vous-même : il apparaît à l\'ouverture d\'un programme écrit en MicroPython.',
+      'Lisez la ligne : remplacez-la si possible par les vrais blocs, puis supprimez ce bloc.',
+    ],
+    savoir: [
+      'La ligne est **recopiée telle quelle** dans le programme envoyé à la carte : elle fonctionne si le MicroPython est correct.',
+      'Le **simulateur** ne sait pas toujours l\'exécuter.',
+    ],
+    legende: 'Au démarrage, la carte joue l\'air « Joyeux anniversaire » avec une ligne de MicroPython gardée telle quelle.',
+    exemple: [START(B('code_brut', { CODE: 'music.play(music.BIRTHDAY)' }))],
+  },
+  {
+    t: 'expression_brute',
+    titre: '( … )',
+    sert: 'Garde une **valeur écrite en MicroPython** (un calcul, une mesure) qu\'EasyBloc n\'a pas su transformer en blocs, quand vous ouvrez un fichier .py.',
+    valeur: 'nombre',
+    util: [
+      'Vous n\'avez pas à le poser vous-même : il apparaît à l\'ouverture d\'un programme écrit en MicroPython.',
+      'Remplacez-le si possible par le vrai bloc, puis supprimez-le.',
+    ],
+    savoir: [
+      'Ce qui est écrit est **recopié tel quel** dans le programme envoyé à la carte.',
+      'Le **simulateur** ne sait pas toujours le calculer.',
+    ],
+    legende: 'La carte affiche sans fin la valeur lue sur la broche P0, écrite en MicroPython.',
+    exemple: [LOOP(AFF(B('expression_brute', { CODE: 'pin0.read_analog()' })), ATT(1))],
+  },
+  {
+    t: 'controls_flow_statements',
+    titre: 'sortir de la boucle / passer à l\'itération suivante',
+    sert: 'À l\'intérieur d\'une boucle, **sort de la boucle** tout de suite, ou **passe au tour suivant** sans finir celui-ci.',
+    util: [
+      'Placez-le dans une boucle (« répéter », « tant que », « compter de… »), le plus souvent dans un bloc « si ».',
+      'Choisissez dans sa liste : **sortir de la boucle** ou **passer à l\'itération suivante**.',
+    ],
+    savoir: [
+      'Hors d\'une boucle, le bloc ne fait rien : Blockly le signale par un avertissement.',
+      'Après « sortir de la boucle », le programme continue avec les blocs placés **sous** la boucle.',
+    ],
+    legende: 'Le cœur clignote jusqu\'à 10 fois ; un appui sur le bouton A arrête la boucle plus tôt, puis la matrice s\'efface.',
+    exemple: [START(Object.assign(B('controls_repeat_ext', null, { TIMES: N(10), DO: S(ICONE('HEART'), ATT(0.5), B('effacer_ecran'), ATT(0.5),
+               SI(BOUTON('a'), S(B('controls_flow_statements', { FLOW: 'BREAK' })))) })), B('effacer_ecran'))],
   },
 ];

@@ -43,7 +43,10 @@ const resserrer = t => String(t).replace(/\s+/g, ' ').trim();
 window.tr = function (texte, vars) {
     let s = texte;
     if (anglais && typeof texte === 'string') {
+        const bords = texte.match(/^(\s*)([\s\S]*?)(\s*)$/);
         if (a(texte)) s = D()[texte];
+        // Libelle de bloc avec une espace devant ou derriere (« orange sur ») : on traduit le texte sans ses bords.
+        else if ((bords[1] || bords[3]) && a(bords[2])) s = bords[1] + D()[bords[2]] + bords[3];
         else if (/\s\s|\n/.test(texte)) {
             if (!clesResserrees) {
                 clesResserrees = {};
@@ -147,6 +150,9 @@ if (anglais && window.Blockly) {
                 return eleve ? options.map(o => (Array.isArray(o) && o[0] === '✎ autre nom…') ? [window.tr(o[0]), o[1]] : o) : traduireOptions(options);
             };
             else if (Array.isArray(g)) champ.menuGenerator_ = traduireOptions(g);
+            // Debut ou fin commun a tous les choix (« des » de « des degrés en radians ») : Blockly l'a sorti du menu.
+            if (typeof champ.prefixField === 'string' && champ.prefixField) champ.prefixField = window.tr(champ.prefixField);
+            if (typeof champ.suffixField === 'string' && champ.suffixField) champ.suffixField = window.tr(champ.suffixField);
             try { champ.setValue(champ.getValue()); } catch (e) { /* texte affiche mis a jour au prochain rendu */ }
         } else if (Blockly.FieldLabel && champ instanceof Blockly.FieldLabel) {
             const v = champ.getValue();
@@ -267,6 +273,7 @@ if (anglais) {
         // Nom du programme : son texte (celui de l'eleve) n'est jamais traduit, mais son nom pour les lecteurs d'ecran oui
         const nomFichier = document.getElementById('nom-fichier');
         if (nomFichier) nomFichier.setAttribute('aria-label', window.tr('Nom du fichier'));
+        if (nomFichier && nomFichier.getAttribute('placeholder')) nomFichier.setAttribute('placeholder', window.tr(nomFichier.getAttribute('placeholder')));
         obs.observe(document.body, OPTIONS_OBS);
     });
 }

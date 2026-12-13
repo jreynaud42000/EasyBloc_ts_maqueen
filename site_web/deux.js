@@ -173,11 +173,23 @@ export async function genererFichierHexFinal(codePython) {
 
   // 3. Le programme est écrit sous le nom `main.py` : c'est celui que la carte
   //    exécute au démarrage.
-  systemeDeFichiers.write('main.py', codePython);
-
-  const systemeDeFichiersHex = Array.isArray(entree)
-    ? systemeDeFichiers.getUniversalHex()
-    : systemeDeFichiers.getIntelHex();
+  // Programme trop gros (pilotes de plusieurs modules Grove...) : microbit-fs repond en anglais
+  // « There is no storage space left. » ; l'eleve recoit a la place un message qu'il peut comprendre.
+  // (L'erreur peut survenir a l'ecriture ou a la fabrication du hex : la place est verifiee pour chaque carte, V1 et V2.)
+  let systemeDeFichiersHex;
+  try {
+    systemeDeFichiers.write('main.py', codePython);
+    systemeDeFichiersHex = Array.isArray(entree)
+      ? systemeDeFichiers.getUniversalHex()
+      : systemeDeFichiers.getIntelHex();
+  } catch (erreur) {
+    if (/storage space/i.test(String(erreur && erreur.message))) {
+      const ko = Math.ceil(new Blob([codePython]).size / 1024);
+      const tr = window.tr || (t => t);
+      throw new Error(tr('Programme trop gros pour la carte ({n} Ko, environ 20 Ko au maximum) : retirez des blocs ou des modules, puis réessayez.').replace('{n}', ko));
+    }
+    throw erreur;
+  }
 
   // 4. Fusion finale au format universel.
   return fusionnerHex(firmwareDeBase, systemeDeFichiersHex);

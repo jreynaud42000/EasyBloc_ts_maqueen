@@ -1,6 +1,6 @@
 {
   "titre": "Exercices pas à pas",
-  "aide_enseignant": "Ce fichier se modifie avec un éditeur de texte. Chaque exercice a : id (unique, ne plus le changer une fois utilisé : la progression des élèves s'y rattache), titre, consigne, indices (3, du plus vague au plus précis), regle (voir ci-dessous), solution (blocs au format Blockly, facultatif) et points (facultatif, 1 par défaut). Règle = un bloc à trouver : bloc (type ou liste de types), champ {NOM: valeur}, dans [types du bloc racine], ancetre (type d'un bloc parent), contient (bloc ou liste de blocs à trouver à l'intérieur), min (nombre minimal, 1 par défaut), entrees {ENTREE: nombre}, leds_min, texte_sauf. Plusieurs règles se combinent avec tous: [...] ou ou: [...]. Un niveau peut porter apres (id d'un exercice) : il s'ouvre dès que cet exercice est fait, indépendamment des niveaux voisins (niveaux 9 à 12, un par robot, ouverts après l'exercice 8.4).",
+  "aide_enseignant": "Ce fichier se modifie avec un éditeur de texte. Chaque exercice a : id (unique, ne plus le changer une fois utilisé : la progression des élèves s'y rattache), titre, consigne, indices (3, du plus vague au plus précis), regle (voir ci-dessous), solution (blocs au format Blockly, facultatif) et points (facultatif, 1 par défaut). Règle = un bloc à trouver : bloc (type ou liste de types), champ {NOM: valeur}, dans [types du bloc racine], ancetre (type d'un bloc parent), contient (bloc ou liste de blocs à trouver à l'intérieur), min (nombre minimal, 1 par défaut), entrees {ENTREE: nombre}, leds_min, texte_sauf. Plusieurs règles se combinent avec tous: [...] ou ou: [...]. Niveau lié à des extensions (nov. 2026) : « extensions » [noms des extensions, ex. \"STOP:bit\"] le propose seulement quand elles sont toutes ajoutées (Fichier > Extensions) ; « independant »: true ouvre son premier exercice sans avoir fini les niveaux précédents. Kit pergola (déc. 2026) : niveau « ts1 », extension « Pergola ». Kit portail à bras articulé (déc. 2026) : niveau « ts2 », extension « Portail » ; « G5 » part d'un programme en panne à réparer. Vue Réseau (nov. 2026) : « regle » {\"reseau\": …} vérifie le plan (appareils_min {type: n}, ping {de, vers}, web {de, vers}, sans_conflit, carte_associee, page_sauf) et ce qui s'y est vraiment passé (ping_envoye / web_envoye {de, vers}, ts_recu, mqtt_publie {sujet}, mqtt_remis {sujet, carte}) ; un appareil se désigne par son nom ou par « type:microbit » ; « depart_reseau » et « solution_reseau » posent un plan, « ouvrir_reseau »: true ouvre la vue Un niveau peut porter apres (id d'un exercice) : il s'ouvre dès que cet exercice est fait, indépendamment des niveaux voisins (niveaux 9 à 12, un par robot, ouverts après l'exercice 8.4).",
   "niveaux": [
     {
       "id": "n1",
@@ -13,8 +13,8 @@
           "consigne": "Fais apparaître un cœur sur la matrice de LED dès que le programme démarre.",
           "indices": [
             "Les blocs d'affichage sont rangés dans la catégorie « Matrice LED ».",
-            "Il faut le bloc « afficher l'icône », à glisser à l'intérieur du bloc « au démarrage ».",
-            "Dans « au démarrage », pose « afficher l'icône » et choisis « Cœur » dans la liste. Lance ensuite la simulation."
+            "Il faut le bloc « matrice LED : afficher le motif », à glisser à l'intérieur du bloc « au démarrage ».",
+            "Dans « au démarrage », pose « matrice LED : afficher le motif » et choisis « Cœur » dans la liste. Lance ensuite la simulation."
           ],
           "regle": { "bloc": "afficher_icone", "champ": { "ICONE": "HEART" }, "dans": ["au_demarrage"] },
           "solution": { "blocks": [ { "type": "au_demarrage", "x": 40, "y": 40, "inputs": { "DO": { "block": { "type": "afficher_icone", "fields": { "ICONE": "HEART" } } } }, "next": { "block": { "type": "boucle_infinie" } } } ] }
@@ -25,8 +25,8 @@
           "consigne": "Fais défiler ton prénom sur la carte (change le texte « Bonjour ! »).",
           "indices": [
             "Pour écrire du texte, regarde encore dans la catégorie « Matrice LED ».",
-            "Le bloc « faire défiler » contient un texte : clique dessus pour le modifier.",
-            "Pose « faire défiler » dans « au démarrage », puis remplace « Bonjour ! » par ton prénom."
+            "Le bloc « matrice LED : faire défiler » contient un texte : clique dessus pour le modifier.",
+            "Pose « matrice LED : faire défiler » dans « au démarrage », puis remplace « Bonjour ! » par ton prénom."
           ],
           "regle": { "bloc": "faire_defiler", "dans": ["au_demarrage"], "texte_sauf": "Bonjour !" },
           "solution": { "blocks": [ { "type": "au_demarrage", "x": 40, "y": 40, "inputs": { "DO": { "block": { "type": "faire_defiler", "inputs": { "VALEUR": { "block": { "type": "text", "fields": { "TEXT": "Léa" } } } } } } }, "next": { "block": { "type": "boucle_infinie" } } } ] }
@@ -37,8 +37,8 @@
           "consigne": "Dessine ta propre image sur la matrice : allume au moins 3 LED.",
           "indices": [
             "Cherche encore dans « Matrice LED », mais pas l'icône cette fois.",
-            "Le bloc « afficher l'image » a une grille de 25 cases à cocher.",
-            "Pose « afficher l'image » dans « au démarrage » et coche les cases des LED que tu veux allumer (au moins trois)."
+            "Le bloc « matrice LED : afficher l'image » a une grille de 25 cases à cocher.",
+            "Pose « matrice LED : afficher l'image » dans « au démarrage » et coche les cases des LED que tu veux allumer (au moins trois)."
           ],
           "regle": { "bloc": "afficher_image_matrice", "dans": ["au_demarrage"], "leds_min": 3 },
           "solution": { "blocks": [ { "type": "au_demarrage", "x": 40, "y": 40, "inputs": { "DO": { "block": { "type": "afficher_image_matrice", "fields": { "LED_2_0": "TRUE", "LED_2_1": "TRUE", "LED_2_2": "TRUE", "LED_2_3": "TRUE", "LED_2_4": "TRUE" } } } }, "next": { "block": { "type": "boucle_infinie" } } } ] }
@@ -49,8 +49,8 @@
           "consigne": "Au démarrage, fais défiler le mot « Bonjour », puis affiche l'icône « Heureux ».",
           "indices": [
             "Les deux blocs sont dans la catégorie « Matrice LED ». L'ordre des blocs compte : le premier s'exécute d'abord.",
-            "Il faut « faire défiler » puis « afficher l'icône », l'un sous l'autre.",
-            "Dans « au démarrage » : « faire défiler » avec le texte « Bonjour », puis en dessous « afficher l'icône » Heureux."
+            "Il faut « matrice LED : faire défiler » puis « matrice LED : afficher le motif », l'un sous l'autre.",
+            "Dans « au démarrage » : « matrice LED : faire défiler » avec le texte « Bonjour », puis en dessous « matrice LED : afficher le motif » Heureux."
           ],
           "regle": {"tous": [{"bloc": "faire_defiler", "dans": ["au_demarrage"]}, {"bloc": "afficher_icone", "champ": {"ICONE": "HAPPY"}, "dans": ["au_demarrage"]}]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "faire_defiler", "inputs": {"VALEUR": {"block": {"type": "text", "fields": {"TEXT": "Bonjour"}}}}, "next": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HAPPY"}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}]}
@@ -60,9 +60,9 @@
           "titre": "Afficher un nombre",
           "consigne": "La matrice a 5 lignes de 5 LED. Affiche au démarrage le nombre total de LED : 25.",
           "indices": [
-            "Pour montrer un nombre, il existe un autre bloc que « faire défiler » dans « Matrice LED ».",
-            "Le bloc « afficher » montre un nombre ; le nombre se trouve dans la catégorie « Maths » (bloc « 0 »).",
-            "Dans « au démarrage » : « afficher » avec le nombre 25 (ou le calcul 5 × 5 de la catégorie « Maths »)."
+            "Pour montrer un nombre, il existe un autre bloc que « matrice LED : faire défiler » dans « Matrice LED ».",
+            "Le bloc « matrice LED : afficher » montre un nombre ; le nombre se trouve dans la catégorie « Maths » (bloc « 0 »).",
+            "Dans « au démarrage » : « matrice LED : afficher » avec le nombre 25 (ou le calcul 5 × 5 de la catégorie « Maths »)."
           ],
           "regle": {"bloc": "afficher_valeur", "dans": ["au_demarrage"], "contient": {"bloc": ["math_number", "math_arithmetic"]}},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "math_number", "fields": {"NUM": 25}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}]}
@@ -81,7 +81,7 @@
           "indices": [
             "Ce qui se répète doit être dans le bloc « répéter indéfiniment ».",
             "Il faut : afficher l'icône, attendre, effacer l'écran, attendre.",
-            "Dans « répéter indéfiniment », empile « afficher l'icône » (cœur), « attendre 1 seconde », « effacer l'écran », « attendre 1 seconde »."
+            "Dans « répéter indéfiniment », empile « matrice LED : afficher le motif » (cœur), « attendre 1 seconde », « matrice LED : effacer la matrice », « attendre 1 seconde »."
           ],
           "regle": { "tous": [
             { "bloc": "afficher_icone", "ancetre": "boucle_infinie" },
@@ -111,8 +111,8 @@
           "consigne": "Affiche les nombres de 1 à 5, un par seconde, avec une boucle « compter avec ».",
           "indices": [
             "La boucle « compter avec i » est dans la catégorie « Boucles ».",
-            "Règle-la de 1 à 5, puis mets dedans « afficher » avec la variable i, et « attendre ».",
-            "Dans « compter avec i de 1 à 5 par 1 » : « afficher » (glisse la variable « i » dans la case) puis « attendre 1 seconde »."
+            "Règle-la de 1 à 5, puis mets dedans « matrice LED : afficher » avec la variable i, et « attendre ».",
+            "Dans « compter avec i de 1 à 5 par 1 » : « matrice LED : afficher » (glisse la variable « i » dans la case) puis « attendre 1 seconde »."
           ],
           "regle": { "bloc": "controls_for", "entrees": { "FROM": 1, "TO": 5 }, "contient": [ { "bloc": ["afficher_valeur", "faire_defiler"] }, "attendre_temps" ] },
           "solution": { "variables": [ { "name": "i", "id": "vi" } ], "blocks": [ { "type": "au_demarrage", "x": 40, "y": 40, "inputs": { "DO": { "block": { "type": "controls_for", "fields": { "VAR": { "id": "vi" } }, "inputs": { "FROM": { "block": { "type": "math_number", "fields": { "NUM": 1 } } }, "TO": { "block": { "type": "math_number", "fields": { "NUM": 5 } } }, "BY": { "block": { "type": "math_number", "fields": { "NUM": 1 } } }, "DO": { "block": { "type": "afficher_valeur", "inputs": { "VALEUR": { "block": { "type": "variables_get", "fields": { "VAR": { "id": "vi" } } } } }, "next": { "block": { "type": "attendre_temps", "fields": { "UNITE": "s" }, "inputs": { "TEMPS": { "block": { "type": "math_number", "fields": { "NUM": 1 } } } } } } } } } } } }, "next": { "block": { "type": "boucle_infinie" } } } ] }
@@ -124,7 +124,7 @@
           "indices": [
             "Quand on connaît le nombre de répétitions, on utilise « répéter … fois » de la catégorie « Boucles ».",
             "Dans « répéter 3 fois » : afficher le cœur, attendre, effacer l'écran, attendre.",
-            "Dans « au démarrage » : « répéter 3 fois » qui contient « afficher l'icône » Cœur, « attendre 0,5 s », « effacer l'écran », « attendre 0,5 s »."
+            "Dans « au démarrage » : « répéter 3 fois » qui contient « matrice LED : afficher le motif » Cœur, « attendre 0,5 s », « matrice LED : effacer la matrice », « attendre 0,5 s »."
           ],
           "regle": {"bloc": "controls_repeat_ext", "entrees": {"TIMES": 3}, "contient": ["afficher_icone", "effacer_ecran", "attendre_temps"]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "controls_repeat_ext", "inputs": {"TIMES": {"block": {"type": "math_number", "fields": {"NUM": 3}}}, "DO": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HEART"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 0.5}}}}, "next": {"block": {"type": "effacer_ecran", "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 0.5}}}}}}}}}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}]}
@@ -135,8 +135,8 @@
           "consigne": "Remets le chronomètre à 0 au démarrage, puis affiche sans arrêt le nombre de secondes écoulées.",
           "indices": [
             "Les blocs du chronomètre sont dans la catégorie « Temps ».",
-            "« remettre le chronomètre à 0 » se place une seule fois au début ; « valeur du chronomètre » se place dans « afficher ».",
-            "« au démarrage » : « remettre le chronomètre à 0 ». « répéter indéfiniment » : « afficher » (valeur du chronomètre en s), puis « attendre 1 seconde »."
+            "« remettre le chronomètre à zéro » se place une seule fois au début ; « chronomètre » se place dans « matrice LED : afficher ».",
+            "« au démarrage » : « remettre le chronomètre à zéro ». « répéter indéfiniment » : « matrice LED : afficher » (chronomètre en s), puis « attendre 1 seconde »."
           ],
           "regle": {"tous": [{"bloc": "reset_chrono"}, {"bloc": "afficher_valeur", "ancetre": "boucle_infinie", "contient": "valeur_chrono"}]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "reset_chrono"}}}, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "valeur_chrono", "fields": {"UNITE": "s"}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}, "x": 40, "y": 40}]}
@@ -154,8 +154,8 @@
           "consigne": "Quand on appuie sur le bouton A, un cœur s'affiche ; sur le bouton B, un visage triste.",
           "indices": [
             "Les blocs « lorsque le bouton … est pressé » sont dans la catégorie « Capteurs ».",
-            "Il en faut deux : un pour A, un pour B. Chacun contient un « afficher l'icône ».",
-            "Pose deux blocs « lorsque le bouton » (A et B), puis « afficher l'icône » Cœur dans le premier et Triste dans le second."
+            "Il en faut deux : un pour A, un pour B. Chacun contient un « matrice LED : afficher le motif ».",
+            "Pose deux blocs « lorsque le bouton » (A et B), puis « matrice LED : afficher le motif » Cœur dans le premier et Triste dans le second."
           ],
           "regle": { "tous": [
             { "bloc": "lorsque_bouton", "champ": { "BOUTON": "a" }, "contient": { "bloc": "afficher_icone", "champ": { "ICONE": "HEART" } } },
@@ -189,7 +189,7 @@
           "indices": [
             "Le logo de la carte micro:bit V2 est tactile.",
             "Cherche un bloc « sur le logo » dans la catégorie « Capteurs ».",
-            "Pose « sur le logo appuyé » puis « afficher l'icône » Cœur à l'intérieur. En simulation, clique sur le logo de la carte."
+            "Pose « sur le logo appuyé » puis « matrice LED : afficher le motif » Cœur à l'intérieur. En simulation, clique sur le logo de la carte."
           ],
           "regle": { "bloc": "lorsque_logo", "contient": { "bloc": ["afficher_icone", "afficher_valeur", "faire_defiler", "afficher_image_matrice"] } },
           "solution": { "blocks": [
@@ -204,7 +204,7 @@
           "indices": [
             "Le bloc « lorsque le bouton … est pressé » (catégorie « Capteurs ») a une liste : A, B ou A+B.",
             "Choisis A+B dans la liste, puis mets un bloc d'affichage à l'intérieur.",
-            "Pose « lorsque le bouton A+B est pressé » et, dedans, « faire défiler » avec le texte « A+B ». En simulation, clique sur le bouton A+B."
+            "Pose « lorsque le bouton A+B est pressé » et, dedans, « matrice LED : faire défiler » avec le texte « A+B ». En simulation, clique sur le bouton A+B."
           ],
           "regle": {"bloc": "lorsque_bouton", "champ": {"BOUTON": "ab"}, "contient": {"bloc": ["afficher_icone", "afficher_valeur", "faire_defiler", "afficher_image_matrice"]}},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}, {"type": "lorsque_bouton", "fields": {"BOUTON": "ab"}, "inputs": {"DO": {"block": {"type": "faire_defiler", "inputs": {"VALEUR": {"block": {"type": "text", "fields": {"TEXT": "A+B"}}}}}}}, "x": 40, "y": 200}]}
@@ -228,7 +228,7 @@
           "indices": [
             "Le micro de la micro:bit V2 a un bloc « lorsque … » dans la catégorie « Capteurs ».",
             "Le bloc « lorsque le son bruyant est détecté » se pose seul dans la zone, comme « lorsque le bouton ».",
-            "Pose « lorsque le son bruyant est détecté » et, dedans, « afficher l'icône » Fantôme."
+            "Pose « lorsque le son bruyant est détecté » et, dedans, « matrice LED : afficher le motif » Fantôme."
           ],
           "regle": {"bloc": "lorsque_son_detecte", "champ": {"SON": "LOUD"}, "contient": {"bloc": ["afficher_icone", "afficher_valeur", "faire_defiler", "afficher_image_matrice"]}},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}, {"type": "lorsque_son_detecte", "fields": {"SON": "LOUD"}, "inputs": {"DO": {"block": {"type": "afficher_icone", "fields": {"ICONE": "GHOST"}}}}, "x": 40, "y": 200}]}
@@ -247,7 +247,7 @@
           "indices": [
             "Une variable garde une valeur en mémoire. Elle se crée dans la catégorie « Variables ».",
             "Crée la variable « points », puis utilise « changer points de 1 » dans « lorsque le bouton A ».",
-            "Dans « lorsque le bouton A est pressé » : « changer points de 1 », puis « afficher » avec la variable « points »."
+            "Dans « lorsque le bouton A est pressé » : « changer points de 1 », puis « matrice LED : afficher » avec la variable « points »."
           ],
           "regle": { "tous": [
             { "bloc": "lorsque_bouton", "champ": { "BOUTON": "a" }, "contient": "math_change" },
@@ -265,7 +265,7 @@
           "indices": [
             "Une condition se teste avec un bloc « si … alors ».",
             "Tu peux utiliser « si le bouton A est appuyé alors » (Entrées/Sorties) ou « si » avec une condition.",
-            "Dans « répéter indéfiniment », pose « si le bouton A est appuyé alors » et, dedans, « afficher l'icône » Cœur."
+            "Dans « répéter indéfiniment », pose « si le bouton A est appuyé alors » et, dedans, « matrice LED : afficher le motif » Cœur."
           ],
           "regle": { "ou": [
             { "bloc": "si_bouton_appuye", "ancetre": "boucle_infinie", "contient": { "bloc": ["afficher_icone", "afficher_valeur", "faire_defiler", "afficher_image_matrice"] } },
@@ -279,8 +279,8 @@
           "consigne": "Quand on secoue la carte, affiche un nombre au hasard entre 1 et 6.",
           "indices": [
             "Le hasard se trouve dans la catégorie « Maths ».",
-            "Le bloc « entier aléatoire entre … et … » se règle de 1 à 6 et se place dans « afficher ».",
-            "« lorsque secouer » contient « afficher » avec « entier aléatoire entre 1 et 6 »."
+            "Le bloc « entier aléatoire entre … et … » se règle de 1 à 6 et se place dans « matrice LED : afficher ».",
+            "« lorsque secouer » contient « matrice LED : afficher » avec « entier aléatoire entre 1 et 6 »."
           ],
           "regle": { "bloc": "afficher_valeur", "ancetre": "lorsque_geste", "contient": { "bloc": "math_random_int", "entrees": { "FROM": 1, "TO": 6 } } },
           "solution": { "blocks": [
@@ -295,7 +295,7 @@
           "indices": [
             "Pour donner une valeur à une variable, on utilise « définir … à » de la catégorie « Variables ».",
             "Il faut un nouveau bloc « lorsque le bouton B est pressé ».",
-            "Dans « lorsque le bouton B est pressé » : « définir points à 0 », puis « afficher » avec la variable « points »."
+            "Dans « lorsque le bouton B est pressé » : « définir points à 0 », puis « matrice LED : afficher » avec la variable « points »."
           ],
           "depart": {"variables": [{"name": "points", "id": "vp"}], "blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "vp"}}, "inputs": {"VALUE": {"block": {"type": "math_number", "fields": {"NUM": 0}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}, {"type": "lorsque_bouton", "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "math_change", "fields": {"VAR": {"id": "vp"}}, "inputs": {"DELTA": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}, "next": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vp"}}}}}}}}}}, "x": 40, "y": 220}]},
           "regle": {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": {"bloc": "variables_set", "contient": {"bloc": "math_number", "champ": {"NUM": 0}}}},
@@ -308,7 +308,7 @@
           "indices": [
             "La carte mesure la lumière avec ses LED : bloc « niveau d'intensité lumineuse », catégorie « Capteurs ».",
             "Il faut un « si … sinon » (clique sur la roue dentée du bloc « si » pour ajouter « sinon ») et le bloc « < » de « Logique ».",
-            "Dans « répéter indéfiniment » : si « niveau d'intensité lumineuse < 50 » alors « afficher l'icône » Cœur, sinon « effacer l'écran »."
+            "Dans « répéter indéfiniment » : si « niveau d'intensité lumineuse < 50 » alors « matrice LED : afficher le motif » Cœur, sinon « matrice LED : effacer la matrice »."
           ],
           "regle": {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["capteur_luminosite", "logic_compare", "effacer_ecran", {"bloc": ["afficher_icone", "afficher_valeur", "faire_defiler", "afficher_image_matrice"]}]},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "logic_compare", "fields": {"OP": "LT"}, "inputs": {"A": {"block": {"type": "capteur_luminosite"}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 50}}}}}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HEART"}}}, "ELSE": {"block": {"type": "effacer_ecran"}}}}}}}}, "x": 40, "y": 40}]}
@@ -326,8 +326,8 @@
           "consigne": "Affiche en continu la température mesurée par la carte, avec une pause entre deux mesures.",
           "indices": [
             "La carte possède un capteur de température, dans la catégorie « Capteurs ».",
-            "Mets le bloc « température » dans un bloc « afficher », à l'intérieur de « répéter indéfiniment ».",
-            "« répéter indéfiniment » : « afficher » (température) puis « attendre 1 seconde »."
+            "Mets le bloc « température » dans un bloc « matrice LED : afficher », à l'intérieur de « répéter indéfiniment ».",
+            "« répéter indéfiniment » : « matrice LED : afficher » (température) puis « attendre 1 seconde »."
           ],
           "regle": { "tous": [
             { "bloc": "afficher_valeur", "ancetre": "boucle_infinie", "contient": "capteur_temperature" },
@@ -395,7 +395,7 @@
           "indices": [
             "La direction de la boussole (de 0 à 359°) est dans la catégorie « Capteurs ».",
             "Le nord est autour de 0° : il faut deux comparaisons reliées par « ou » (catégorie « Logique »).",
-            "Dans « répéter indéfiniment » : si « direction < 20 » ou « direction > 340 » alors « afficher » le texte « N », sinon « effacer l'écran »."
+            "Dans « répéter indéfiniment » : si « direction < 20 » ou « direction > 340 » alors « matrice LED : afficher » le texte « N », sinon « matrice LED : effacer la matrice »."
           ],
           "regle": {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["capteur_boussole_direction", {"bloc": "logic_operation", "champ": {"OP": "OR"}}, {"bloc": ["afficher_icone", "afficher_valeur", "faire_defiler", "afficher_image_matrice"]}]},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "logic_operation", "fields": {"OP": "OR"}, "inputs": {"A": {"block": {"type": "logic_compare", "fields": {"OP": "LT"}, "inputs": {"A": {"block": {"type": "capteur_boussole_direction"}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 20}}}}}}, "B": {"block": {"type": "logic_compare", "fields": {"OP": "GT"}, "inputs": {"A": {"block": {"type": "capteur_boussole_direction"}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 340}}}}}}}}}, "DO0": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "text", "fields": {"TEXT": "N"}}}}}}, "ELSE": {"block": {"type": "effacer_ecran"}}}}}}}}, "x": 40, "y": 40}]}
@@ -449,8 +449,8 @@
           "consigne": "Affiche en permanence sur la matrice la distance mesurée par le capteur à ultrasons Grove (sur P0).",
           "indices": [
             "Le capteur à ultrasons est dans « Grove », sous-catégorie « Ultrason ». Il donne une distance en cm.",
-            "Pour montrer un nombre, utilise « afficher » de la catégorie « Matrice LED ».",
-            "Dans « répéter indéfiniment » : « afficher » avec « distance (cm) sur P0 », puis attendre 1 s."
+            "Pour montrer un nombre, utilise « matrice LED : afficher » de la catégorie « Matrice LED ».",
+            "Dans « répéter indéfiniment » : « matrice LED : afficher » avec « distance (cm) sur P0 », puis attendre 1 s."
           ],
           "regle": {"tous": [{"bloc": "afficher_valeur", "ancetre": "boucle_infinie", "contient": "grove_ultrason_cm"}, {"bloc": "attendre_temps", "ancetre": "boucle_infinie"}]},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "grove_ultrason_cm", "fields": {"BROCHE": "pin0"}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}, "x": 40, "y": 40}]}
@@ -473,8 +473,8 @@
           "consigne": "Affiche en permanence l'angle du potentiomètre Grove (sur P0) : tourne-le dans « Périphériques » pour voir la valeur changer.",
           "indices": [
             "Le potentiomètre est dans « Grove », sous-catégorie « Potentiomètre ».",
-            "Comme pour le télémètre, la valeur se montre avec « afficher » dans une boucle.",
-            "Dans « répéter indéfiniment » : « afficher » avec « potentiomètre sur P0 en angle »."
+            "Comme pour le télémètre, la valeur se montre avec « matrice LED : afficher » dans une boucle.",
+            "Dans « répéter indéfiniment » : « matrice LED : afficher » avec « potentiomètre sur P0 en angle »."
           ],
           "regle": {"bloc": "afficher_valeur", "ancetre": "boucle_infinie", "contient": "grove_potentiometre"},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "grove_potentiometre", "fields": {"BROCHE": "pin0", "UNITE": "angle"}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}, "x": 40, "y": 40}]}
@@ -508,7 +508,7 @@
           "titre": "Le juke-box",
           "consigne": "Avec le lecteur MP3 Grove branché sur P0 / P14 : le bouton A joue la piste 1, le bouton B joue la piste 2.",
           "indices": [
-            "Les blocs du lecteur sont dans « Grove », sous-catégorie « Lecteur MP3 ».",
+            "Les blocs du lecteur sont dans « Grove », sous-catégorie « Musique ».",
             "Il faut deux blocs « lorsque le bouton … est pressé », chacun avec « jouer la piste n° … ».",
             "« lorsque le bouton A est pressé » : jouer la piste n° 1. « lorsque le bouton B est pressé » : jouer la piste n° 2."
           ],
@@ -596,7 +596,7 @@
           "indices": [
             "Une liste range plusieurs valeurs dans une seule variable : catégories « Listes » et « Variables ».",
             "« créer une liste avec » reçoit trois textes ; « dans la liste … obtenir » peut choisir l'élément « au hasard ».",
-            "« au démarrage » : « définir prenoms à » « créer une liste avec » trois prénoms. « lorsque secouer » : « faire défiler » « dans la liste prenoms obtenir au hasard »."
+            "« au démarrage » : « définir prenoms à » « créer une liste avec » trois prénoms. « lorsque secouer » : « matrice LED : faire défiler » « dans la liste prenoms obtenir au hasard »."
           ],
           "regle": {"tous": [{"bloc": "lists_create_with"}, {"bloc": "lorsque_geste", "contient": [{"bloc": "faire_defiler"}, {"bloc": "lists_getIndex", "champ": {"WHERE": "RANDOM"}}]}]},
           "solution": {"variables": [{"name": "prenoms", "id": "vl"}], "blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "vl"}}, "inputs": {"VALUE": {"block": {"type": "lists_create_with", "extraState": {"itemCount": 3}, "inputs": {"ADD0": {"block": {"type": "text", "fields": {"TEXT": "Léa"}}}, "ADD1": {"block": {"type": "text", "fields": {"TEXT": "Sam"}}}, "ADD2": {"block": {"type": "text", "fields": {"TEXT": "Noé"}}}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}, {"type": "lorsque_geste", "fields": {"GESTE": "shake"}, "inputs": {"DO": {"block": {"type": "faire_defiler", "inputs": {"VALEUR": {"block": {"type": "lists_getIndex", "fields": {"MODE": "GET", "WHERE": "RANDOM"}, "inputs": {"VALUE": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vl"}}}}}}}}}}}, "x": 40, "y": 220}]}
@@ -620,7 +620,7 @@
           "indices": [
             "Pour coller un texte et un nombre, utilise « créer un texte avec » de la catégorie « Texte ».",
             "« créer un texte avec » a deux cases : le texte « Temp : » dans la première, la température dans la seconde.",
-            "« lorsque le bouton A est pressé » : « faire défiler » « créer un texte avec » « Temp : » et « température (° C) »."
+            "« lorsque le bouton A est pressé » : « matrice LED : faire défiler » « créer un texte avec » « Temp : » et « température (° C) »."
           ],
           "regle": {"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": {"bloc": "faire_defiler", "contient": {"bloc": "text_join", "contient": "capteur_temperature"}}},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}, {"type": "lorsque_bouton", "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "faire_defiler", "inputs": {"VALEUR": {"block": {"type": "text_join", "extraState": {"itemCount": 2}, "inputs": {"ADD0": {"block": {"type": "text", "fields": {"TEXT": "Temp : "}}}, "ADD1": {"block": {"type": "capteur_temperature"}}}}}}}}}, "x": 40, "y": 200}]}
@@ -632,7 +632,7 @@
           "indices": [
             "Combine ce que tu as appris : une mesure, une condition, un affichage et le graphique.",
             "Dans « répéter indéfiniment » : le bloc « tracer », puis un « si … sinon » qui compare la température à 25, puis une attente.",
-            "« tracer (température) dans la courbe », si « température > 25 » alors « afficher l'icône » Triste sinon « effacer l'écran », puis « attendre 2 secondes »."
+            "« tracer (température) dans la courbe », si « température > 25 » alors « matrice LED : afficher le motif » Triste sinon « matrice LED : effacer la matrice », puis « attendre 2 secondes »."
           ],
           "points": 2,
           "regle": {"tous": [{"bloc": "graph_tracer", "ancetre": "boucle_infinie", "contient": "capteur_temperature"}, {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["capteur_temperature", "logic_compare", {"bloc": ["afficher_icone", "afficher_valeur", "faire_defiler", "afficher_image_matrice"]}]}, {"bloc": "attendre_temps", "ancetre": "boucle_infinie"}]},
@@ -661,11 +661,11 @@
         {
           "id": "9.2",
           "titre": "Les lumières du Maqueen",
-          "consigne": "Avec le Maqueen Plus : le bouton A allume les deux phares et met toutes les DEL RGB en vert ; le bouton B éteint les phares et les DEL RGB.",
+          "consigne": "Avec le Maqueen Plus : le bouton A allume les deux phares et met toutes les LED RGB en vert ; le bouton B éteint les phares et les LED RGB.",
           "indices": [
-            "Les blocs sont dans « Robots » › « Maqueen Plus », groupe « Phares et DEL ».",
+            "Les blocs sont dans « Robots » › « Maqueen Plus », groupe « Phares et LED ».",
             "Il faut deux blocs « lorsque le bouton … est pressé » : un pour A, un pour B.",
-            "Bouton A : « phare les deux allumé », « DEL RGB toutes en vert ». Bouton B : « phare les deux éteint », « éteindre les DEL RGB »."
+            "Bouton A : « phare les deux allumé », « LED RGB toutes en vert ». Bouton B : « phare les deux éteint », « éteindre les LED RGB »."
           ],
           "regle": {"tous": [{"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "maqueen_phare", "champ": {"ETAT": "1"}}, "maqueen_rgb_couleur"]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": [{"bloc": "maqueen_phare", "champ": {"ETAT": "0"}}, "maqueen_rgb_eteindre"]}]},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}, {"type": "lorsque_bouton", "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "maqueen_phare", "fields": {"COTE": "les_deux", "ETAT": "1"}, "next": {"block": {"type": "maqueen_rgb_couleur", "fields": {"INDEX": "4", "COULEUR": "0x00FF00"}}}}}}, "x": 40, "y": 200}, {"type": "lorsque_bouton", "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "maqueen_phare", "fields": {"COTE": "les_deux", "ETAT": "0"}, "next": {"block": {"type": "maqueen_rgb_eteindre"}}}}}, "x": 40, "y": 340}]}
@@ -677,7 +677,7 @@
           "indices": [
             "La distance se lit avec « distance (cm) capteur ultrason Maqueen », dans « Robots » › « Maqueen Plus », groupe « Ultrason ».",
             "Pour que la mesure se mette à jour, l'affichage se place dans « répéter indéfiniment ».",
-            "Dans « répéter indéfiniment » : « afficher » avec, dedans, « distance (cm) capteur ultrason Maqueen »."
+            "Dans « répéter indéfiniment » : « matrice LED : afficher » avec, dedans, « distance (cm) capteur ultrason Maqueen »."
           ],
           "regle": {"bloc": "afficher_valeur", "ancetre": "boucle_infinie", "contient": "maqueen_distance"},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "maqueen_distance"}}}}}}}}, "x": 40, "y": 40}]}
@@ -710,11 +710,11 @@
         {
           "id": "9.6",
           "titre": "Projet : le robot explorateur",
-          "consigne": "Avec le Maqueen Plus : le robot avance avec ses DEL en vert. Devant un obstacle à moins de 20 cm, ses DEL passent au rouge, il recule pendant 1 seconde, puis tourne sur place pendant 1 seconde avant de repartir.",
+          "consigne": "Avec le Maqueen Plus : le robot avance avec ses LED en vert. Devant un obstacle à moins de 20 cm, ses LED passent au rouge, il recule pendant 1 seconde, puis tourne sur place pendant 1 seconde avant de repartir.",
           "indices": [
-            "Combine ce que tu as appris : le capteur ultrason, une condition, les moteurs, les DEL et des attentes.",
+            "Combine ce que tu as appris : le capteur ultrason, une condition, les moteurs, les LED et des attentes.",
             "Dans « répéter indéfiniment », un « si … sinon ». Pour reculer, une vitesse négative ; pour tourner sur place, les deux roues en sens opposés.",
-            "si « distance < 20 » : DEL toutes en rouge, moteur les deux à -100, attendre 1 s, moteur gauche à 100, moteur droit à -100, attendre 1 s ; sinon : DEL toutes en vert, moteur les deux à 150."
+            "si « distance < 20 » : LED toutes en rouge, moteur les deux à -100, attendre 1 s, moteur gauche à 100, moteur droit à -100, attendre 1 s ; sinon : LED toutes en vert, moteur les deux à 150."
           ],
           "points": 2,
           "regle": {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["maqueen_distance", "logic_compare", "maqueen_rgb_couleur", "maqueen_moteur", "attendre_temps"]},
@@ -725,7 +725,7 @@
     {
       "id": "n10",
       "titre": "Niveau 10 — Robot Maqueen Lite",
-      "notion": "Moteurs, DEL, capteurs et servomoteur du Maqueen Lite",
+      "notion": "Moteurs, LED, capteurs et servomoteur du Maqueen Lite",
       "apres": "8.4",
       "exercices": [
         {
@@ -743,11 +743,11 @@
         {
           "id": "10.2",
           "titre": "Les yeux du Maqueen Lite",
-          "consigne": "Avec le Maqueen Lite : le bouton A allume la DEL gauche, le bouton B allume la DEL droite, et secouer la carte éteint les deux DEL.",
+          "consigne": "Avec le Maqueen Lite : le bouton A allume la LED gauche, le bouton B allume la LED droite, et secouer la carte éteint les deux LED.",
           "indices": [
-            "Les DEL sont dans « Robots » › « Maqueen Lite », groupe « DEL et servos ».",
+            "Les LED sont dans « Robots » › « Maqueen Lite », groupe « LED et servos ».",
             "Il faut trois blocs « lorsque … » : bouton A, bouton B et secouer.",
-            "Bouton A : « DEL gauche allumée ». Bouton B : « DEL droit allumée ». Lorsque secouer : « DEL les deux éteinte »."
+            "Bouton A : « LED gauche allumée ». Bouton B : « LED droit allumée ». Lorsque secouer : « LED les deux éteinte »."
           ],
           "regle": {"tous": [{"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": {"bloc": "maqueenlite_del", "champ": {"COTE": "gauche", "ETAT": "TRUE"}}}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": {"bloc": "maqueenlite_del", "champ": {"COTE": "droit", "ETAT": "TRUE"}}}, {"bloc": "lorsque_geste", "champ": {"GESTE": "shake"}, "contient": {"bloc": "maqueenlite_del", "champ": {"ETAT": "FALSE"}}}]},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}, {"type": "lorsque_bouton", "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "maqueenlite_del", "fields": {"COTE": "gauche", "ETAT": "TRUE"}}}}, "x": 40, "y": 200}, {"type": "lorsque_bouton", "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "maqueenlite_del", "fields": {"COTE": "droit", "ETAT": "TRUE"}}}}, "x": 40, "y": 300}, {"type": "lorsque_geste", "fields": {"GESTE": "shake"}, "inputs": {"DO": {"block": {"type": "maqueenlite_del", "fields": {"COTE": "les_deux", "ETAT": "FALSE"}}}}, "x": 40, "y": 400}]}
@@ -759,7 +759,7 @@
           "indices": [
             "Le bloc « capteur de ligne » est dans « Robots » › « Maqueen Lite », groupe « Capteurs ».",
             "Pour que l'état se mette à jour, l'affichage se place dans « répéter indéfiniment ».",
-            "Dans « répéter indéfiniment » : « afficher » avec, dedans, « capteur de ligne gauche (0 ou 1) »."
+            "Dans « répéter indéfiniment » : « matrice LED : afficher » avec, dedans, « capteur de ligne gauche (0 ou 1) »."
           ],
           "regle": {"bloc": "afficher_valeur", "ancetre": "boucle_infinie", "contient": {"bloc": "maqueenlite_ligne", "champ": {"COTE": "gauche"}}},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "maqueenlite_ligne", "fields": {"COTE": "gauche"}}}}}}}}}, "x": 40, "y": 40}]}
@@ -767,11 +767,11 @@
         {
           "id": "10.4",
           "titre": "Le Maqueen Lite se gare",
-          "consigne": "Avec le Maqueen Lite : le robot avance ; à moins de 10 cm d'un mur, il s'arrête et allume ses deux DEL. Sinon, ses DEL restent éteintes.",
+          "consigne": "Avec le Maqueen Lite : le robot avance ; à moins de 10 cm d'un mur, il s'arrête et allume ses deux LED. Sinon, ses LED restent éteintes.",
           "indices": [
             "Les blocs sont dans « Robots », sous-catégorie « Maqueen Lite ».",
             "Dans « répéter indéfiniment », un « si … sinon » compare la distance à 10.",
-            "si « distance < 10 » : « arrêter le moteur les deux », « DEL les deux allumée » ; sinon : « moteur les deux à 100 », « DEL les deux éteinte »."
+            "si « distance < 10 » : « arrêter le moteur les deux », « LED les deux allumée » ; sinon : « moteur les deux à 100 », « LED les deux éteinte »."
           ],
           "regle": {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["maqueenlite_distance", "logic_compare", "maqueenlite_arreter", {"bloc": "maqueenlite_del", "champ": {"ETAT": "TRUE"}}, "maqueenlite_moteur"]},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "inputs": {"IF0": {"block": {"type": "logic_compare", "fields": {"OP": "LT"}, "inputs": {"A": {"block": {"type": "maqueenlite_distance"}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 10}}}}}}, "DO0": {"block": {"type": "maqueenlite_arreter", "fields": {"COTE": "les_deux"}, "next": {"block": {"type": "maqueenlite_del", "fields": {"COTE": "les_deux", "ETAT": "TRUE"}}}}}, "ELSE": {"block": {"type": "maqueenlite_moteur", "fields": {"COTE": "les_deux"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 100}}}}, "next": {"block": {"type": "maqueenlite_del", "fields": {"COTE": "les_deux", "ETAT": "FALSE"}}}}}}, "extraState": {"hasElse": true}}}}}}, "x": 40, "y": 40}]}
@@ -781,7 +781,7 @@
           "titre": "La barrière",
           "consigne": "Un servomoteur est branché sur la sortie S1 du Maqueen Lite. Le bouton A lève la barrière (angle 90°), le bouton B la baisse (angle 0°).",
           "indices": [
-            "Le bloc « servo … angle » est dans « Robots » › « Maqueen Lite », groupe « DEL et servos ».",
+            "Le bloc « servo … angle » est dans « Robots » › « Maqueen Lite », groupe « LED et servos ».",
             "Il faut deux blocs « lorsque le bouton … est pressé », chacun avec un angle différent.",
             "Bouton A : « servo S1 angle 90 ». Bouton B : « servo S1 angle 0 »."
           ],
@@ -791,11 +791,11 @@
         {
           "id": "10.6",
           "titre": "Projet : le gardien",
-          "consigne": "Avec le Maqueen Lite : le robot patrouille en avançant, DEL éteintes et barrière baissée (servo S1 à 0°). Devant un obstacle à moins de 15 cm, il s'arrête, allume ses deux DEL et lève la barrière (90°).",
+          "consigne": "Avec le Maqueen Lite : le robot patrouille en avançant, LED éteintes et barrière baissée (servo S1 à 0°). Devant un obstacle à moins de 15 cm, il s'arrête, allume ses deux LED et lève la barrière (90°).",
           "indices": [
-            "Combine ce que tu as appris : la distance, une condition, les moteurs, les DEL et le servomoteur.",
-            "Dans « répéter indéfiniment », un « si … sinon » : chaque branche règle les moteurs, les DEL et le servo.",
-            "si « distance < 15 » : arrêter le moteur les deux, DEL les deux allumée, servo S1 angle 90 ; sinon : moteur les deux à 100, DEL les deux éteinte, servo S1 angle 0."
+            "Combine ce que tu as appris : la distance, une condition, les moteurs, les LED et le servomoteur.",
+            "Dans « répéter indéfiniment », un « si … sinon » : chaque branche règle les moteurs, les LED et le servo.",
+            "si « distance < 15 » : arrêter le moteur les deux, LED les deux allumée, servo S1 angle 90 ; sinon : moteur les deux à 100, LED les deux éteinte, servo S1 angle 0."
           ],
           "points": 2,
           "regle": {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["maqueenlite_distance", "logic_compare", "maqueenlite_arreter", "maqueenlite_moteur", "maqueenlite_del", "maqueenlite_servo"]},
@@ -897,7 +897,7 @@
           "indices": [
             "Les blocs sont dans « Robots », sous-catégorie « LiDAR ». Le LiDAR est monté sur le Maqueen Plus.",
             "Le bloc « configurer la taille » se pose une seule fois, au démarrage ; la mesure se lit dans « répéter indéfiniment ».",
-            "Au démarrage : « LiDAR 0x30 : configurer la taille Matrice 8x8 ». Dans « répéter indéfiniment » : « afficher » avec « distance mesurée au point x 3 y 3 »."
+            "Au démarrage : « LiDAR 0x30 : configurer la taille Matrice 8x8 ». Dans « répéter indéfiniment » : « matrice LED : afficher » avec « distance mesurée au point x 3 y 3 »."
           ],
           "regle": {"tous": [{"bloc": "lidar_initialiser", "champ": {"MODE": "TRUE"}, "dans": ["au_demarrage"]}, {"bloc": "afficher_valeur", "ancetre": "boucle_infinie", "contient": "lidar_point"}]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "lidar_initialiser", "fields": {"ADRESSE": "48", "MODE": "TRUE"}}}}, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "lidar_point", "fields": {"ADRESSE": "48", "X": 3, "Y": 3}}}}}}}}}, "x": 40, "y": 40}]}
@@ -909,7 +909,7 @@
           "indices": [
             "Les blocs sont dans « Robots », sous-catégorie « LiDAR ». Le LiDAR est monté sur le Maqueen Plus.",
             "En mode évitement, il faut « acquérir les données d'évitement » avant chaque lecture : les autres blocs relisent cette acquisition.",
-            "Au démarrage : « configurer la taille Évitement 4x4 ». Dans « répéter indéfiniment » : « acquérir les données d'évitement », puis « afficher » avec « distance (en cm) de l'obstacle à devant »."
+            "Au démarrage : « configurer la taille Évitement 4x4 ». Dans « répéter indéfiniment » : « acquérir les données d'évitement », puis « matrice LED : afficher » avec « distance (en cm) de l'obstacle à devant »."
           ],
           "regle": {"tous": [{"bloc": "lidar_initialiser", "champ": {"MODE": "FALSE"}, "dans": ["au_demarrage"]}, {"bloc": "lidar_acquerir", "ancetre": "boucle_infinie"}, {"bloc": "afficher_valeur", "ancetre": "boucle_infinie", "contient": {"bloc": "lidar_distance_cote", "champ": {"COTE": "avant"}}}]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "lidar_initialiser", "fields": {"ADRESSE": "48", "MODE": "FALSE"}}}}, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "lidar_acquerir", "next": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "lidar_distance_cote", "fields": {"COTE": "avant"}}}}}}}}}}}, "x": 40, "y": 40}]}
@@ -921,7 +921,7 @@
           "indices": [
             "Les blocs sont dans « Robots », sous-catégorie « LiDAR ». Le LiDAR est monté sur le Maqueen Plus.",
             "La distance d'évitement se règle une fois, au démarrage, après la configuration. Le signal d'urgence donne vrai ou faux.",
-            "Au démarrage : « configurer la taille Évitement 4x4 », « configurer la distance d'évitement à 200 ». Dans « répéter indéfiniment » : « acquérir les données d'évitement », puis si « signal d'urgence activé ? » alors « afficher l'icône Triste » sinon « effacer l'écran »."
+            "Au démarrage : « configurer la taille Évitement 4x4 », « configurer la distance d'évitement à 200 ». Dans « répéter indéfiniment » : « acquérir les données d'évitement », puis si « signal d'urgence activé ? » alors « matrice LED : afficher le motif Triste » sinon « matrice LED : effacer la matrice »."
           ],
           "regle": {"tous": [{"bloc": "lidar_distance_evitement", "dans": ["au_demarrage"]}, {"bloc": "lidar_acquerir", "ancetre": "boucle_infinie"}, {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["lidar_urgence", "afficher_icone"]}]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "lidar_initialiser", "fields": {"ADRESSE": "48", "MODE": "FALSE"}, "next": {"block": {"type": "lidar_distance_evitement", "inputs": {"DISTANCE": {"block": {"type": "math_number", "fields": {"NUM": 200}}}}}}}}}, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "lidar_acquerir", "next": {"block": {"type": "controls_if", "inputs": {"IF0": {"block": {"type": "lidar_urgence"}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "SAD"}}}, "ELSE": {"block": {"type": "effacer_ecran"}}}, "extraState": {"hasElse": true}}}}}}}}, "x": 40, "y": 40}]}
@@ -932,8 +932,8 @@
           "consigne": "LiDAR en « Évitement 4x4 ». En permanence : acquiers les données, puis affiche la direction conseillée pour éviter l'obstacle (1 = gauche, 2 = droite, 3 = tout droit).",
           "indices": [
             "Les blocs sont dans « Robots », sous-catégorie « LiDAR ». Le LiDAR est monté sur le Maqueen Plus.",
-            "Le bloc « direction à suivre pour éviter l'obstacle » donne un nombre : il se place dans « afficher ».",
-            "Au démarrage : « configurer la taille Évitement 4x4 ». Dans « répéter indéfiniment » : « acquérir les données d'évitement », puis « afficher » avec « direction à suivre pour éviter l'obstacle »."
+            "Le bloc « direction à suivre pour éviter l'obstacle » donne un nombre : il se place dans « matrice LED : afficher ».",
+            "Au démarrage : « configurer la taille Évitement 4x4 ». Dans « répéter indéfiniment » : « acquérir les données d'évitement », puis « matrice LED : afficher » avec « direction à suivre pour éviter l'obstacle »."
           ],
           "regle": {"tous": [{"bloc": "lidar_initialiser", "champ": {"MODE": "FALSE"}}, {"bloc": "lidar_acquerir", "ancetre": "boucle_infinie"}, {"bloc": "afficher_valeur", "ancetre": "boucle_infinie", "contient": "lidar_direction"}]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "lidar_initialiser", "fields": {"ADRESSE": "48", "MODE": "FALSE"}}}}, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "lidar_acquerir", "next": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "lidar_direction"}}}}}}}}}}, "x": 40, "y": 40}]}
@@ -953,15 +953,3201 @@
         {
           "id": "12.6",
           "titre": "Projet : l'évitement intelligent",
-          "consigne": "LiDAR en « Évitement 4x4 », distance d'évitement 200 mm, sur le Maqueen Plus. Si le signal d'urgence est activé : DEL en rouge, recule pendant 1 seconde. Sinon, si la direction conseillée est à gauche : tourne à gauche ; si elle est à droite : tourne à droite ; sinon : avance avec les DEL en vert.",
+          "consigne": "LiDAR en « Évitement 4x4 », distance d'évitement 200 mm, sur le Maqueen Plus. Si le signal d'urgence est activé : LED en rouge, recule pendant 1 seconde. Sinon, si la direction conseillée est à gauche : tourne à gauche ; si elle est à droite : tourne à droite ; sinon : avance avec les LED en vert.",
           "indices": [
-            "Combine ce que tu as appris : la configuration du LiDAR, l'acquisition, le signal d'urgence, la direction, les moteurs et les DEL.",
+            "Combine ce que tu as appris : la configuration du LiDAR, l'acquisition, le signal d'urgence, la direction, les moteurs et les LED.",
             "Un « si … sinon si … sinon si … sinon » : l'urgence d'abord, puis gauche, puis droite, et tout droit en dernier.",
-            "si « urgence ? » : DEL toutes en rouge, moteur les deux à -100, attendre 1 s ; sinon si « à gauche ? » : moteur gauche à 0, moteur droit à 100 ; sinon si « à droite ? » : moteur gauche à 100, moteur droit à 0 ; sinon : DEL toutes en vert, moteur les deux à 150."
+            "si « urgence ? » : LED toutes en rouge, moteur les deux à -100, attendre 1 s ; sinon si « à gauche ? » : moteur gauche à 0, moteur droit à 100 ; sinon si « à droite ? » : moteur gauche à 100, moteur droit à 0 ; sinon : LED toutes en vert, moteur les deux à 150."
           ],
           "points": 2,
           "regle": {"tous": [{"bloc": "lidar_distance_evitement", "dans": ["au_demarrage"]}, {"bloc": "lidar_acquerir", "ancetre": "boucle_infinie"}, {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["lidar_urgence", "lidar_direction_est", "maqueen_moteur", "maqueen_rgb_couleur"]}]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "lidar_initialiser", "fields": {"ADRESSE": "48", "MODE": "FALSE"}, "next": {"block": {"type": "lidar_distance_evitement", "inputs": {"DISTANCE": {"block": {"type": "math_number", "fields": {"NUM": 200}}}}}}}}}, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "lidar_acquerir", "next": {"block": {"type": "controls_if", "inputs": {"IF0": {"block": {"type": "lidar_urgence"}}, "DO0": {"block": {"type": "maqueen_rgb_couleur", "fields": {"INDEX": "4", "COULEUR": "0xFF0000"}, "next": {"block": {"type": "maqueen_moteur", "fields": {"COTE": "les_deux"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": -100}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}, "IF1": {"block": {"type": "lidar_direction_est", "fields": {"SENS": "1"}}}, "DO1": {"block": {"type": "maqueen_moteur", "fields": {"COTE": "gauche"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 0}}}}, "next": {"block": {"type": "maqueen_moteur", "fields": {"COTE": "droit"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 100}}}}}}}}, "IF2": {"block": {"type": "lidar_direction_est", "fields": {"SENS": "2"}}}, "DO2": {"block": {"type": "maqueen_moteur", "fields": {"COTE": "gauche"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 100}}}}, "next": {"block": {"type": "maqueen_moteur", "fields": {"COTE": "droit"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 0}}}}}}}}, "ELSE": {"block": {"type": "maqueen_rgb_couleur", "fields": {"INDEX": "4", "COULEUR": "0x00FF00"}, "next": {"block": {"type": "maqueen_moteur", "fields": {"COTE": "les_deux"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 150}}}}}}}}}, "extraState": {"elseIfCount": 2, "hasElse": true}}}}}}}}, "x": 40, "y": 40}]}
+        }
+      ]
+    },
+    {
+      "id": "k1",
+      "titre": "Kitronik — STOP:bit",
+      "notion": "Commander un feu tricolore",
+      "extensions": ["STOP:bit"],
+      "independant": true,
+      "exercices": [
+        {
+          "id": "K1.1",
+          "titre": "Le feu au rouge",
+          "consigne": "Au démarrage, mets le feu tricolore STOP:bit sur « Stop » : seul le feu rouge doit s'allumer.",
+          "indices": [
+            "Les blocs du feu sont dans la catégorie « Kitronik », tiroir « STOP:bit ».",
+            "Le bloc « STOP:bit : mettre le feu sur » allume les bons feux et éteint les autres.",
+            "Dans « au démarrage », pose « STOP:bit : mettre le feu sur » et choisis « Stop (rouge) ». Lance la simulation."
+          ],
+          "regle": {"bloc": "stopbit_etat", "champ": {"ETAT": "1, 0, 0"}, "dans": ["au_demarrage"]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "1, 0, 0"}}}}, "next": {"block": {"type": "boucle_infinie"}}}]}
+        },
+        {
+          "id": "K1.2",
+          "titre": "Le cycle du feu",
+          "consigne": "Fais tourner le feu comme dans la rue, sans fin : vert pendant 3 secondes, orange pendant 1 seconde, rouge pendant 3 secondes.",
+          "indices": [
+            "Un cycle qui recommence sans fin se place dans « répéter indéfiniment ».",
+            "Chaque couleur se règle avec « STOP:bit : mettre le feu sur », suivie de « attendre » (catégorie « Temps »).",
+            "Dans « répéter indéfiniment » : « Passez (vert) », attendre 3 s ; « Prêt à s'arrêter (orange) », attendre 1 s ; « Stop (rouge) », attendre 3 s."
+          ],
+          "regle": {"tous": [{"bloc": "stopbit_etat", "champ": {"ETAT": "0, 0, 1"}, "ancetre": "boucle_infinie"}, {"bloc": "stopbit_etat", "champ": {"ETAT": "0, 1, 0"}, "ancetre": "boucle_infinie"}, {"bloc": "stopbit_etat", "champ": {"ETAT": "1, 0, 0"}, "ancetre": "boucle_infinie"}, {"bloc": "attendre_temps", "ancetre": "boucle_infinie", "min": 3}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "0, 0, 1"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 3}}}}, "next": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "0, 1, 0"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}, "next": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "1, 0, 0"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 3}}}}}}}}}}}}}}}}}}}}]}
+        },
+        {
+          "id": "K1.3",
+          "titre": "Le bouton piéton",
+          "consigne": "Le feu est vert au démarrage. Quand un piéton appuie sur le bouton A, le feu passe à l'orange pendant 1 seconde, puis au rouge.",
+          "indices": [
+            "Il faut deux parties : « au démarrage » pour le vert, et un bloc « lorsque le bouton A est appuyé » (catégorie « Entrées/Sorties »).",
+            "Dans « lorsque le bouton A est appuyé », enchaîne l'orange, une attente, puis le rouge.",
+            "« au démarrage » : « Passez (vert) ». « lorsque le bouton A est appuyé » : « Prêt à s'arrêter (orange) », attendre 1 s, « Stop (rouge) »."
+          ],
+          "regle": {"tous": [{"bloc": "stopbit_etat", "champ": {"ETAT": "0, 0, 1"}, "dans": ["au_demarrage"]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "stopbit_etat", "champ": {"ETAT": "0, 1, 0"}}, "attendre_temps", {"bloc": "stopbit_etat", "champ": {"ETAT": "1, 0, 0"}}]}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "0, 0, 1"}}}}, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 220, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "0, 1, 0"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}, "next": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "1, 0, 0"}}}}}}}}}]}
+        },
+        {
+          "id": "K1.4",
+          "titre": "Le feu orange clignotant",
+          "consigne": "La nuit, certains feux clignotent à l'orange. Fais clignoter le feu orange sans fin : allumé une demi-seconde, éteint une demi-seconde.",
+          "indices": [
+            "Un feu seul s'allume ou s'éteint avec « STOP:bit : feu … allumé / éteint ».",
+            "Une demi-seconde, c'est 500 millisecondes : choisis « milliseconde.s » dans le bloc « attendre ».",
+            "Dans « répéter indéfiniment » : feu orange allumé, attendre 500 ms, feu orange éteint, attendre 500 ms."
+          ],
+          "regle": {"tous": [{"bloc": "stopbit_led", "champ": {"COULEUR": "pin1", "ETAT": "1"}, "ancetre": "boucle_infinie"}, {"ou": [{"bloc": "stopbit_led", "champ": {"COULEUR": "pin1", "ETAT": "0"}, "ancetre": "boucle_infinie"}, {"bloc": "stopbit_eteindre", "ancetre": "boucle_infinie"}]}, {"bloc": "attendre_temps", "ancetre": "boucle_infinie", "min": 2}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "stopbit_led", "fields": {"COULEUR": "pin1", "ETAT": "1"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "ms"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 500}}}}, "next": {"block": {"type": "stopbit_led", "fields": {"COULEUR": "pin1", "ETAT": "0"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "ms"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 500}}}}}}}}}}}}}}}}]}
+        }
+      ]
+    },
+    {
+      "id": "k2",
+      "titre": "Kitronik — LAMP:bit",
+      "notion": "Allumer un lampadaire selon la lumière",
+      "extensions": ["LAMP:bit"],
+      "independant": true,
+      "exercices": [
+        {
+          "id": "K2.1",
+          "titre": "Allumer le lampadaire",
+          "consigne": "Au démarrage, allume la lampe du lampadaire LAMP:bit.",
+          "indices": [
+            "Les blocs du lampadaire sont dans la catégorie « Kitronik », tiroir « LAMP:bit ».",
+            "Le bloc « LAMP:bit : lampe » allume ou éteint la lampe.",
+            "Dans « au démarrage », pose « LAMP:bit : lampe allumée ». Lance la simulation."
+          ],
+          "regle": {"bloc": "lampbit_lampe", "champ": {"ETAT": "1"}, "dans": ["au_demarrage"]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "lampbit_lampe", "fields": {"ETAT": "1"}}}}, "next": {"block": {"type": "boucle_infinie"}}}]}
+        },
+        {
+          "id": "K2.2",
+          "titre": "Mesurer la lumière",
+          "consigne": "Affiche sans fin, sur la matrice de LED, le niveau de lumière mesuré par le capteur du LAMP:bit, une fois par seconde.",
+          "indices": [
+            "Une mesure répétée se place dans « répéter indéfiniment ».",
+            "Le bloc rond « LAMP:bit : niveau de lumière » donne un nombre : glisse-le dans « matrice LED : afficher » (catégorie « Matrice LED »).",
+            "Dans « répéter indéfiniment » : « matrice LED : afficher » avec « LAMP:bit : niveau de lumière », puis attendre 1 s. Change la lumière dans le simulateur."
+          ],
+          "regle": {"tous": [{"bloc": "afficher_valeur", "ancetre": "boucle_infinie", "contient": "lampbit_lumiere"}, {"bloc": "attendre_temps", "ancetre": "boucle_infinie"}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "lampbit_lumiere"}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}}]}
+        },
+        {
+          "id": "K2.3",
+          "titre": "Le lampadaire automatique",
+          "consigne": "Comme un vrai lampadaire : la lampe s'allume quand il fait sombre et s'éteint quand il fait jour. Le programme vérifie sans arrêt.",
+          "indices": [
+            "Il faut un test « si … sinon » (catégorie « Logique ») dans « répéter indéfiniment ».",
+            "Le bloc « LAMP:bit : il fait sombre » répond vrai ou faux : glisse-le dans le « si ».",
+            "« répéter indéfiniment » : « si LAMP:bit : il fait sombre » alors « lampe allumée », sinon « lampe éteinte »."
+          ],
+          "regle": {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": [{"bloc": ["lampbit_sombre", "lampbit_lumiere"]}, {"bloc": "lampbit_lampe", "champ": {"ETAT": "1"}}, {"bloc": "lampbit_lampe", "champ": {"ETAT": "0"}}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "lampbit_sombre", "inputs": {"SEUIL": {"block": {"type": "math_number", "fields": {"NUM": 350}}}}}}, "DO0": {"block": {"type": "lampbit_lampe", "fields": {"ETAT": "1"}}}, "ELSE": {"block": {"type": "lampbit_lampe", "fields": {"ETAT": "0"}}}}}}}}}}]}
+        }
+      ]
+    },
+    {
+      "id": "k3",
+      "titre": "Kitronik — ACCESS:bit",
+      "notion": "Lever et baisser une barrière, prévenir avec le buzzer",
+      "extensions": ["ACCESS:bit"],
+      "independant": true,
+      "exercices": [
+        {
+          "id": "K3.1",
+          "titre": "Lever la barrière",
+          "consigne": "Au démarrage, lève la barrière de l'ACCESS:bit.",
+          "indices": [
+            "Les blocs de la barrière sont dans la catégorie « Kitronik », tiroir « ACCESS:bit ».",
+            "Le bloc « ACCESS:bit : lever / baisser la barrière » commande le servomoteur.",
+            "Dans « au démarrage », pose « ACCESS:bit : lever la barrière ». Lance la simulation."
+          ],
+          "regle": {"bloc": "accessbit_barriere", "champ": {"POSITION": "0"}, "dans": ["au_demarrage"]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "0"}}}}, "next": {"block": {"type": "boucle_infinie"}}}]}
+        },
+        {
+          "id": "K3.2",
+          "titre": "Lever et baisser",
+          "consigne": "Le gardien commande la barrière : le bouton A la lève, le bouton B la baisse.",
+          "indices": [
+            "Il faut deux blocs « lorsque le bouton … est appuyé » (catégorie « Entrées/Sorties »).",
+            "Dans chacun, pose « ACCESS:bit : … la barrière » et choisis « lever » ou « baisser ».",
+            "« lorsque le bouton A est appuyé » : lever la barrière. « lorsque le bouton B est appuyé » : baisser la barrière."
+          ],
+          "regle": {"tous": [{"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": {"bloc": "accessbit_barriere", "champ": {"POSITION": "0"}}}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": {"bloc": "accessbit_barriere", "champ": {"POSITION": "90"}}}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 200, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "0"}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 320, "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "90"}}}}}]}
+        },
+        {
+          "id": "K3.3",
+          "titre": "Attention, la barrière descend",
+          "consigne": "La barrière est levée au démarrage. Quand on appuie sur A, le buzzer prévient par deux bips courts, puis la barrière se baisse.",
+          "indices": [
+            "Le buzzer se commande avec « ACCESS:bit : bip court … fois ».",
+            "L'ordre compte : les bips d'abord, la barrière ensuite.",
+            "« au démarrage » : lever la barrière. « lorsque le bouton A est appuyé » : bip court 2 fois, puis baisser la barrière."
+          ],
+          "regle": {"tous": [{"bloc": "accessbit_barriere", "champ": {"POSITION": "0"}, "dans": ["au_demarrage"]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "accessbit_bip", "entrees": {"NOMBRE": 2}}, {"bloc": "accessbit_barriere", "champ": {"POSITION": "90"}}]}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "0"}}}}, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 220, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "accessbit_bip", "fields": {"DUREE": "200"}, "inputs": {"NOMBRE": {"block": {"type": "math_number", "fields": {"NUM": 2}}}}, "next": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "90"}}}}}}}]}
+        },
+        {
+          "id": "K3.4",
+          "titre": "L'entrée du parking",
+          "consigne": "Une voiture arrive (bouton A) : un bip, la barrière se lève, la voiture a 3 secondes pour passer, puis la barrière se baisse.",
+          "indices": [
+            "Tout se passe dans « lorsque le bouton A est appuyé », dans l'ordre.",
+            "Le temps de passage se règle avec « attendre » (catégorie « Temps »).",
+            "« lorsque le bouton A est appuyé » : bip court 1 fois, lever la barrière, attendre 3 s, baisser la barrière."
+          ],
+          "regle": {"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": ["accessbit_bip", {"bloc": "accessbit_barriere", "champ": {"POSITION": "0"}}, "attendre_temps", {"bloc": "accessbit_barriere", "champ": {"POSITION": "90"}}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 220, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "accessbit_bip", "fields": {"DUREE": "200"}, "inputs": {"NOMBRE": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}, "next": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "0"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 3}}}}, "next": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "90"}}}}}}}}}}}]}
+        }
+      ]
+    },
+    {
+      "id": "k4",
+      "titre": "Kitronik — Projet",
+      "notion": "Un passage à niveau avec la STOP:bit et l'ACCESS:bit",
+      "extensions": ["STOP:bit", "ACCESS:bit"],
+      "independant": true,
+      "exercices": [
+        {
+          "id": "K4.1",
+          "titre": "Le passage à niveau",
+          "consigne": "Au démarrage, les voitures passent : feu vert et barrière levée. Quand le train arrive (bouton A) : feu rouge, trois bips, barrière baissée ; 5 secondes plus tard, le train est passé : barrière levée et feu vert.",
+          "indices": [
+            "Ce projet réunit la STOP:bit et l'ACCESS:bit : leurs deux tiroirs sont dans « Kitronik ».",
+            "Prépare d'abord « au démarrage », puis écris l'arrivée du train dans « lorsque le bouton A est appuyé ».",
+            "« au démarrage » : « Passez (vert) », lever la barrière. Bouton A : « Stop (rouge) », bip court 3 fois, baisser la barrière, attendre 5 s, lever la barrière, « Passez (vert) »."
+          ],
+          "regle": {"tous": [{"bloc": "stopbit_etat", "champ": {"ETAT": "0, 0, 1"}, "dans": ["au_demarrage"]}, {"bloc": "accessbit_barriere", "champ": {"POSITION": "0"}, "dans": ["au_demarrage"]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "stopbit_etat", "champ": {"ETAT": "1, 0, 0"}}, "accessbit_bip", {"bloc": "accessbit_barriere", "champ": {"POSITION": "90"}}, "attendre_temps", {"bloc": "accessbit_barriere", "champ": {"POSITION": "0"}}]}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "0, 0, 1"}, "next": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "0"}}}}}}, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 240, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "1, 0, 0"}, "next": {"block": {"type": "accessbit_bip", "fields": {"DUREE": "200"}, "inputs": {"NOMBRE": {"block": {"type": "math_number", "fields": {"NUM": 3}}}}, "next": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "90"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 5}}}}, "next": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "0"}, "next": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "0, 0, 1"}}}}}}}}}}}}}}}]}
+        }
+      ]
+    },
+    {
+      "id": "ts1",
+      "titre": "Technologie Services — Pergola",
+      "notion": "Piloter une pergola : lames orientables, éclairage et capteur de pluie",
+      "extensions": ["Pergola"],
+      "independant": true,
+      "exercices": [
+        {
+          "id": "P1",
+          "titre": "Ouvrir la pergola",
+          "consigne": "Au démarrage, ouvre les lames de la pergola pour laisser entrer le soleil.",
+          "indices": [
+            "Les blocs de la pergola sont dans la catégorie « Technologie Services », tiroir « Pergola ».",
+            "Le bloc « Pergola : ouvrir les lames » fait tourner le servomoteur jusqu'à 85°.",
+            "Dans « au démarrage », pose « Pergola : ouvrir les lames ». Lance la simulation : les lames se redressent."
+          ],
+          "regle": {"bloc": "pergola_lames", "champ": {"POSITION": "85"}, "dans": ["au_demarrage"]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "pergola_lames", "fields": {"POSITION": "85"}}}}, "next": {"block": {"type": "boucle_infinie"}}}]}
+        },
+        {
+          "id": "P2",
+          "titre": "A ouvre, B ferme",
+          "consigne": "Écris le programme fourni avec le kit : le bouton A ouvre les lames et met l'éclairage en rouge ; le bouton B ferme les lames et met l'éclairage en vert.",
+          "indices": [
+            "Il faut deux blocs « lorsque le bouton … est appuyé » (catégorie « Entrées/Sorties ») : un pour A, un pour B.",
+            "Sous chaque bouton, deux blocs de la pergola : la position des lames, puis la couleur de l'éclairage.",
+            "Bouton A : « ouvrir les lames » et « éclairage en rouge ». Bouton B : « fermer les lames » et « éclairage en vert »."
+          ],
+          "regle": {"tous": [{"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "pergola_lames", "champ": {"POSITION": "85"}}, {"bloc": "pergola_eclairage", "champ": {"COULEUR": "0xFF0000"}}]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": [{"bloc": "pergola_lames", "champ": {"POSITION": "0"}}, {"bloc": "pergola_eclairage", "champ": {"COULEUR": "0x00FF00"}}]}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 200, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "pergola_lames", "fields": {"POSITION": "85"}, "next": {"block": {"type": "pergola_eclairage", "fields": {"COULEUR": "0xFF0000"}}}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 330, "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "pergola_lames", "fields": {"POSITION": "0"}, "next": {"block": {"type": "pergola_eclairage", "fields": {"COULEUR": "0x00FF00"}}}}}}}]}
+        },
+        {
+          "id": "P3",
+          "titre": "Trois LED de couleur",
+          "consigne": "Au démarrage, allume la LED n° 1 du ruban en rouge, la LED n° 5 en orange et la LED n° 10 en vert.",
+          "indices": [
+            "Le bloc « Pergola : LED n° … en … » allume une seule LED : les LED sont numérotées de 1 à 10.",
+            "Il faut trois blocs « Pergola : LED n° », l'un sous l'autre, dans « au démarrage ».",
+            "Dans « au démarrage » : LED n° 1 en rouge, LED n° 5 en orange, LED n° 10 en vert. Regarde le ruban dans le simulateur."
+          ],
+          "regle": {"bloc": "pergola_led", "dans": ["au_demarrage"], "min": 3},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "pergola_led", "fields": {"COULEUR": "0xFF0000"}, "inputs": {"NUMERO": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}, "next": {"block": {"type": "pergola_led", "fields": {"COULEUR": "0xFF7F00"}, "inputs": {"NUMERO": {"block": {"type": "math_number", "fields": {"NUM": 5}}}}, "next": {"block": {"type": "pergola_led", "fields": {"COULEUR": "0x00FF00"}, "inputs": {"NUMERO": {"block": {"type": "math_number", "fields": {"NUM": 10}}}}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}}]}
+        },
+        {
+          "id": "P4",
+          "titre": "Fermer quand il pleut",
+          "consigne": "Sans fin : si il pleut, ferme les lames de la pergola ; sinon, ouvre-les.",
+          "indices": [
+            "Une surveillance continue se place dans « répéter indéfiniment ».",
+            "Le bloc « si … alors … sinon » (catégorie « Logique ») choisit entre deux actions ; le bloc « Pergola : il pleut » est vrai quand le capteur est mouillé.",
+            "Dans « répéter indéfiniment » : « si Pergola : il pleut » alors « fermer les lames », sinon « ouvrir les lames ». Déplace le curseur « Pluie » du simulateur."
+          ],
+          "regle": {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": [{"bloc": ["pergola_pluie", "pergola_eau"]}, {"bloc": "pergola_lames", "champ": {"POSITION": "0"}}, {"bloc": "pergola_lames", "champ": {"POSITION": "85"}}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "pergola_pluie"}}, "DO0": {"block": {"type": "pergola_lames", "fields": {"POSITION": "0"}}}, "ELSE": {"block": {"type": "pergola_lames", "fields": {"POSITION": "85"}}}}}}}}}}]}
+        },
+        {
+          "id": "P5",
+          "titre": "La pergola automatique",
+          "consigne": "Sans fin : quand il pleut, les lames se ferment et l'éclairage passe au bleu ; quand il fait sec, les lames s'ouvrent et l'éclairage s'éteint. Le bouton A affiche le niveau d'eau sur la matrice de LED.",
+          "indices": [
+            "Reprends le programme « Fermer quand il pleut » et ajoute l'éclairage dans chaque branche du « si … sinon ».",
+            "Le bloc rond « Pergola : niveau d'eau » donne un nombre : glisse-le dans « matrice LED : afficher » (catégorie « Matrice LED »), sous « lorsque le bouton A est appuyé ».",
+            "Si il pleut : « fermer les lames » et « éclairage en bleu » ; sinon : « ouvrir les lames » et « éteindre l'éclairage ». Bouton A : « matrice LED : afficher » « Pergola : niveau d'eau »."
+          ],
+          "regle": {"tous": [{"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": [{"bloc": ["pergola_pluie", "pergola_eau"]}, {"bloc": "pergola_lames", "champ": {"POSITION": "0"}}, {"bloc": "pergola_lames", "champ": {"POSITION": "85"}}, "pergola_eclairage", "pergola_eteindre"]}, {"bloc": "afficher_valeur", "ancetre": "lorsque_bouton", "contient": "pergola_eau"}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "pergola_pluie"}}, "DO0": {"block": {"type": "pergola_lames", "fields": {"POSITION": "0"}, "next": {"block": {"type": "pergola_eclairage", "fields": {"COULEUR": "0x0000FF"}}}}}, "ELSE": {"block": {"type": "pergola_lames", "fields": {"POSITION": "85"}, "next": {"block": {"type": "pergola_eteindre"}}}}}}}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 300, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "pergola_eau"}}}}}}}]}
+        }
+      ]
+    },
+    {
+      "id": "ts2",
+      "titre": "Technologie Services — Portail à bras articulé",
+      "notion": "Piloter un portail : servomoteur, transmission par engrenages, temporisation et dépannage",
+      "extensions": ["Portail"],
+      "independant": true,
+      "exercices": [
+        {
+          "id": "G1",
+          "titre": "A ouvre, B ferme",
+          "consigne": "Écris le programme fourni avec le kit : le bouton A ouvre le portail, le bouton B le ferme.",
+          "indices": [
+            "Les blocs du portail sont dans la catégorie « Technologie Services », tiroir « Portail ».",
+            "Il faut deux blocs « lorsque le bouton … est appuyé » (catégorie « Entrées/Sorties ») : un pour A, un pour B.",
+            "Bouton A : « Portail : ouvrir le portail ». Bouton B : « Portail : fermer le portail ». Regarde le servomoteur, le pignon et le secteur denté tourner dans le simulateur."
+          ],
+          "regle": {"tous": [{"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "175"}}]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "0"}}]}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 200, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "175"}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 300, "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "0"}}}}}]}
+        },
+        {
+          "id": "G2",
+          "titre": "Ouverture en douceur",
+          "consigne": "Un portail qui s'ouvre d'un coup peut blesser. Bouton A : ouvre le portail lentement, en faisant aller le servomoteur de 0 à 175° par pas de 5°, avec une pause de 50 millisecondes à chaque pas. Bouton B : ferme le portail.",
+          "indices": [
+            "Le bloc « compter avec i de … à … par … » (catégorie « Boucles ») répète des instructions en changeant i à chaque tour.",
+            "Dans la boucle : « Portail : servomoteur à i ° », puis « attendre 50 millisecondes ». La variable i est dans la catégorie « Variables ».",
+            "Bouton A : « compter avec i de 0 à 175 par 5 » contenant « Portail : servomoteur à (i) ° » et « attendre 50 milliseconde.s ». Bouton B : « fermer le portail »."
+          ],
+          "regle": {"tous": [{"bloc": "controls_for", "ancetre": "lorsque_bouton", "contient": ["portail_angle", "attendre_temps"]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": [{"bloc": ["portail_mouvement", "portail_angle"]}]}]},
+          "solution": {"variables": [{"name": "i", "id": "vpi"}], "blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 200, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "controls_for", "fields": {"VAR": {"id": "vpi"}}, "inputs": {"FROM": {"block": {"type": "math_number", "fields": {"NUM": 0}}}, "TO": {"block": {"type": "math_number", "fields": {"NUM": 175}}}, "BY": {"block": {"type": "math_number", "fields": {"NUM": 5}}}, "DO": {"block": {"type": "portail_angle", "inputs": {"ANGLE": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vpi"}}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "ms"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 50}}}}}}}}}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 380, "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "0"}}}}}]}
+        },
+        {
+          "id": "G3",
+          "titre": "Fermeture automatique",
+          "consigne": "Bouton A : le portail s'ouvre, reste ouvert 5 secondes, puis se referme tout seul.",
+          "indices": [
+            "Le bloc « attendre » (catégorie « Temps ») fait une pause avant l'instruction suivante.",
+            "Sous « lorsque le bouton A est appuyé », trois blocs l'un sous l'autre : ouvrir, attendre, fermer.",
+            "Bouton A : « ouvrir le portail », « attendre 5 seconde.s », « fermer le portail »."
+          ],
+          "regle": {"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "175"}}, "attendre_temps", {"bloc": "portail_mouvement", "champ": {"POSITION": "0"}}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 200, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "175"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 5}}}}, "next": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "0"}}}}}}}}}]}
+        },
+        {
+          "id": "G4",
+          "titre": "Ouvert ou fermé ?",
+          "consigne": "Ajoute un voyant : sans fin, la matrice de LED montre un visage heureux quand le portail est ouvert et un visage triste quand il est fermé. Les boutons A et B ouvrent et ferment le portail.",
+          "indices": [
+            "Le bloc « Portail : ouvert » est vrai quand le servomoteur est à 90° ou plus.",
+            "Dans « répéter indéfiniment » : un bloc « si … alors … sinon » (catégorie « Logique ») avec « Portail : ouvert » comme condition.",
+            "Si « Portail : ouvert » : « matrice LED : afficher le motif Heureux » ; sinon : « matrice LED : afficher le motif Triste ». Et les deux boutons du premier exercice."
+          ],
+          "regle": {"tous": [{"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["portail_ouvert", "afficher_icone"]}, {"tous": [{"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "175"}}]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "0"}}]}]}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "portail_ouvert"}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HAPPY"}}}, "ELSE": {"block": {"type": "afficher_icone", "fields": {"ICONE": "SAD"}}}}}}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 330, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "175"}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 430, "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "0"}}}}}]}
+        },
+        {
+          "id": "G5",
+          "titre": "Dépannage : le portail à l'envers",
+          "consigne": "Un client se plaint : quand il appuie sur A, son portail se ferme au lieu de s'ouvrir, et B l'ouvre. Lance la simulation pour observer la panne, trouve l'erreur dans le programme et répare-le : A doit ouvrir le portail, B le fermer.",
+          "indices": [
+            "Commence par observer : appuie sur A puis sur B dans le simulateur et note ce que fait le portail.",
+            "Compare le programme à celui du premier exercice : regarde ce que fait chaque bouton.",
+            "Les deux boutons sont inversés : sous A, choisis « ouvrir » dans le menu du bloc ; sous B, choisis « fermer »."
+          ],
+          "depart": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 200, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "0"}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 300, "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "175"}}}}}]},
+          "regle": {"tous": [{"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "175"}}]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "0"}}]}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 200, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "175"}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 300, "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "0"}}}}}]}
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "titre": "Réseau 5e — Des appareils qui communiquent",
+      "notion": "Composants d'un réseau, liaisons, trajet d'une information ; un objet connecté envoie une mesure.",
+      "extensions": [
+        "IoT:bit"
+      ],
+      "independant": true,
+      "exercices": [
+        {
+          "id": "R5.1",
+          "titre": "Relier les appareils",
+          "consigne": "La vue Réseau s'ouvre : deux micro:bit et le PC du professeur sont posés, avec leurs adresses déjà réglées, mais rien n'est relié. Relie chaque appareil au commutateur (Switch 1) pour que le PC puisse joindre les deux micro:bit.",
+          "indices": [
+            "Le commutateur est le « carrefour » du réseau local : chaque appareil s'y relie.",
+            "En mode Conception, active « Relier », clique sur un appareil, puis sur le commutateur.",
+            "Trace trois liaisons : micro:bit 1 → Switch 1, micro:bit 2 → Switch 1, PC prof → Switch 1. Les micro:bit se relient en WiFi (pointillés)."
+          ],
+          "regle": {
+            "reseau": {
+              "tous": [
+                {
+                  "ping": {
+                    "de": "type:pc",
+                    "vers": "micro:bit 1"
+                  }
+                },
+                {
+                  "ping": {
+                    "de": "type:pc",
+                    "vers": "micro:bit 2"
+                  }
+                }
+              ]
+            }
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 230,
+                "y": 170
+              }
+            ],
+            "liens": []
+          },
+          "solution_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 230,
+                "y": 170
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              }
+            ]
+          },
+          "ouvrir_reseau": true
+        },
+        {
+          "id": "R5.2",
+          "titre": "Ajouter un objet connecté",
+          "consigne": "Ajoute une troisième micro:bit au réseau de la classe. Donne-lui l'adresse 192.168.1.12 et le masque 255.255.255.0, puis relie-la au commutateur.",
+          "indices": [
+            "Dans la palette, « micro:bit + IoT:bit » ajoute une carte au plan ; elle s'appelle « micro:bit 3 ».",
+            "Clique sur la nouvelle carte : ses réglages (adresse IP, masque) s'affichent à droite.",
+            "Adresse IP 192.168.1.12, masque 255.255.255.0, puis « Relier » : micro:bit 3 → Switch 1."
+          ],
+          "regle": {
+            "reseau": {
+              "tous": [
+                {
+                  "appareils_min": {
+                    "microbit": 3
+                  }
+                },
+                {
+                  "ping": {
+                    "de": "type:pc",
+                    "vers": "micro:bit 3"
+                  }
+                }
+              ]
+            }
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 230,
+                "y": 170
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              }
+            ]
+          },
+          "solution_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 230,
+                "y": 170
+              },
+              {
+                "id": "m3",
+                "type": "microbit",
+                "nom": "micro:bit 3",
+                "x": 420,
+                "y": 60,
+                "carte": "",
+                "ip": "192.168.1.12",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              },
+              {
+                "id": "l4",
+                "a": "m3",
+                "b": "sw"
+              }
+            ]
+          },
+          "ouvrir_reseau": true
+        },
+        {
+          "id": "R5.3",
+          "titre": "Suivre un paquet",
+          "consigne": "Passe en mode Simulation et fais envoyer par le PC un ping (une question qui attend une réponse) vers une micro:bit. Observe le paquet : orange à l'aller, vert au retour, et lis le journal.",
+          "indices": [
+            "Le bouton « Simulation » est en haut de la fenêtre Réseau.",
+            "Clique sur « PC prof » : à droite, choisis « un ping » et tape l'adresse d'une micro:bit.",
+            "Adresse 192.168.1.10 (micro:bit 1), puis « Envoyer ». Le journal raconte chaque étape du trajet."
+          ],
+          "regle": {
+            "reseau": {
+              "ping_envoye": {
+                "de": "type:pc",
+                "vers": "type:microbit"
+              }
+            }
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 230,
+                "y": 170
+              },
+              {
+                "id": "m3",
+                "type": "microbit",
+                "nom": "micro:bit 3",
+                "x": 420,
+                "y": 60,
+                "carte": "",
+                "ip": "192.168.1.12",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              },
+              {
+                "id": "l4",
+                "a": "m3",
+                "b": "sw"
+              }
+            ]
+          },
+          "ouvrir_reseau": true
+        },
+        {
+          "id": "R5.4",
+          "titre": "Dépanner : la liaison coupée",
+          "consigne": "Dans le réseau de la classe, la micro:bit 2 n'arrive plus à joindre le serveur MQTT (10.0.0.5). Trouve la panne et répare-la.",
+          "indices": [
+            "Regarde le plan : chaque appareil est-il bien relié ?",
+            "En mode Simulation, un ping de micro:bit 2 vers 10.0.0.5 montre où le paquet se perd.",
+            "La micro:bit 2 n'est reliée à rien : relie-la au commutateur Switch 1."
+          ],
+          "regle": {
+            "reseau": {
+              "ping": {
+                "de": "micro:bit 2",
+                "vers": "10.0.0.5"
+              }
+            }
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "Carte principale",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 200,
+                "y": 170
+              },
+              {
+                "id": "r1",
+                "type": "routeur",
+                "nom": "Routeur",
+                "x": 360,
+                "y": 170,
+                "interfaces": {
+                  "l4": {
+                    "ip": "192.168.1.1",
+                    "masque": "255.255.255.0"
+                  },
+                  "l5": {
+                    "ip": "10.0.0.1",
+                    "masque": "255.255.255.0"
+                  }
+                },
+                "routes": []
+              },
+              {
+                "id": "sw2",
+                "type": "switch",
+                "nom": "Switch 2",
+                "x": 520,
+                "y": 170
+              },
+              {
+                "id": "mq",
+                "type": "mqtt",
+                "nom": "MQTT",
+                "x": 680,
+                "y": 90,
+                "ip": "10.0.0.5",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              },
+              {
+                "id": "ts",
+                "type": "thingspeak",
+                "nom": "ThingSpeak",
+                "x": 680,
+                "y": 250,
+                "ip": "10.0.0.6",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              },
+              {
+                "id": "l4",
+                "a": "sw",
+                "b": "r1"
+              },
+              {
+                "id": "l5",
+                "a": "r1",
+                "b": "sw2"
+              },
+              {
+                "id": "l6",
+                "a": "sw2",
+                "b": "mq"
+              },
+              {
+                "id": "l7",
+                "a": "sw2",
+                "b": "ts"
+              }
+            ]
+          },
+          "solution_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "Carte principale",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 200,
+                "y": 170
+              },
+              {
+                "id": "r1",
+                "type": "routeur",
+                "nom": "Routeur",
+                "x": 360,
+                "y": 170,
+                "interfaces": {
+                  "l4": {
+                    "ip": "192.168.1.1",
+                    "masque": "255.255.255.0"
+                  },
+                  "l5": {
+                    "ip": "10.0.0.1",
+                    "masque": "255.255.255.0"
+                  }
+                },
+                "routes": []
+              },
+              {
+                "id": "sw2",
+                "type": "switch",
+                "nom": "Switch 2",
+                "x": 520,
+                "y": 170
+              },
+              {
+                "id": "mq",
+                "type": "mqtt",
+                "nom": "MQTT",
+                "x": 680,
+                "y": 90,
+                "ip": "10.0.0.5",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              },
+              {
+                "id": "ts",
+                "type": "thingspeak",
+                "nom": "ThingSpeak",
+                "x": 680,
+                "y": 250,
+                "ip": "10.0.0.6",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              },
+              {
+                "id": "l4",
+                "a": "sw",
+                "b": "r1"
+              },
+              {
+                "id": "l5",
+                "a": "r1",
+                "b": "sw2"
+              },
+              {
+                "id": "l6",
+                "a": "sw2",
+                "b": "mq"
+              },
+              {
+                "id": "l7",
+                "a": "sw2",
+                "b": "ts"
+              }
+            ]
+          },
+          "ouvrir_reseau": true
+        },
+        {
+          "id": "R5.5",
+          "titre": "Mon objet envoie une mesure",
+          "consigne": "La micro:bit 1 du réseau exécute ton programme. Programme-la pour qu'elle se connecte au WiFi « Labo », puis envoie sa température à ThingSpeak toutes les 20 secondes. Lance la simulation et regarde le serveur ThingSpeak dans la vue Réseau.",
+          "indices": [
+            "Deux blocs du tiroir « Cartes d'extension > IoT:bit » suffisent : la connexion au WiFi (une fois, au démarrage) et l'envoi à ThingSpeak (en boucle).",
+            "La clé d'écriture de ThingSpeak est un texte quelconque en simulation (par exemple ABCD1234) ; le champ 1 reçoit « température (° C) » (catégorie Capteurs).",
+            "« au démarrage » : se connecter au WiFi « Labo ». « répéter indéfiniment » : envoyer à ThingSpeak clé « ABCD1234 » champ 1 = température, puis attendre 20 secondes. Lance ensuite la simulation."
+          ],
+          "regle": {
+            "tous": [
+              {
+                "bloc": "au_demarrage",
+                "contient": [
+                  "iotbit_wifi"
+                ]
+              },
+              {
+                "bloc": "iotbit_thingspeak",
+                "contient": [
+                  "capteur_temperature"
+                ]
+              },
+              {
+                "reseau": {
+                  "ts_recu": true
+                }
+              }
+            ]
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "Carte principale",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 200,
+                "y": 170
+              },
+              {
+                "id": "r1",
+                "type": "routeur",
+                "nom": "Routeur",
+                "x": 360,
+                "y": 170,
+                "interfaces": {
+                  "l4": {
+                    "ip": "192.168.1.1",
+                    "masque": "255.255.255.0"
+                  },
+                  "l5": {
+                    "ip": "10.0.0.1",
+                    "masque": "255.255.255.0"
+                  }
+                },
+                "routes": []
+              },
+              {
+                "id": "sw2",
+                "type": "switch",
+                "nom": "Switch 2",
+                "x": 520,
+                "y": 170
+              },
+              {
+                "id": "mq",
+                "type": "mqtt",
+                "nom": "MQTT",
+                "x": 680,
+                "y": 90,
+                "ip": "10.0.0.5",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              },
+              {
+                "id": "ts",
+                "type": "thingspeak",
+                "nom": "ThingSpeak",
+                "x": 680,
+                "y": 250,
+                "ip": "10.0.0.6",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              },
+              {
+                "id": "l4",
+                "a": "sw",
+                "b": "r1"
+              },
+              {
+                "id": "l5",
+                "a": "r1",
+                "b": "sw2"
+              },
+              {
+                "id": "l6",
+                "a": "sw2",
+                "b": "mq"
+              },
+              {
+                "id": "l7",
+                "a": "sw2",
+                "b": "ts"
+              }
+            ]
+          },
+          "solution": {
+            "blocks": [
+              {
+                "type": "au_demarrage",
+                "inputs": {
+                  "DO": {
+                    "block": {
+                      "type": "iotbit_wifi",
+                      "inputs": {
+                        "SSID": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "Labo"
+                            }
+                          }
+                        },
+                        "MDP": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "motdepasse"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "x": 40,
+                "y": 40
+              },
+              {
+                "type": "boucle_infinie",
+                "inputs": {
+                  "DO": {
+                    "block": {
+                      "type": "iotbit_thingspeak",
+                      "inputs": {
+                        "CLE": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "ABCD1234"
+                            }
+                          }
+                        },
+                        "V1": {
+                          "block": {
+                            "type": "capteur_temperature"
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "attendre_temps",
+                          "fields": {
+                            "UNITE": "s"
+                          },
+                          "inputs": {
+                            "TEMPS": {
+                              "block": {
+                                "type": "math_number",
+                                "fields": {
+                                  "NUM": 20
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "x": 40,
+                "y": 300
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "R4",
+      "titre": "Réseau 4e — Adresser et dépanner",
+      "notion": "Adresse IP, masque, réseau local, conflit d'adresses ; un objet connecté publie et reçoit des messages (MQTT).",
+      "extensions": [
+        "IoT:bit"
+      ],
+      "independant": true,
+      "exercices": [
+        {
+          "id": "R4.1",
+          "titre": "Donner une adresse à chacun",
+          "consigne": "Les trois appareils sont reliés, mais aucun n'a d'adresse. Donne-leur des adresses du réseau 192.168.1.0 (masque 255.255.255.0) pour que le PC joigne les deux micro:bit.",
+          "indices": [
+            "Avec le masque 255.255.255.0, les trois premiers nombres de l'adresse désignent le réseau : ils doivent être 192.168.1 pour tous.",
+            "Le dernier nombre désigne l'appareil : il doit être différent pour chacun (entre 1 et 254).",
+            "Par exemple : micro:bit 1 = 192.168.1.10, micro:bit 2 = 192.168.1.11, PC prof = 192.168.1.20, masque 255.255.255.0 partout."
+          ],
+          "regle": {
+            "reseau": {
+              "tous": [
+                {
+                  "ping": {
+                    "de": "type:pc",
+                    "vers": "micro:bit 1"
+                  }
+                },
+                {
+                  "ping": {
+                    "de": "type:pc",
+                    "vers": "micro:bit 2"
+                  }
+                },
+                {
+                  "sans_conflit": true
+                }
+              ]
+            }
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "",
+                "ip": "",
+                "masque": "",
+                "passerelle": ""
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "",
+                "masque": "",
+                "passerelle": ""
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "",
+                "masque": "",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 230,
+                "y": 170
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              }
+            ]
+          },
+          "solution_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 230,
+                "y": 170
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              }
+            ]
+          },
+          "ouvrir_reseau": true
+        },
+        {
+          "id": "R4.2",
+          "titre": "Dépanner : deux fois la même adresse",
+          "consigne": "Les messages destinés à la micro:bit 2 arrivent à la micro:bit 1. Trouve la cause et corrige-la, sans changer les adresses du PC et de la micro:bit 1.",
+          "indices": [
+            "Compare les adresses affichées sous chaque appareil.",
+            "Deux appareils ont la même adresse : c'est un conflit d'adresses ; le réseau ne sait pas à qui remettre le paquet.",
+            "Donne à la micro:bit 2 une adresse libre du même réseau, par exemple 192.168.1.11."
+          ],
+          "regle": {
+            "reseau": {
+              "tous": [
+                {
+                  "sans_conflit": true
+                },
+                {
+                  "ping": {
+                    "de": "type:pc",
+                    "vers": "micro:bit 2"
+                  }
+                }
+              ]
+            }
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 230,
+                "y": 170
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              }
+            ]
+          },
+          "solution_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 230,
+                "y": 170
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              }
+            ]
+          },
+          "ouvrir_reseau": true
+        },
+        {
+          "id": "R4.3",
+          "titre": "Dépanner : la carte d'un autre réseau",
+          "consigne": "La micro:bit 2 est bien reliée au commutateur, mais le PC ne la joint pas. Trouve l'erreur de réglage et corrige-la.",
+          "indices": [
+            "Fais un ping du PC vers la micro:bit 2 et lis le journal.",
+            "Compare les trois premiers nombres de son adresse avec ceux des autres appareils : est-elle dans le même réseau ?",
+            "Son adresse 192.168.2.11 est dans le réseau 192.168.2.0 : remplace-la par 192.168.1.11."
+          ],
+          "regle": {
+            "reseau": {
+              "tous": [
+                {
+                  "sans_conflit": true
+                },
+                {
+                  "ping": {
+                    "de": "type:pc",
+                    "vers": "micro:bit 2"
+                  }
+                }
+              ]
+            }
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.2.11",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 230,
+                "y": 170
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              }
+            ]
+          },
+          "solution_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 230,
+                "y": 170
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              }
+            ]
+          },
+          "ouvrir_reseau": true
+        },
+        {
+          "id": "R4.4",
+          "titre": "Publier un message",
+          "consigne": "Le réseau de la classe a son serveur MQTT (192.168.1.50). Programme la micro:bit 1 : au démarrage, connexion au WiFi « Labo » puis au serveur MQTT 192.168.1.50 ; quand on appuie sur A, elle publie « bonjour » sur le sujet classe/bonjour. Lance la simulation, appuie sur A et regarde les sujets du serveur MQTT.",
+          "indices": [
+            "MQTT fonctionne comme un panneau d'affichage : on publie un message sur un sujet, le serveur le garde et le transmet aux abonnés.",
+            "Au démarrage : « se connecter au WiFi », puis « se connecter au serveur MQTT » (hôte 192.168.1.50, port 1883). Le bloc « publier » va dans « lorsque le bouton A est appuyé ».",
+            "Bouton A : publier « bonjour » sur le sujet « classe/bonjour ». Lance la simulation, attends la connexion, puis clique sur le bouton A de la carte."
+          ],
+          "regle": {
+            "tous": [
+              {
+                "bloc": "au_demarrage",
+                "contient": [
+                  "iotbit_wifi",
+                  "iotbit_mqtt"
+                ]
+              },
+              {
+                "bloc": "lorsque_bouton",
+                "contient": [
+                  "iotbit_publier"
+                ]
+              },
+              {
+                "reseau": {
+                  "mqtt_publie": {
+                    "sujet": "classe/bonjour"
+                  }
+                }
+              }
+            ]
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 60,
+                "carte": "Carte principale",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 240,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 230,
+                "y": 150
+              },
+              {
+                "id": "mq",
+                "type": "mqtt",
+                "nom": "MQTT",
+                "x": 430,
+                "y": 150,
+                "ip": "192.168.1.50",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "pc",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "sw",
+                "b": "mq"
+              }
+            ]
+          },
+          "solution": {
+            "blocks": [
+              {
+                "type": "au_demarrage",
+                "inputs": {
+                  "DO": {
+                    "block": {
+                      "type": "iotbit_wifi",
+                      "inputs": {
+                        "SSID": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "Labo"
+                            }
+                          }
+                        },
+                        "MDP": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "motdepasse"
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "iotbit_mqtt",
+                          "inputs": {
+                            "HOTE": {
+                              "block": {
+                                "type": "text",
+                                "fields": {
+                                  "TEXT": "192.168.1.50"
+                                }
+                              }
+                            },
+                            "PORT": {
+                              "block": {
+                                "type": "math_number",
+                                "fields": {
+                                  "NUM": 1883
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "x": 40,
+                "y": 40
+              },
+              {
+                "type": "lorsque_bouton",
+                "fields": {
+                  "BOUTON": "a"
+                },
+                "inputs": {
+                  "DO": {
+                    "block": {
+                      "type": "iotbit_publier",
+                      "inputs": {
+                        "MSG": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "bonjour"
+                            }
+                          }
+                        },
+                        "SUJET": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "classe/bonjour"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "x": 420,
+                "y": 40
+              }
+            ]
+          }
+        },
+        {
+          "id": "R4.5",
+          "titre": "S'abonner pour recevoir",
+          "consigne": "Programme la micro:bit 1 pour qu'elle s'abonne au sujet classe/annonce et affiche sans cesse le dernier message reçu. Lance la simulation, puis, dans la vue Réseau, clique sur le serveur MQTT et publie un message sur classe/annonce : il doit arriver à la carte.",
+          "indices": [
+            "Une carte ne reçoit que les messages des sujets auxquels elle est abonnée.",
+            "Au démarrage : WiFi, serveur MQTT 192.168.1.50, puis « s'abonner au sujet ». En boucle : « matrice LED : afficher » le « dernier message MQTT reçu ».",
+            "Une fois la simulation lancée : vue Réseau, clic sur le serveur MQTT, « Publier depuis le serveur » avec le sujet classe/annonce et un message, puis « Publier »."
+          ],
+          "regle": {
+            "tous": [
+              {
+                "bloc": "au_demarrage",
+                "contient": [
+                  "iotbit_wifi",
+                  "iotbit_mqtt",
+                  "iotbit_abonner"
+                ]
+              },
+              {
+                "bloc": "boucle_infinie",
+                "contient": [
+                  "iotbit_message"
+                ]
+              },
+              {
+                "reseau": {
+                  "mqtt_remis": {
+                    "sujet": "classe/annonce"
+                  }
+                }
+              }
+            ]
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 60,
+                "carte": "Carte principale",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 240,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 230,
+                "y": 150
+              },
+              {
+                "id": "mq",
+                "type": "mqtt",
+                "nom": "MQTT",
+                "x": 430,
+                "y": 150,
+                "ip": "192.168.1.50",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "pc",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "sw",
+                "b": "mq"
+              }
+            ]
+          },
+          "solution": {
+            "blocks": [
+              {
+                "type": "au_demarrage",
+                "inputs": {
+                  "DO": {
+                    "block": {
+                      "type": "iotbit_wifi",
+                      "inputs": {
+                        "SSID": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "Labo"
+                            }
+                          }
+                        },
+                        "MDP": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "motdepasse"
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "iotbit_mqtt",
+                          "inputs": {
+                            "HOTE": {
+                              "block": {
+                                "type": "text",
+                                "fields": {
+                                  "TEXT": "192.168.1.50"
+                                }
+                              }
+                            },
+                            "PORT": {
+                              "block": {
+                                "type": "math_number",
+                                "fields": {
+                                  "NUM": 1883
+                                }
+                              }
+                            }
+                          },
+                          "next": {
+                            "block": {
+                              "type": "iotbit_abonner",
+                              "inputs": {
+                                "SUJET": {
+                                  "block": {
+                                    "type": "text",
+                                    "fields": {
+                                      "TEXT": "classe/annonce"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "x": 40,
+                "y": 40
+              },
+              {
+                "type": "boucle_infinie",
+                "inputs": {
+                  "DO": {
+                    "block": {
+                      "type": "afficher_valeur",
+                      "inputs": {
+                        "VALEUR": {
+                          "block": {
+                            "type": "iotbit_message"
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "attendre_temps",
+                          "fields": {
+                            "UNITE": "s"
+                          },
+                          "inputs": {
+                            "TEMPS": {
+                              "block": {
+                                "type": "math_number",
+                                "fields": {
+                                  "NUM": 1
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "x": 40,
+                "y": 300
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "titre": "Réseau 3e — Routeurs et serveurs",
+      "notion": "Passerelle, routeur, table de routage, serveur ; un objet connecté dialogue à travers plusieurs réseaux.",
+      "extensions": [
+        "IoT:bit"
+      ],
+      "independant": true,
+      "exercices": [
+        {
+          "id": "R3.1",
+          "titre": "La passerelle",
+          "consigne": "Les micro:bit de la classe (réseau 192.168.1.0) doivent joindre le serveur MQTT, qui est dans un autre réseau (10.0.0.0). Le routeur est déjà réglé. Que manque-t-il aux micro:bit ? Corrige leurs réglages.",
+          "indices": [
+            "Fais un ping de micro:bit 1 vers 10.0.0.5 et lis le journal : pourquoi le paquet ne part-il pas ?",
+            "Pour sortir de son réseau, un appareil envoie le paquet à sa passerelle : le routeur, avec son adresse dans le réseau de l'appareil.",
+            "Règle la passerelle 192.168.1.1 sur micro:bit 1 et sur micro:bit 2."
+          ],
+          "regle": {
+            "reseau": {
+              "tous": [
+                {
+                  "ping": {
+                    "de": "micro:bit 1",
+                    "vers": "10.0.0.5"
+                  }
+                },
+                {
+                  "ping": {
+                    "de": "micro:bit 2",
+                    "vers": "10.0.0.5"
+                  }
+                }
+              ]
+            }
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 200,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": ""
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 200,
+                "y": 120
+              },
+              {
+                "id": "r1",
+                "type": "routeur",
+                "nom": "Routeur",
+                "x": 370,
+                "y": 120,
+                "interfaces": {
+                  "l3": {
+                    "ip": "192.168.1.1",
+                    "masque": "255.255.255.0"
+                  },
+                  "l4": {
+                    "ip": "10.0.0.1",
+                    "masque": "255.255.255.0"
+                  }
+                },
+                "routes": []
+              },
+              {
+                "id": "sw2",
+                "type": "switch",
+                "nom": "Switch 2",
+                "x": 540,
+                "y": 120
+              },
+              {
+                "id": "mq",
+                "type": "mqtt",
+                "nom": "MQTT",
+                "x": 700,
+                "y": 120,
+                "ip": "10.0.0.5",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "sw",
+                "b": "r1"
+              },
+              {
+                "id": "l4",
+                "a": "r1",
+                "b": "sw2"
+              },
+              {
+                "id": "l5",
+                "a": "sw2",
+                "b": "mq"
+              }
+            ]
+          },
+          "solution_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 200,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 200,
+                "y": 120
+              },
+              {
+                "id": "r1",
+                "type": "routeur",
+                "nom": "Routeur",
+                "x": 370,
+                "y": 120,
+                "interfaces": {
+                  "l3": {
+                    "ip": "192.168.1.1",
+                    "masque": "255.255.255.0"
+                  },
+                  "l4": {
+                    "ip": "10.0.0.1",
+                    "masque": "255.255.255.0"
+                  }
+                },
+                "routes": []
+              },
+              {
+                "id": "sw2",
+                "type": "switch",
+                "nom": "Switch 2",
+                "x": 540,
+                "y": 120
+              },
+              {
+                "id": "mq",
+                "type": "mqtt",
+                "nom": "MQTT",
+                "x": 700,
+                "y": 120,
+                "ip": "10.0.0.5",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "sw",
+                "b": "r1"
+              },
+              {
+                "id": "l4",
+                "a": "r1",
+                "b": "sw2"
+              },
+              {
+                "id": "l5",
+                "a": "sw2",
+                "b": "mq"
+              }
+            ]
+          },
+          "ouvrir_reseau": true
+        },
+        {
+          "id": "R3.2",
+          "titre": "La table de routage",
+          "consigne": "Deux routeurs séparent la classe (192.168.1.0) du serveur MQTT (10.0.0.0). Le ping de la micro:bit 1 vers 10.0.0.5 arrive au serveur, mais la réponse se perd. Complète la table de routage qui convient.",
+          "indices": [
+            "Le journal dit où se perd le paquet : à l'aller ou au retour, et dans quel routeur.",
+            "Un routeur connaît les réseaux qui lui sont reliés ; pour les autres, il lui faut une ligne dans sa table de routage : réseau, masque, routeur suivant.",
+            "Dans Routeur 2, ajoute la route : réseau 192.168.1.0, masque 255.255.255.0, routeur suivant 172.16.0.1."
+          ],
+          "regle": {
+            "reseau": {
+              "ping": {
+                "de": "micro:bit 1",
+                "vers": "10.0.0.5"
+              }
+            }
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 120,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 180,
+                "y": 120
+              },
+              {
+                "id": "r1",
+                "type": "routeur",
+                "nom": "Routeur 1",
+                "x": 330,
+                "y": 120,
+                "interfaces": {
+                  "l2": {
+                    "ip": "192.168.1.1",
+                    "masque": "255.255.255.0"
+                  },
+                  "l3": {
+                    "ip": "172.16.0.1",
+                    "masque": "255.255.255.0"
+                  }
+                },
+                "routes": [
+                  {
+                    "reseau": "10.0.0.0",
+                    "masque": "255.255.255.0",
+                    "via": "172.16.0.2"
+                  }
+                ]
+              },
+              {
+                "id": "r2",
+                "type": "routeur",
+                "nom": "Routeur 2",
+                "x": 510,
+                "y": 120,
+                "interfaces": {
+                  "l3": {
+                    "ip": "172.16.0.2",
+                    "masque": "255.255.255.0"
+                  },
+                  "l4": {
+                    "ip": "10.0.0.1",
+                    "masque": "255.255.255.0"
+                  }
+                },
+                "routes": []
+              },
+              {
+                "id": "mq",
+                "type": "mqtt",
+                "nom": "MQTT",
+                "x": 690,
+                "y": 120,
+                "ip": "10.0.0.5",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "sw",
+                "b": "r1"
+              },
+              {
+                "id": "l3",
+                "a": "r1",
+                "b": "r2"
+              },
+              {
+                "id": "l4",
+                "a": "r2",
+                "b": "mq"
+              }
+            ]
+          },
+          "solution_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 120,
+                "carte": "",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 180,
+                "y": 120
+              },
+              {
+                "id": "r1",
+                "type": "routeur",
+                "nom": "Routeur 1",
+                "x": 330,
+                "y": 120,
+                "interfaces": {
+                  "l2": {
+                    "ip": "192.168.1.1",
+                    "masque": "255.255.255.0"
+                  },
+                  "l3": {
+                    "ip": "172.16.0.1",
+                    "masque": "255.255.255.0"
+                  }
+                },
+                "routes": [
+                  {
+                    "reseau": "10.0.0.0",
+                    "masque": "255.255.255.0",
+                    "via": "172.16.0.2"
+                  }
+                ]
+              },
+              {
+                "id": "r2",
+                "type": "routeur",
+                "nom": "Routeur 2",
+                "x": 510,
+                "y": 120,
+                "interfaces": {
+                  "l3": {
+                    "ip": "172.16.0.2",
+                    "masque": "255.255.255.0"
+                  },
+                  "l4": {
+                    "ip": "10.0.0.1",
+                    "masque": "255.255.255.0"
+                  }
+                },
+                "routes": [
+                  {
+                    "reseau": "192.168.1.0",
+                    "masque": "255.255.255.0",
+                    "via": "172.16.0.1"
+                  }
+                ]
+              },
+              {
+                "id": "mq",
+                "type": "mqtt",
+                "nom": "MQTT",
+                "x": 690,
+                "y": 120,
+                "ip": "10.0.0.5",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "sw",
+                "b": "r1"
+              },
+              {
+                "id": "l3",
+                "a": "r1",
+                "b": "r2"
+              },
+              {
+                "id": "l4",
+                "a": "r2",
+                "b": "mq"
+              }
+            ]
+          },
+          "ouvrir_reseau": true
+        },
+        {
+          "id": "R3.3",
+          "titre": "Le serveur web",
+          "consigne": "Le serveur web (10.0.0.80) est dans un autre réseau que le PC. Change le texte de sa page, puis, en mode Simulation, fais envoyer par le PC une requête web vers le serveur et lis la réponse dans le journal.",
+          "indices": [
+            "En mode Conception, clique sur le serveur : sa « page web servie » se modifie à droite.",
+            "En mode Simulation, clique sur le PC, choisis « une requête web » et tape l'adresse du serveur.",
+            "Requête web du PC vers 10.0.0.80 : le paquet passe par la passerelle (le routeur), le serveur renvoie ta page."
+          ],
+          "regle": {
+            "reseau": {
+              "tous": [
+                {
+                  "page_sauf": "Bienvenue sur le serveur web !"
+                },
+                {
+                  "web": {
+                    "de": "type:pc",
+                    "vers": "type:serveur"
+                  }
+                },
+                {
+                  "web_envoye": {
+                    "de": "type:pc",
+                    "vers": "type:serveur"
+                  }
+                }
+              ]
+            }
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 120,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 200,
+                "y": 120
+              },
+              {
+                "id": "r1",
+                "type": "routeur",
+                "nom": "Routeur",
+                "x": 370,
+                "y": 120,
+                "interfaces": {
+                  "l2": {
+                    "ip": "192.168.1.1",
+                    "masque": "255.255.255.0"
+                  },
+                  "l3": {
+                    "ip": "10.0.0.1",
+                    "masque": "255.255.255.0"
+                  }
+                },
+                "routes": []
+              },
+              {
+                "id": "sv",
+                "type": "serveur",
+                "nom": "Serveur",
+                "x": 560,
+                "y": 120,
+                "page": "Bienvenue sur le serveur web !",
+                "ip": "10.0.0.80",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "pc",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "sw",
+                "b": "r1"
+              },
+              {
+                "id": "l3",
+                "a": "r1",
+                "b": "sv"
+              }
+            ]
+          },
+          "solution_reseau": {
+            "appareils": [
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 120,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 200,
+                "y": 120
+              },
+              {
+                "id": "r1",
+                "type": "routeur",
+                "nom": "Routeur",
+                "x": 370,
+                "y": 120,
+                "interfaces": {
+                  "l2": {
+                    "ip": "192.168.1.1",
+                    "masque": "255.255.255.0"
+                  },
+                  "l3": {
+                    "ip": "10.0.0.1",
+                    "masque": "255.255.255.0"
+                  }
+                },
+                "routes": []
+              },
+              {
+                "id": "sv",
+                "type": "serveur",
+                "nom": "Serveur",
+                "x": 560,
+                "y": 120,
+                "page": "Météo du collège : 18 °C",
+                "ip": "10.0.0.80",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "pc",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "sw",
+                "b": "r1"
+              },
+              {
+                "id": "l3",
+                "a": "r1",
+                "b": "sv"
+              }
+            ]
+          },
+          "ouvrir_reseau": true
+        },
+        {
+          "id": "R3.4",
+          "titre": "Un objet connecté à travers le routeur",
+          "consigne": "La micro:bit 1 est dans la classe, le serveur MQTT (10.0.0.5) dans le réseau des serveurs. Programme-la : connexion au WiFi « Labo » et au serveur 10.0.0.5, puis publication de sa température sur le sujet classe/temperature toutes les 10 secondes. Lance la simulation et suis les paquets dans la vue Réseau.",
+          "indices": [
+            "C'est le même programme qu'en 4e, mais le serveur est maintenant derrière le routeur : la passerelle de la carte doit être réglée (elle l'est).",
+            "Au démarrage : WiFi puis serveur MQTT 10.0.0.5 port 1883. En boucle : publier la température (catégorie Capteurs) sur classe/temperature, puis attendre 10 s.",
+            "Publier « température (° C) » sur le sujet « classe/temperature », attendre 10 secondes, dans « répéter indéfiniment » ; lance la simulation et ouvre la vue Réseau."
+          ],
+          "regle": {
+            "tous": [
+              {
+                "bloc": "au_demarrage",
+                "contient": [
+                  "iotbit_wifi",
+                  "iotbit_mqtt"
+                ]
+              },
+              {
+                "bloc": "iotbit_publier",
+                "contient": [
+                  "capteur_temperature"
+                ]
+              },
+              {
+                "reseau": {
+                  "mqtt_publie": {
+                    "sujet": "classe/temperature"
+                  }
+                }
+              }
+            ]
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "Carte principale",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 200,
+                "y": 170
+              },
+              {
+                "id": "r1",
+                "type": "routeur",
+                "nom": "Routeur",
+                "x": 360,
+                "y": 170,
+                "interfaces": {
+                  "l4": {
+                    "ip": "192.168.1.1",
+                    "masque": "255.255.255.0"
+                  },
+                  "l5": {
+                    "ip": "10.0.0.1",
+                    "masque": "255.255.255.0"
+                  }
+                },
+                "routes": []
+              },
+              {
+                "id": "sw2",
+                "type": "switch",
+                "nom": "Switch 2",
+                "x": 520,
+                "y": 170
+              },
+              {
+                "id": "mq",
+                "type": "mqtt",
+                "nom": "MQTT",
+                "x": 680,
+                "y": 90,
+                "ip": "10.0.0.5",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              },
+              {
+                "id": "ts",
+                "type": "thingspeak",
+                "nom": "ThingSpeak",
+                "x": 680,
+                "y": 250,
+                "ip": "10.0.0.6",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              },
+              {
+                "id": "l4",
+                "a": "sw",
+                "b": "r1"
+              },
+              {
+                "id": "l5",
+                "a": "r1",
+                "b": "sw2"
+              },
+              {
+                "id": "l6",
+                "a": "sw2",
+                "b": "mq"
+              },
+              {
+                "id": "l7",
+                "a": "sw2",
+                "b": "ts"
+              }
+            ]
+          },
+          "solution": {
+            "blocks": [
+              {
+                "type": "au_demarrage",
+                "inputs": {
+                  "DO": {
+                    "block": {
+                      "type": "iotbit_wifi",
+                      "inputs": {
+                        "SSID": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "Labo"
+                            }
+                          }
+                        },
+                        "MDP": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "motdepasse"
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "iotbit_mqtt",
+                          "inputs": {
+                            "HOTE": {
+                              "block": {
+                                "type": "text",
+                                "fields": {
+                                  "TEXT": "10.0.0.5"
+                                }
+                              }
+                            },
+                            "PORT": {
+                              "block": {
+                                "type": "math_number",
+                                "fields": {
+                                  "NUM": 1883
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "x": 40,
+                "y": 40
+              },
+              {
+                "type": "boucle_infinie",
+                "inputs": {
+                  "DO": {
+                    "block": {
+                      "type": "iotbit_publier",
+                      "inputs": {
+                        "MSG": {
+                          "block": {
+                            "type": "capteur_temperature"
+                          }
+                        },
+                        "SUJET": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "classe/temperature"
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "attendre_temps",
+                          "fields": {
+                            "UNITE": "s"
+                          },
+                          "inputs": {
+                            "TEMPS": {
+                              "block": {
+                                "type": "math_number",
+                                "fields": {
+                                  "NUM": 10
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "x": 40,
+                "y": 300
+              }
+            ]
+          }
+        },
+        {
+          "id": "R3.5",
+          "titre": "Deux objets qui dialoguent",
+          "consigne": "Fais cet exercice dans le multi-éditeur radio (Fichier > Multi-éditeur radio), dans la Carte 1. La Carte 1 (micro:bit 1) publie « salut » sur classe/salut quand on appuie sur A. Dans la Carte 2, écris le programme de la micro:bit 2 : abonnement à classe/salut et affichage du dernier message. Lance les deux simulations, puis appuie sur A sur la Carte 1.",
+          "indices": [
+            "Les deux cartes se connectent au même serveur MQTT (10.0.0.5) ; le message passe par le routeur jusqu'au serveur, qui le renvoie à l'abonnée.",
+            "Carte 1 : WiFi et serveur au démarrage, « publier » dans « lorsque le bouton A est appuyé ». Carte 2 : WiFi, serveur, « s'abonner au sujet » au démarrage ; « matrice LED : afficher » le « dernier message MQTT reçu » en boucle.",
+            "Lance d'abord la Carte 2 (pour qu'elle s'abonne), puis la Carte 1, et appuie sur A : le journal de la vue Réseau montre la remise à micro:bit 2."
+          ],
+          "regle": {
+            "tous": [
+              {
+                "bloc": "au_demarrage",
+                "contient": [
+                  "iotbit_wifi",
+                  "iotbit_mqtt"
+                ]
+              },
+              {
+                "bloc": "lorsque_bouton",
+                "contient": [
+                  "iotbit_publier"
+                ]
+              },
+              {
+                "reseau": {
+                  "mqtt_remis": {
+                    "sujet": "classe/salut",
+                    "carte": "Carte 2"
+                  }
+                }
+              }
+            ]
+          },
+          "depart_reseau": {
+            "appareils": [
+              {
+                "id": "m1",
+                "type": "microbit",
+                "nom": "micro:bit 1",
+                "x": 30,
+                "y": 40,
+                "carte": "Carte 1",
+                "ip": "192.168.1.10",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "m2",
+                "type": "microbit",
+                "nom": "micro:bit 2",
+                "x": 30,
+                "y": 170,
+                "carte": "Carte 2",
+                "ip": "192.168.1.11",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "pc",
+                "type": "pc",
+                "nom": "PC prof",
+                "x": 30,
+                "y": 300,
+                "ip": "192.168.1.20",
+                "masque": "255.255.255.0",
+                "passerelle": "192.168.1.1"
+              },
+              {
+                "id": "sw",
+                "type": "switch",
+                "nom": "Switch 1",
+                "x": 200,
+                "y": 170
+              },
+              {
+                "id": "r1",
+                "type": "routeur",
+                "nom": "Routeur",
+                "x": 360,
+                "y": 170,
+                "interfaces": {
+                  "l4": {
+                    "ip": "192.168.1.1",
+                    "masque": "255.255.255.0"
+                  },
+                  "l5": {
+                    "ip": "10.0.0.1",
+                    "masque": "255.255.255.0"
+                  }
+                },
+                "routes": []
+              },
+              {
+                "id": "sw2",
+                "type": "switch",
+                "nom": "Switch 2",
+                "x": 520,
+                "y": 170
+              },
+              {
+                "id": "mq",
+                "type": "mqtt",
+                "nom": "MQTT",
+                "x": 680,
+                "y": 90,
+                "ip": "10.0.0.5",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              },
+              {
+                "id": "ts",
+                "type": "thingspeak",
+                "nom": "ThingSpeak",
+                "x": 680,
+                "y": 250,
+                "ip": "10.0.0.6",
+                "masque": "255.255.255.0",
+                "passerelle": "10.0.0.1"
+              }
+            ],
+            "liens": [
+              {
+                "id": "l1",
+                "a": "m1",
+                "b": "sw"
+              },
+              {
+                "id": "l2",
+                "a": "m2",
+                "b": "sw"
+              },
+              {
+                "id": "l3",
+                "a": "pc",
+                "b": "sw"
+              },
+              {
+                "id": "l4",
+                "a": "sw",
+                "b": "r1"
+              },
+              {
+                "id": "l5",
+                "a": "r1",
+                "b": "sw2"
+              },
+              {
+                "id": "l6",
+                "a": "sw2",
+                "b": "mq"
+              },
+              {
+                "id": "l7",
+                "a": "sw2",
+                "b": "ts"
+              }
+            ]
+          },
+          "solution": {
+            "blocks": [
+              {
+                "type": "au_demarrage",
+                "inputs": {
+                  "DO": {
+                    "block": {
+                      "type": "iotbit_wifi",
+                      "inputs": {
+                        "SSID": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "Labo"
+                            }
+                          }
+                        },
+                        "MDP": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "motdepasse"
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "iotbit_mqtt",
+                          "inputs": {
+                            "HOTE": {
+                              "block": {
+                                "type": "text",
+                                "fields": {
+                                  "TEXT": "10.0.0.5"
+                                }
+                              }
+                            },
+                            "PORT": {
+                              "block": {
+                                "type": "math_number",
+                                "fields": {
+                                  "NUM": 1883
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "x": 40,
+                "y": 40
+              },
+              {
+                "type": "lorsque_bouton",
+                "fields": {
+                  "BOUTON": "a"
+                },
+                "inputs": {
+                  "DO": {
+                    "block": {
+                      "type": "iotbit_publier",
+                      "inputs": {
+                        "MSG": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "salut"
+                            }
+                          }
+                        },
+                        "SUJET": {
+                          "block": {
+                            "type": "text",
+                            "fields": {
+                              "TEXT": "classe/salut"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "x": 420,
+                "y": 40
+              }
+            ]
+          }
         }
       ]
     }

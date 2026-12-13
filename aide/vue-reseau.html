@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aide - Simulation de réseau</title>
+<link rel="stylesheet" href="style-aide.css">
+<style>
+  .tuto-encadre { border-left: 4px solid #0e7c86; background: #eef7f8; padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+  .tuto-encadre p { margin: 4px 0; }
+  table.tuto-pannes { border-collapse: collapse; width: 100%; font-size: 14px; margin: 6px 0 12px; }
+  table.tuto-pannes th, table.tuto-pannes td { border: 1px solid #d0d4da; padding: 6px 10px; text-align: left; vertical-align: top; }
+  table.tuto-pannes th { background: #eef7f8; }
+  .aide-corps ul { margin: 6px 0 10px; padding-left: 22px; } .aide-corps li { margin: 3px 0; }
+  code { font-family: Consolas, 'Courier New', monospace; font-size: 13px; background: #eef7f8; padding: 1px 4px; border-radius: 3px; }
+</style>
+</head><body>
+<div class="aide-entete" style="background:#0e7c86">
+<h1>Simulation de réseau</h1><div class="aide-type">Fichier &gt; Simulation de réseau · bouton « Réseau » de la simulation (extension IoT:bit)</div>
+</div>
+<div class="aide-corps">
+
+<h2>À quoi ça sert ?</h2>
+<p>Construire un <b>réseau informatique</b> (micro:bit équipées de la carte IoT:bit, ordinateurs, commutateurs, routeurs,
+serveurs web, MQTT et ThingSpeak), régler les <b>adresses IP</b>, puis suivre le trajet d'un <b>paquet</b> d'appareil en
+appareil, comme dans Filius. Les micro:bit du plan peuvent exécuter vos programmes : leurs blocs <b>IoT:bit</b> passent
+alors par le plan.</p>
+
+<h2>La fenêtre</h2>
+<ul>
+  <li>La vue Réseau s'ouvre dans une <b>fenêtre flottante</b> : tirez sa barre de titre pour la <b>déplacer</b>, son coin
+  bas droit pour changer sa <b>taille</b>. Place et taille sont retenues pour la prochaine ouverture.</li>
+  <li>Le bouton <b>Réduire</b> (trait) la remplace par une <b>pastille</b> en bas à droite : vous pouvez programmer et lancer
+  la simulation ; la pastille compte les paquets passés pendant ce temps. Un clic sur la pastille rouvre la fenêtre.</li>
+  <li>Le bouton <b>Plein écran</b> (flèches) l'étend sous le bandeau ; un second clic la rend flottante. Dans le multi-éditeur
+  radio, chaque carte n'a qu'une demi-largeur : la vue y est toujours en plein écran.</li>
+</ul>
+
+<h2>Construire le réseau (mode Conception)</h2>
+<ul>
+  <li><b>Ajouter</b> un appareil : cliquez sur son nom dans la palette de gauche, puis faites-le glisser sur le plan.</li>
+  <li><b>Relier</b> deux appareils : activez « Relier », cliquez sur le premier puis sur le second. Une micro:bit se relie en
+  <b>WiFi</b> (pointillés) : sa carte IoT:bit n'a pas de prise réseau.</li>
+  <li><b>Régler</b> un appareil : cliquez dessus ; ses réglages s'affichent à droite. Un champ mal écrit est encadré de rouge.</li>
+  <li><b>Supprimer</b> : choisissez l'appareil ou la liaison, puis touche Suppr (ou bouton « Supprimer »).</li>
+  <li><b>Exemple</b> remet le réseau de départ : une classe (192.168.1.0) avec deux micro:bit et un PC, un routeur, et le
+  réseau des serveurs (10.0.0.0) avec un serveur MQTT et un serveur ThingSpeak.</li>
+</ul>
+
+<h2>Les appareils</h2>
+<table class="tuto-pannes">
+  <tr><th>Appareil</th><th>Rôle</th><th>Réglages</th></tr>
+  <tr><td>micro:bit + IoT:bit, ordinateur</td><td>Terminaux : ils envoient et reçoivent l'information.</td>
+      <td>Adresse IP, masque, passerelle. Une micro:bit peut exécuter le programme d'une carte (« Programme exécuté »).</td></tr>
+  <tr><td>Commutateur (switch)</td><td>Relie les appareils d'un même réseau local.</td><td>Aucun : il n'a pas d'adresse IP.</td></tr>
+  <tr><td>Routeur</td><td>Relie plusieurs réseaux et choisit le chemin des paquets.</td>
+      <td>Une adresse par liaison (interface) et une table de routage pour les réseaux qui ne lui sont pas reliés directement.</td></tr>
+  <tr><td>Serveur web</td><td>Renvoie une page à qui la lui demande.</td><td>Adresse IP, masque, passerelle et texte de la page.</td></tr>
+  <tr><td>Serveur MQTT</td><td>Le <b>courtier</b> : il reçoit les messages publiés sur un <b>sujet</b> et les remet aux appareils abonnés à ce sujet.</td>
+      <td>Adresse IP, masque, passerelle. Son panneau montre les sujets, leurs abonnés et le dernier message.</td></tr>
+  <tr><td>Serveur ThingSpeak</td><td>Enregistre les mesures envoyées par les objets connectés.</td>
+      <td>Adresse IP, masque, passerelle. Son panneau montre les dernières valeurs reçues.</td></tr>
+</table>
+<div class="tuto-encadre">
+<p><b>Adresse, masque, passerelle.</b> Avec le masque 255.255.255.0, les trois premiers nombres de l'adresse désignent le
+réseau, le dernier l'appareil : 192.168.1.10 et 192.168.1.11 sont dans le même réseau (192.168.1.0), 10.0.0.5 n'y est pas.
+Pour joindre un autre réseau, un appareil envoie le paquet à sa <b>passerelle</b> : le routeur de son réseau.</p>
+</div>
+
+<h2>Suivre les paquets (mode Simulation)</h2>
+<ul>
+  <li>Cliquez sur un appareil, choisissez un <b>ping</b> (question-réponse) ou une <b>requête web</b>, tapez l'adresse IP de
+  destination, puis « Envoyer ».</li>
+  <li>Le paquet avance sur le plan : orange à l'aller, vert au retour, rouge là où il se perd.</li>
+  <li>Le <b>journal des paquets</b> explique chaque décision : envoi direct ou par la passerelle, ligne de la table de routage
+  utilisée, arrivée… et la raison d'une panne.</li>
+  <li>Sur le <b>serveur MQTT</b> : la liste des sujets, et « Publier depuis le serveur » pour envoyer un message à tous les
+  abonnés d'un sujet.</li>
+</ul>
+
+<h2>Avec vos programmes (blocs IoT:bit)</h2>
+<p>En mode Conception, choisissez pour une micro:bit le <b>programme exécuté</b> : « Carte principale » (cet éditeur), ou
+« Carte 1 », « Carte 2 » du multi-éditeur radio (menu Fichier). Lancez ensuite la simulation : les blocs IoT:bit passent par le plan.</p>
+<ul>
+  <li>« se connecter au WiFi » : la micro:bit prend l'adresse réglée dans le plan ; il faut qu'elle soit reliée et ait une adresse valide.</li>
+  <li>« se connecter au serveur MQTT » : l'hôte est l'adresse IP ou le nom d'un serveur MQTT du plan (s'il n'y en a qu'un, il est
+  pris d'office) ; la connexion fait l'aller et le retour par le réseau.</li>
+  <li>« s'abonner au sujet » : la carte apparaît dans les abonnés du sujet, sur le panneau du serveur MQTT.</li>
+  <li>« publier » : le message va au serveur MQTT, qui le remet à chaque micro:bit abonnée dont le programme tourne ;
+  « dernier message MQTT reçu » le lit.</li>
+  <li>« envoyer à ThingSpeak » : les valeurs vont au serveur ThingSpeak du plan et s'affichent sur son panneau.</li>
+</ul>
+<p>Sur le plan, une micro:bit pilotée affiche « ▶ Carte principale » en vert ; ses paquets sont animés et décrits dans le
+journal. Sans micro:bit associée à cet éditeur, les blocs IoT:bit gardent la simulation simple de « Périphériques ».</p>
+
+<h2>Les pannes les plus courantes</h2>
+<table class="tuto-pannes">
+  <tr><th>Le journal indique</th><th>Cause probable</th></tr>
+  <tr><td>aucun appareil n'a l'adresse … sur le réseau local</td><td>Destination mal tapée, appareil non relié, ou appareil avec une adresse d'un autre réseau.</td></tr>
+  <tr><td>sa passerelle … n'est pas dans son propre réseau</td><td>Passerelle mal réglée : ce doit être l'adresse du routeur sur ce réseau.</td></tr>
+  <tr><td>aucune passerelle n'est réglée</td><td>L'appareil ne peut pas sortir de son réseau local.</td></tr>
+  <tr><td>aucune route vers …</td><td>Il manque une ligne dans la table de routage d'un routeur (à l'aller, ou pour la réponse au retour).</td></tr>
+  <tr><td>conflit d'adresses</td><td>Deux appareils ont la même adresse IP.</td></tr>
+  <tr><td>aucun abonné au sujet …</td><td>Aucun programme en marche ne s'est abonné à ce sujet (orthographe exacte, majuscules comprises).</td></tr>
+</table>
+
+<h2>Exercices pas à pas</h2>
+<p>Fichier &gt; Exercices pas à pas propose trois niveaux (avec l'extension IoT:bit), un par classe, indépendants les uns
+des autres. Ils suivent une progression en spirale : chaque niveau reprend les trois mêmes fils, un cran plus loin.</p>
+<table class="tuto-pannes">
+  <tr><th>Fil</th><th>5e</th><th>4e</th><th>3e</th></tr>
+  <tr><td>Construire le réseau</td><td>Relier les appareils, ajouter un objet</td><td>Donner une adresse à chacun</td><td>La passerelle</td></tr>
+  <tr><td>Faire circuler l'information</td><td>Suivre un paquet, réparer une liaison</td><td>Conflit d'adresses, carte d'un autre réseau</td><td>Table de routage, serveur web</td></tr>
+  <tr><td>L'objet connecté</td><td>Envoyer une mesure à ThingSpeak</td><td>Publier, s'abonner (MQTT, réseau local)</td><td>Publier à travers le routeur, deux objets qui dialoguent</td></tr>
+</table>
+<p>Chaque exercice pose son plan de départ. Certains se valident dès que le plan est juste ; ceux du fil « objet connecté »,
+le suivi d'un paquet et le serveur web demandent d'agir vraiment (lancer la simulation, envoyer un ping ou une requête).</p>
+
+<h2>Enregistrement</h2>
+<p>Le plan est gardé sur ce PC et voyage avec le programme exporté (.py ou .hex) : une ligne de commentaire
+<code># reseau : …</code>, ignorée par la carte, le remet en place à l'ouverture du fichier.</p>
+<p>Aucune vraie connexion à Internet n'est faite : tout se passe dans la simulation.</p>
+</div>
+<div class="aide-pied">Aide EasyBloc micro:bit - Technologie Services. Modifiable : éditez ce fichier HTML.</div>
+</body></html>

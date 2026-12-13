@@ -1,0 +1,147 @@
+/* reseau.css : vue « Réseau » (reseau-vue.js), reprise d'EasyBloc Galaxia (nov. 2026). Couleurs du thème (variables de
+   index.html) : suit les modes sombre, clair et contraste élevé. */
+/* Fenêtre flottante (maquette A, nov. 2026) : place et taille posées par reseau-vue.js (placer) ; poignée de taille au
+   coin bas droit (resize) ; .rv-plein : plein écran sous le bandeau, comme avant. */
+#reseau-vue { position: fixed; z-index: 900; container: rv / inline-size; box-sizing: border-box; display: flex; flex-direction: column; min-width: 640px; min-height: 420px;
+  resize: both; overflow: hidden; border: 1px solid var(--bordure-chrome); border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.2);
+  background: var(--fond-chrome-profond); color: var(--texte-chrome); font-family: var(--font); font-size: 14px; }
+#reseau-vue.rv-plein { left: 0 !important; right: 0; top: var(--top-h, 44px) !important; bottom: 0; width: auto !important; height: auto !important;
+  min-width: 0; min-height: 0; resize: none; border: 0; border-radius: 0; box-shadow: none; }
+#reseau-vue[hidden] { display: none; }
+#reseau-vue:not(.rv-plein) .rv-entete { cursor: move; touch-action: none; user-select: none; }
+#reseau-vue .rv-entete .rv-icone { min-width: 34px; padding: 4px 8px; display: inline-flex; align-items: center; justify-content: center; }
+#reseau-vue .rv-icone[hidden] { display: none; }
+/* Poignée de taille visible au-dessus du journal */
+#reseau-vue:not(.rv-plein)::after { content: ''; position: absolute; right: 3px; bottom: 3px; width: 12px; height: 12px; pointer-events: none;
+  background: linear-gradient(135deg, transparent 50%, var(--texte-chrome) 50%, var(--texte-chrome) 60%, transparent 60%, transparent 75%, var(--texte-chrome) 75%, var(--texte-chrome) 85%, transparent 85%);
+  opacity: .6; }
+/* En-tête et pastille en lavande (variante A choisie par l'utilisateur, nov. 2026) : le violet du bandeau principal
+   se confondait avec celui de la fenêtre. Texte violet foncé (contraste 10,8:1) ; noir et blanc en contraste élevé. */
+#reseau-vue, #rv-pastille { --rv-fond-entete: #E9E1F7; --rv-texte-entete: #3B1F5C; --rv-survol-entete: rgba(59, 31, 92, .12); }
+:root[data-contrast="high"] #reseau-vue, :root[data-contrast="high"] #rv-pastille {
+  --rv-fond-entete: #000; --rv-texte-entete: #fff; --rv-survol-entete: rgba(255, 255, 255, .18); }
+/* Pastille de la fenêtre réduite, en bas à droite */
+#rv-pastille { position: fixed; right: 16px; bottom: 16px; z-index: 900; display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  padding: 8px 16px; border: 1px solid var(--rv-texte-entete); border-radius: 22px; background: var(--rv-fond-entete); color: var(--rv-texte-entete);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+#rv-pastille[hidden] { display: none; }
+#rv-pastille:hover { background-image: linear-gradient(var(--rv-survol-entete), var(--rv-survol-entete)); }
+#rv-pastille:focus-visible { outline: 3px solid var(--accent, #ff5501); outline-offset: 3px; }
+#rv-pastille .rv-pastille-compte { font-weight: 400; opacity: .9; }
+#reseau-vue button { font: inherit; font-size: 13px; min-height: 32px; padding: 4px 12px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--bordure-chrome); background: var(--fond-saisie); color: var(--texte-saisie); }
+#reseau-vue button:hover:not(:disabled) { filter: brightness(1.2); }
+#reseau-vue button:focus-visible, #reseau-vue input:focus-visible, #reseau-vue select:focus-visible, #reseau-vue textarea:focus-visible,
+#reseau-vue .rv-appareil:focus-visible { outline: 2px solid var(--accent, #ff5501); outline-offset: 2px; }
+#reseau-vue button:disabled { opacity: .45; cursor: not-allowed; }
+
+.rv-entete { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--rv-fond-entete); color: var(--rv-texte-entete);
+  border-bottom: 1px solid var(--bordure-chrome); }
+.rv-entete h2 { margin: 0 8px 0 0; font-size: 16px; font-weight: 600; color: var(--rv-texte-entete); }
+.rv-espace { flex: 1; }
+.rv-modes { display: inline-flex; border-radius: 6px; overflow: hidden; border: 1px solid var(--rv-texte-entete); }
+#reseau-vue .rv-modes button { border: 0; border-radius: 0; background: transparent; color: var(--rv-texte-entete); }
+#reseau-vue .rv-modes button[aria-pressed="true"] { background: var(--rv-texte-entete); color: var(--rv-fond-entete); font-weight: 600; }
+#reseau-vue .rv-entete > button { background: transparent; color: var(--rv-texte-entete); border-color: var(--rv-texte-entete); }
+#reseau-vue .rv-entete .rv-fermer { background: var(--rv-texte-entete); color: var(--rv-fond-entete); font-weight: 600; }
+/* Survol : léger voile (l'éclaircissement général des boutons pâlirait le texte foncé) */
+#reseau-vue .rv-entete button:hover:not(:disabled) { filter: none; background-image: linear-gradient(var(--rv-survol-entete), var(--rv-survol-entete)); }
+#reseau-vue .rv-entete .rv-fermer:hover, #reseau-vue .rv-modes button[aria-pressed="true"]:hover { filter: brightness(1.25); background-image: none; }
+#reseau-vue .rv-entete button:focus-visible { outline-color: var(--rv-texte-entete); }
+
+.rv-corps { flex: 1; display: grid; grid-template-columns: 170px minmax(0, 1fr) 290px; min-height: 0; }
+.rv-palette, .rv-reglages { padding: 10px 12px; overflow: auto; background: var(--fond-chrome); }
+.rv-palette { border-right: 1px solid var(--bordure-chrome); display: flex; flex-direction: column; gap: 6px; }
+.rv-reglages { border-left: 1px solid var(--bordure-chrome); }
+#reseau-vue .rv-palette button { display: flex; align-items: center; gap: 8px; text-align: left; white-space: normal; line-height: 1.2; overflow-wrap: break-word; }
+.rv-palette i { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.rv-palette .rv-i-cable { background: none; border-top: 3px solid currentColor; height: 0; }
+#reseau-vue #rv-relier[aria-pressed="true"] { background: var(--accent, #ff5501); border-color: var(--accent, #ff5501); color: #fff; font-weight: 600; }
+.rv-titre { margin: 4px 0 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; opacity: .85; }
+.rv-sous { margin: 12px 0 4px; font-weight: 600; }
+.rv-aide { margin: 6px 0; font-size: 13px; line-height: 1.45; opacity: .85; }
+.rv-alerte { margin: 6px 0; font-size: 13px; color: #ffb27a; }
+:root[data-theme="light"] .rv-alerte { color: #a64000; }
+
+.rv-plan-cadre { overflow: auto; background: var(--fond-chrome-profond);
+  background-image: radial-gradient(circle, var(--bordure-chrome) 1px, transparent 1px); background-size: 24px 24px; }
+#rv-plan { display: block; touch-action: none; user-select: none; }
+.rv-appareil { cursor: grab; }
+.rv-appareil .rv-boite { stroke: transparent; stroke-width: 3; }
+.rv-appareil.choisi .rv-boite { stroke: var(--accent, #ff5501); }
+.rv-appareil.depart .rv-boite { stroke: #f2c94c; stroke-dasharray: 6 4; }
+/* Materiel realiste (dec. 2026) : nom sous l'appareil, cadre de selection autour du dessin */
+.rv-nom { fill: currentColor; font-size: 12px; font-weight: 600; pointer-events: none; }
+.rv-appareil:hover .rv-boite { stroke: var(--bordure-chrome); }
+.rv-lien-gaine { stroke: #14161a; stroke-width: 7; stroke-linecap: round; opacity: .85; }
+:root[data-theme="light"] .rv-lien-gaine { stroke: #5b6270; opacity: .35; }
+.rv-legende-titre { fill: currentColor; font-size: 11px; font-weight: 600; opacity: .85; }
+.rv-legende-texte { fill: currentColor; font-size: 11px; font-family: Consolas, 'Courier New', monospace; }
+.rv-ip { fill: currentColor; font-size: 12px; pointer-events: none; }
+.rv-ip-interface { fill: currentColor; font-size: 11px; paint-order: stroke; stroke: var(--fond-chrome-profond); stroke-width: 3px; pointer-events: none; }
+.rv-lien { cursor: pointer; }
+.rv-lien-zone { stroke: transparent; stroke-width: 14; }
+.rv-lien-trait { stroke: var(--texte-chrome); stroke-width: 3.5; stroke-linecap: round; opacity: .9; }
+.rv-lien-trait.wifi { stroke-dasharray: 2 7; stroke-width: 3; }
+.rv-lien.choisi .rv-lien-trait { stroke: var(--accent, #ff5501) !important; opacity: 1; }
+:root[data-contrast="high"] .rv-lien-trait { opacity: 1; }
+.rv-paquet { stroke: #fff; stroke-width: 2; pointer-events: none; }
+.rv-paquet.aller { fill: #ef9f27; }
+.rv-paquet.retour { fill: #2f9e5b; }
+.rv-paquet.perdu { fill: #e24b4a; }
+
+.rv-champ { display: flex; flex-direction: column; gap: 3px; margin: 8px 0; font-size: 13px; }
+.rv-champ small { opacity: .7; font-size: 12px; }
+#reseau-vue input, #reseau-vue select, #reseau-vue textarea { font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 6px; min-height: 32px; box-sizing: border-box;
+  border: 1px solid var(--bordure-chrome); background: var(--fond-saisie); color: var(--texte-saisie); width: 100%; }
+#reseau-vue input.invalide { border-color: #e24b4a; box-shadow: 0 0 0 1px #e24b4a; }
+.rv-interface { border: 1px solid var(--bordure-chrome); border-radius: 8px; margin: 8px 0; padding: 4px 10px; }
+.rv-interface legend { font-size: 12px; padding: 0 4px; }
+.rv-table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 4px 0 8px; }
+.rv-table th { text-align: left; font-weight: 600; padding: 2px; }
+.rv-table td { padding: 2px; }
+#reseau-vue .rv-table input { min-height: 28px; padding: 4px; font-size: 12px; }
+#reseau-vue .rv-table button { min-height: 28px; padding: 0 8px; }
+#reseau-vue .rv-primaire { background: var(--btn-green, #4caa3c); border-color: var(--btn-green, #4caa3c); color: #fff; font-weight: 600; width: 100%; margin-top: 6px; }
+#reseau-vue .rv-danger { margin-top: 14px; color: #e24b4a; border-color: #e24b4a; background: transparent; }
+
+.rv-journal-cadre { height: 170px; display: flex; flex-direction: column; border-top: 1px solid var(--bordure-chrome); background: var(--fond-code); color: var(--texte-code); }
+.rv-journal-entete { display: flex; align-items: center; justify-content: space-between; padding: 4px 12px; }
+#rv-journal { flex: 1; overflow: auto; margin: 0; padding: 0 12px 8px 40px; font-family: Consolas, 'Courier New', monospace; font-size: 13px; line-height: 1.55; }
+#rv-journal .rv-j-titre { font-weight: 700; margin-top: 6px; }
+#rv-journal .rv-j-ok { color: #2f9e5b; font-weight: 600; }
+#rv-journal .rv-j-perdu { color: #e24b4a; font-weight: 600; }
+:root[data-contrast="high"] #rv-journal .rv-j-ok, :root[data-contrast="high"] #rv-journal .rv-j-perdu { color: inherit; text-decoration: underline; }
+
+@container rv (max-width: 900px) {
+  .rv-corps { grid-template-columns: 150px minmax(0, 1fr); }
+  .rv-reglages { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--bordure-chrome); max-height: 40vh; }
+}
+@media (prefers-reduced-motion: reduce) { #reseau-vue * { transition: none !important; } }
+
+/* Lot 2 : micro:bit pilotée par le programme d'une carte (EasyBloc) */
+.rv-carte { fill: currentColor; font-size: 11px; opacity: .75; pointer-events: none; }
+.rv-carte.en-marche { fill: #2f9e5b; opacity: 1; font-weight: 600; }
+:root[data-theme="light"] .rv-carte.en-marche { fill: #1e7a3c; }
+
+/* Vue étroite (multi-éditeur : une demi-largeur par carte) : en-tête sur deux lignes, palette en bandeau au-dessus du
+   plan, réglages dessous. */
+@container rv (max-width: 640px) {
+  .rv-entete { flex-wrap: wrap; row-gap: 6px; }
+  .rv-entete .rv-espace { display: none; }
+  .rv-corps { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(180px, 1fr) auto; }
+  .rv-palette { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--bordure-chrome); padding: 6px 8px; }
+  .rv-palette .rv-titre, .rv-palette .rv-aide { display: none; }
+  #reseau-vue .rv-palette button { padding: 4px 8px; }
+  .rv-reglages { grid-column: 1; max-height: 34vh; }
+  .rv-journal-cadre { height: 130px; }
+}
+
+/* Serveur MQTT (maquette B) : sujets, abonnés, dernier message ; serveur ThingSpeak : dernières valeurs. */
+.rv-sujets { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rv-sujets li { display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border: 1px solid var(--bordure-chrome); border-left: 4px solid #c98a1a;
+  border-radius: 0 6px 6px 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.rv-sujets .rv-sujet { font-family: Consolas, 'Courier New', monospace; font-weight: 600; }
+:root[data-theme="light"] .rv-sujets li { border-left-color: #8a5300; }
+body.reseau-ouvert { overflow: hidden; }

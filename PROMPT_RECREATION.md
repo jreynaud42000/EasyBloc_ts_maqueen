@@ -829,8 +829,8 @@ Remède : à l'affichage seulement, remplacer chaque région marquée par un
 lcd1602 — 39 lignes ». Ce qui est déplié le reste quand les blocs changent.
 
 **Le repli ne concerne QUE l'affichage** : le `.hex` et le `.py` contiennent
-toujours les pilotes en entier. D'autres éditeurs écrivent leurs
-pilotes dans des modules séparés sur la carte (`from lcd_i2c import
+toujours les pilotes en entier. D'autres éditeurs écrivent leurs pilotes dans
+des modules séparés sur la carte (`from lcd_i2c import
 LCD1602`) : leur transcription est courte parce que le pilote est ailleurs, pas
 parce qu'il est plus petit. Le choix retenu ici garde un `main.py` autonome,
 donc un `.py` téléchargeable qui fonctionne seul — à expliquer à l'utilisateur,
@@ -1051,7 +1051,7 @@ Demande de l'utilisateur. Deux moitiés bien séparées, pas une seule technique
    `document.documentElement` (toujours disponible).
 
    **Toutes les couleurs ne suivent pas le thème.** Les couleurs
-   « d'appareil » (sprites de robots, carte micro:bit, DEL, bézel du
+   « d'appareil » (sprites de robots, carte micro:bit, LED, bézel du
    joystick Grove, étiquette des fanions départ/arrivée) représentent
    quelque chose de réel — elles restent fixes, exactement comme les
    couleurs d'accent des boutons d'action (vert = lancer, orange = secouer)
@@ -1660,7 +1660,7 @@ bandeau d'état) : bouton jamais pressé pendant tout le passage (pire cas)
 carte : rien ne s'affiche tant que le bouton n'est pas pressé) ; bouton
 tenu pendant tout le passage → ~10 s (5 tours × les 2 secondes réelles de
 « attendre 1 s » × 2 dans le programme lui-même, PAS de délai parasite),
-DEL finales correctes (motif HAPPY) ; bouton pressé puis relâché → aucun
+LED finales correctes (motif HAPPY) ; bouton pressé puis relâché → aucun
 bandeau d'erreur persistant, contrairement au premier correctif.
 
 Retenir (complète le précédent) : corriger un plantage en interceptant
@@ -1808,7 +1808,7 @@ correctif. Trois points annexes, chacun oubliable :
 Vérifié dans le navigateur : code généré contient bien
 `pin0.set_touch_mode(pin0.CAPACITIVE)` une seule fois même avec deux blocs
 sur P0 (plus un troisième sur P1, avec sa propre ligne) ; simulation
-toujours fonctionnelle (aucune erreur, DEL HAPPY correctement affichées) ;
+toujours fonctionnelle (aucune erreur, LED HAPPY correctement affichées) ;
 ré-import du code généré ne produit aucun bloc parasite pour cette ligne.
 
 Retenir : avant de chercher un bug de CODE à un écart simulateur/carte
