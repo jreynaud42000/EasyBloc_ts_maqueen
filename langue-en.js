@@ -2373,6 +2373,7 @@ window.DICO_EN = {
   "reste {t}": "{t} left",
   // ---- Mode classe (propre a cette variante) ----
   "En classe": "In class",
+  "Apprendre": "Learn",
   "Rejoindre la séance de la classe": "Join the class lesson",
   "Rejoindre la séance diffusée par le poste du professeur (mode classe)": "Join the lesson broadcast by the teacher's computer (class mode)",
   "Aucune séance n'est diffusée dans la classe pour l'instant.": "No lesson is being broadcast in the class at the moment.",
