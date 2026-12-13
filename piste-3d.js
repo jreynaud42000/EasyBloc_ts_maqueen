@@ -151,11 +151,129 @@
         return g;
     }
 
+    /** Maqueen Lite (DFRobot ROB0148, 85 x 81 x 44 mm) construit d'apres la photo vue de dessus de la vue 2D
+        (maqueenlite.png, 136 x 127 px, avant a droite) : la photo est plaquee sur le dessus de la carte et du boitier
+        de piles, les volumes (micro:bit debout, ultrasons, roues N20 de 43 mm, roulette) sont places aux positions
+        mesurees sur la photo. Maquette A choisie par l'utilisateur (dec. 2026). Reperes en px de la photo agrandie x4
+        (544 x 508) ; x vers l'avant, z vers la droite. */
+    let photoLite = null;
+    function creerMaqueenLite(L) {
+        if (!photoLite) {
+            photoLite = new THREE.TextureLoader().load('maqueenlite.png');
+            if (THREE.sRGBEncoding) photoLite.encoding = THREE.sRGBEncoding;
+            photoLite.anisotropy = 8;
+        }
+        const K = L / 544, CX = 272, CY = 254, X = px => (px - CX) * K, Z = py => (py - CY) * K;
+        const g = new THREE.Group();
+        const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.55, metalness: 0 }, o));
+        const ombre = m => { m.castShadow = true; return m; };
+        const matPhoto = mat('#ffffff', { map: photoLite, roughness: 0.6 });
+        // Face horizontale dont la texture est le morceau de photo situe au-dessus d'elle.
+        const facePhoto = (forme, y) => {
+            const geo = new THREE.ShapeGeometry(forme), pos = geo.attributes.position, uv = [];
+            for (let i = 0; i < pos.count; i++) uv.push((pos.getX(i) / K + CX) / 544, 1 - (-pos.getY(i) / K + CY) / 508);
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+            const m = new THREE.Mesh(geo, matPhoto);
+            m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true;
+            return m;
+        };
+        const contour = pts => { const f = new THREE.Shape(); pts.forEach(([px, py], i) => i ? f.lineTo(X(px), -Z(py)) : f.moveTo(X(px), -Z(py))); return f; };
+        const SOL = 1.25, EP = 0.16, haut0 = SOL + EP;          // carte de 1,6 mm a 1,25 cm du sol
+        // 1. Carte principale : contour reel (nez chanfreine), dessus = photo.
+        const f = contour([[5, 80], [285, 80], [290, 12], [385, 12], [512, 150], [512, 358], [385, 496], [290, 496], [285, 428], [5, 428]]);
+        const bord = ombre(new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: EP, bevelEnabled: false }), mat('#101113', { roughness: 0.7 })));
+        bord.rotation.x = -Math.PI / 2; bord.position.y = SOL;
+        g.add(bord, facePhoto(f, haut0 + 0.005));
+        // 2. Boitier de 3 piles AAA, parois noires, dessus = photo.
+        const bx0 = 30, bx1 = 272, by0 = 84, by1 = 424, bh = 1.25;
+        const boite = ombre(new THREE.Mesh(new THREE.BoxGeometry((bx1 - bx0) * K, bh, (by1 - by0) * K), mat('#17181a')));
+        boite.position.set(X((bx0 + bx1) / 2), haut0 + bh / 2, Z((by0 + by1) / 2));
+        g.add(boite, facePhoto(contour([[bx0, by0], [bx1, by0], [bx1, by1], [bx0, by1]]), haut0 + bh + 0.005));
+        // 3. Connecteur et micro:bit debout en travers, face LED vers l'avant (sourire allume).
+        const conn = ombre(new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.8, (440 - 70) * K), mat('#0b0b0c', { roughness: 0.8 })));
+        conn.position.set(X(307), haut0 + 0.4, Z(255)); g.add(conn);
+        const cv = document.createElement('canvas'); cv.width = 520; cv.height = 420;
+        const c = cv.getContext('2d');
+        c.fillStyle = '#16181b'; c.fillRect(0, 0, 520, 420);
+        c.fillStyle = '#2b2e33'; c.fillRect(0, 0, 520, 14);
+        const sourire = [[1, 1], [1, 3], [3, 0], [3, 4], [4, 1], [4, 2], [4, 3]];
+        for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+            c.fillStyle = sourire.some(([a, b]) => a === i && b === j) ? '#ff3b30' : '#3a2a2a';
+            c.fillRect(170 + j * 38, 80 + i * 38, 14, 22);
+        }
+        for (const x of [70, 450]) {                                 // boutons A et B
+            c.fillStyle = '#d9d9d9'; c.beginPath(); c.arc(x, 180, 30, 0, 7); c.fill();
+            c.fillStyle = '#16181b'; c.beginPath(); c.arc(x, 180, 18, 0, 7); c.fill();
+        }
+        c.fillStyle = '#c9a04a'; for (let k = 0; k < 25; k++) c.fillRect(12 + k * 20, 370, 12, 50);   // peigne de contacts
+        for (const x of [40, 160, 260, 360, 480]) { c.beginPath(); c.arc(x, 380, 16, 0, 7); c.fill(); }
+        const face = new THREE.CanvasTexture(cv);
+        if (THREE.sRGBEncoding) face.encoding = THREE.sRGBEncoding;
+        face.anisotropy = 4;
+        const noir = mat('#16181b', { roughness: 0.45 });
+        const mb = ombre(new THREE.Mesh(new THREE.BoxGeometry(0.12, 4.2, 5.2),
+            [mat('#ffffff', { map: face, roughness: 0.45, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: 0.15 }), noir, noir, noir, noir, noir]));
+        mb.position.set(X(307) + 0.05, haut0 + 0.55 + 2.1, Z(255)); g.add(mb);
+        // 4. Capteur a ultrasons : deux cylindres argentes couches vers l'avant sur leur petite carte.
+        const us = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.1, (365 - 120) * K), mat('#101113'));
+        us.position.set(X(388), haut0 + 0.55, Z(242)); g.add(us);
+        for (const py of [160, 322]) {
+            const cyl = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, (470 - 392) * K, 28, 1, true),
+                mat('#d7dbe0', { metalness: 0.9, roughness: 0.22, side: THREE.DoubleSide })));
+            cyl.rotation.z = Math.PI / 2; cyl.position.set(X(431), haut0 + 0.55, Z(py));
+            const grille = new THREE.Mesh(new THREE.CircleGeometry(0.46, 28), mat('#2c3036', { roughness: 0.9 }));
+            grille.rotation.y = Math.PI / 2; grille.position.set(X(470) - 0.02, haut0 + 0.55, Z(py));
+            g.add(cyl, grille);
+        }
+        // 5. LED avant (petits domes lumineux) et roulette blanche sous le nez.
+        for (const py of [92, 412]) {
+            const l = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 8, 0, 7, 0, Math.PI / 2), mat('#fff2c4', { emissive: '#ffd36b', emissiveIntensity: 0.8 }));
+            l.position.set(X(412), haut0, Z(py)); g.add(l);
+        }
+        const roulette = new THREE.Mesh(new THREE.SphereGeometry(0.6, 20, 12), mat('#eceff2', { roughness: 0.3 }));
+        roulette.position.set(X(480), 0.6, Z(254)); g.add(roulette);
+        // 6. Roues de 43 mm : pneu a chevrons, flanc sombre, moyeu clair ; moteurs N20 argentes.
+        const R = 2.15, LW = 1.1, roues = [], pneu = mat('#151515', { roughness: 0.95 }), chevron = mat('#222222', { roughness: 1 });
+        for (const cote of [-1, 1]) {
+            const w = new THREE.Group();
+            const p = ombre(new THREE.Mesh(new THREE.CylinderGeometry(R, R, LW, 40), pneu));
+            p.rotation.x = Math.PI / 2; w.add(p);
+            for (let k = 0; k < 30; k++) {
+                const a = k / 30 * Math.PI * 2;
+                for (const s of [-1, 1]) {
+                    const ch = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, LW * 0.46), chevron);
+                    ch.position.set(Math.cos(a) * (R + 0.01), Math.sin(a) * (R + 0.01), s * LW * 0.25);
+                    ch.rotation.set(0, s * 0.5, a); w.add(ch);
+                }
+            }
+            const flanc = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.62, R * 0.62, LW + 0.04, 32), mat('#202020', { roughness: 0.8 }));
+            flanc.rotation.x = Math.PI / 2;
+            const moyeu = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, LW + 0.1, 20), mat('#cfd3d8', { metalness: 0.7, roughness: 0.3 }));
+            moyeu.rotation.x = Math.PI / 2;
+            w.add(flanc, moyeu);
+            w.position.set(X(140), R, cote * Z(474)); w.userData = { cote, r: R };
+            g.add(w); roues.push(w);
+            const moteur = ombre(new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.0, 1.2), mat('#c9ccd0', { metalness: 0.6, roughness: 0.35 })));
+            moteur.position.set(X(140), SOL - 0.5, cote * 2.2); g.add(moteur);
+        }
+        g.userData.roues = roues;
+        g.userData.voie = 2 * Z(474);
+        return g;
+    }
+
     /** Robot actif a sa longueur reelle, rendu realiste ; l'avant est +x. Les roues sont des groupes qui tournent
         autour de z avec la distance parcourue (lisser). */
     function creerRobot(etat) {
         if (robot3d) scene.remove(robot3d);
         robotType = etat.robot;
+        if (robotType === 'maqueenlite') {
+            robot3d = creerMaqueenLite(etat.longueur);
+            robot3d.rotation.order = 'YZX';
+            roues = robot3d.userData.roues;
+            affiche = null;
+            scene.add(robot3d);
+            return;
+        }
         const A = ALLURE[robotType] || ALLURE.maqueen, L = etat.longueur, W = A.largeur * L / ({ maqueen: 10.2, kitrobot: 9, maqueenlite: 8.5 }[robotType] || L);
         const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? 0.55, metalness: o.m ?? 0, emissive: o.em || 0x000000 });
         const ombre = m => { m.castShadow = true; return m; };
