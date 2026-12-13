@@ -12881,7 +12881,41 @@ try {
     const MOTIF_MONTAGE = /^# montage : (\{.*\})\s*$/m;
     // Plan de la vue Reseau (reseau-vue.js, nov. 2026) : ligne « # reseau : {...} » juste apres celle du montage.
     const commentaireMontage = () => (typeof window.montageCommentaire === 'function' ? window.montageCommentaire() : '') +
-        (window.EB_reseauVue ? window.EB_reseauVue.commentaire() : '');
+        (window.EB_reseauVue ? window.EB_reseauVue.commentaire() : '') + commentairePiste();
+
+    // MODE PISTE (dec. 2026) : piste a l'echelle choisie, largeur de sa ligne et, pour « Ma piste », ses dalles et son
+    // depart, sur une ligne « # piste : {...} » (ignoree par la carte, relue a l'ouverture du .py ou du .hex).
+    // Dalles notees [colonne, rangee, type, quarts de tour], seulement les cases occupees (ligne courte).
+    const MOTIF_PISTE = /^# piste : (\{.*\})\s*$/m;
+    function commentairePiste() {
+        if (!window.PisteEchelle || !robotActifDetecte() || !pisteEstEchelle(pisteMaqueenActuelle)) return '';
+        const d = { cle: pisteMaqueenActuelle, ligne: window.PisteEchelle.largeurLigne };
+        if (pisteMaqueenActuelle === 'e_perso') {
+            const p = window.PisteEchelle.perso();
+            d.dalles = [];
+            p.grille.forEach((rangee, r) => rangee.forEach((cell, c) => { if (cell) d.dalles.push([c, r, cell.type, cell.rot || 0]); }));
+            d.depart = p.depart;
+        }
+        return '# piste : ' + JSON.stringify(d) + '\n';
+    }
+    /** Piste relue dans un fichier : « Ma piste » remplacee par celle du fichier, puis piste choisie. */
+    function restaurerPiste(d) {
+        if (!d || !window.PisteEchelle || !pisteEstEchelle(d.cle)) return false;
+        if (Number.isFinite(d.ligne)) window.PisteEchelle.definirLargeurLigne(d.ligne);
+        if (Array.isArray(d.dalles)) {
+            const PE = window.PisteEchelle;
+            const grille = Array.from({ length: PE.RANGEES }, () => Array(PE.COLONNES).fill(null));
+            for (const x of d.dalles) {
+                if (!Array.isArray(x) || x.length !== 4) continue;
+                const [c, r, type, rot] = x;
+                if (Number.isInteger(c) && Number.isInteger(r) && c >= 0 && r >= 0 && c < PE.COLONNES && r < PE.RANGEES &&
+                    PE.DALLES[type] && [0, 1, 2, 3].includes(rot)) grille[r][c] = { type, rot };
+            }
+            PE.definirPerso({ grille, depart: Array.isArray(d.depart) ? d.depart.map(Number) : undefined });
+        }
+        window.pisteMaqueenApi.changerPiste(d.cle);
+        return true;
+    }
 
     // ------------------------------------------
     // Bloc de repli : "code personnalisé" (instruction) et son équivalent
@@ -13817,6 +13851,12 @@ try {
         if (ligneReseau) {
             try { if (window.EB_reseauVue) window.EB_reseauVue.restaurer(JSON.parse(ligneReseau[1])); } catch (erreur) { /* plan illisible : ignore */ }
             texte = texte.replace(/^# reseau : \{.*\}[ \t]*\r?\n?/m, '');
+        }
+        // Piste du mode piste (ligne « # piste : {...} ») : relue, puis retiree du code.
+        const lignePiste = texte.match(MOTIF_PISTE);
+        if (lignePiste) {
+            try { restaurerPiste(JSON.parse(lignePiste[1])); } catch (erreur) { /* piste illisible : ignoree */ }
+            texte = texte.replace(/^# piste : \{.*\}[ \t]*\r?\n?/m, '');
         }
         if (texte.trimStart().startsWith(SIGNATURE_MARQUEUR)) {
             try {
@@ -15381,10 +15421,32 @@ try {
     }
 
     const MQ_LARGEUR = 300, MQ_HAUTEUR = 220;
-    const MQ_EMPATTEMENT = 20;        // distance entre les deux roues, en px
+    // Geometrie des pistes du panneau. Sur une piste a l'echelle (mode piste), appliquerGeometrieRobots() la remplace
+    // par les dimensions reelles des robots : d'ou des « let ».
+    let MQ_EMPATTEMENT = 20;          // distance entre les deux roues, en px
     const MQ_VITESSE_MAX = 70;        // px/s a vitesse moteur 255
-    const MQ_AVANT_CAPTEURS = 12;     // distance des capteurs devant le centre du robot
-    const MQ_DECALAGE_CAPTEUR = { L2: -16, L1: -8, M: 0, R1: 8, R2: 16 };
+    let MQ_AVANT_CAPTEURS = 12;       // distance des capteurs devant le centre du robot
+    let MQ_DECALAGE_CAPTEUR = { L2: -16, L1: -8, M: 0, R1: 8, R2: 16 };
+    // Le canevas est dessine RES fois plus fin que ses 300 x 220 unites : piste nette en grand (mode piste) et
+    // lignes de 1 cm encore lisibles par les capteurs.
+    const MQ_RES = 4;
+    // Dimensions reelles des robots, en cm, pour les pistes a l'echelle. ESTIMEES d'apres les dessins des robots
+    // (Maqueen Plus V3 : photos du wiki DFRobot) et a corriger ici apres mesure : longueur (sens de la marche),
+    // entraxe des roues, avance des capteurs de ligne devant le centre, decalage lateral de chaque capteur.
+    const GEO_REEL_ROBOTS = {
+        maqueen: { longueur: 10.2, empattement: 7.7, avant: 4.7, capteurs: { L2: -1.9, L1: -0.95, M: 0, R1: 0.95, R2: 1.9 } },
+        kitrobot: { longueur: 9, empattement: 8, avant: 5, capteurs: { gauche: -1, droit: 1 } },
+        maqueenlite: { longueur: 8.5, empattement: 6.8, avant: 3.8, capteurs: { gauche: -0.8, droit: 0.8 } },
+    };
+    const ROBOT_DU_SPRITE = { 'maqueen-robot': 'maqueen', 'kitrobot-robot': 'kitrobot', 'maqueenlite-robot': 'maqueenlite' };
+    /** Agrandissement du dessin d'un robot pour qu'il ait sa taille reelle sur une piste a l'echelle (1 ailleurs). */
+    function facteurSpriteEchelle(el) {
+        if (!el || !pisteEstEchelle(pisteMaqueenActuelle) || !window.PisteEchelle) return 1;
+        const geo = GEO_REEL_ROBOTS[ROBOT_DU_SPRITE[el.id]], piste = document.getElementById('maqueen-piste');
+        const largeurEcran = piste ? piste.clientWidth : 0;
+        if (!geo || !largeurEcran || !el.offsetWidth) return 1;
+        return geo.longueur * window.PisteEchelle.U / MQ_LARGEUR * largeurEcran / el.offsetWidth;
+    }
     // Réglable par le curseur "Largeur de la piste" du panneau : plus étroit,
     // plus facile de perdre la ligne (utile pour un suiveur de ligne plus
     // exigeant) ; relu par les DEUX fonctions de dessin (normale et aperçu
@@ -15454,6 +15516,24 @@ try {
             }
         }
     };
+
+    // MODE PISTE (dec. 2026, repris du projet mBot2) : pistes de 200 x 150 cm a l'echelle des robots (piste-echelle.js),
+    // dessinees en cm puis placees dans les 300 x 220 unites de la piste partagee. « echelle: true » : les robots y
+    // prennent leurs dimensions reelles (appliquerGeometrieRobots plus bas).
+    if (window.PisteEchelle) {
+        for (const cle of Object.keys(window.PisteEchelle.PISTES)) {
+            const p = window.PisteEchelle.PISTES[cle];
+            PISTES_MAQUEEN[cle] = {
+                nom: p.nom, echelle: true,
+                get depart() {
+                    const [x, y, cap] = p.depart(), u = window.PisteEchelle.versUnites(x, y);
+                    return { x: u.x, y: u.y, cap };
+                },
+                dessiner(ctx) { window.PisteEchelle.dessiner(ctx, cle, couleursPisteRobotActif()); }
+            };
+        }
+    }
+    const pisteEstEchelle = cle => !!(PISTES_MAQUEEN[cle] && PISTES_MAQUEEN[cle].echelle);
 
     // --- Piste personnalisée : éditeur à points de passage ---
     //
@@ -15545,6 +15625,7 @@ try {
     // willReadFrequently : les capteurs de ligne relisent des pixels du
     // canevas a chaque deplacement du robot, plus souvent depuis que les
     // indicateurs ci-dessous en ajoutent jusqu'a cinq de plus a chaque fois.
+    if (canevasPisteMaqueen) { canevasPisteMaqueen.width = MQ_LARGEUR * MQ_RES; canevasPisteMaqueen.height = MQ_HAUTEUR * MQ_RES; }
     const ctxPisteMaqueen = canevasPisteMaqueen
         ? canevasPisteMaqueen.getContext('2d', { willReadFrequently: true }) : null;
     const ligneCapteursMaqueenEl = document.getElementById('maqueen-ligne-capteurs');
@@ -15583,6 +15664,7 @@ try {
         if (!ctxPisteMaqueen) return;
         const ctx = ctxPisteMaqueen;
         const couleurs = couleursPisteRobotActif();
+        ctx.setTransform(MQ_RES, 0, 0, MQ_RES, 0, 0);
         ctx.clearRect(0, 0, MQ_LARGEUR, MQ_HAUTEUR);
         ctx.fillStyle = couleurs.fond;
         ctx.fillRect(0, 0, MQ_LARGEUR, MQ_HAUTEUR);
@@ -15591,12 +15673,14 @@ try {
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
         PISTES_MAQUEEN[pisteMaqueenActuelle].dessiner(ctx);
+        if (window.vuePiste3D) window.vuePiste3D.solChange();   // texture de la vue 3D a recopier
     }
 
     /** Change de tracé : redessine, ramène le robot au départ propre à cette piste. */
     function changerPisteMaqueen(cle) {
         if (!PISTES_MAQUEEN[cle]) return;
         pisteMaqueenActuelle = cle;
+        appliquerGeometrieRobots();
         MQ_DEPART = { ...PISTES_MAQUEEN[cle].depart };
         // Les trois robots partagent MQ_DEPART : réinitialiser les trois est
         // sans effet sur celui qui n'est pas affiché, inutile de savoir
@@ -15610,11 +15694,20 @@ try {
     function remplirSelecteurPisteMaqueen() {
         if (!selecteurPisteMaqueen) return;
         selecteurPisteMaqueen.innerHTML = '';
-        for (const cle in PISTES_MAQUEEN) {
-            const option = document.createElement('option');
-            option.value = cle;
-            option.textContent = PISTES_MAQUEEN[cle].nom;
-            selecteurPisteMaqueen.appendChild(option);
+        // Deux groupes : les pistes du panneau, puis celles du mode piste (200 x 150 cm, a l'echelle des robots).
+        const groupes = [['Pistes du panneau', cle => !pisteEstEchelle(cle)],
+                         ['Pistes à l\'échelle (200 × 150 cm)', pisteEstEchelle]];
+        for (const [titre, filtre] of groupes) {
+            const groupe = document.createElement('optgroup');
+            groupe.label = window.tr ? window.tr(titre) : titre;
+            for (const cle in PISTES_MAQUEEN) {
+                if (!filtre(cle)) continue;
+                const option = document.createElement('option');
+                option.value = cle;
+                option.textContent = window.tr ? window.tr(PISTES_MAQUEEN[cle].nom) : PISTES_MAQUEEN[cle].nom;
+                groupe.appendChild(option);
+            }
+            if (groupe.children.length) selecteurPisteMaqueen.appendChild(groupe);
         }
         selecteurPisteMaqueen.value = pisteMaqueenActuelle;
     }
@@ -15635,6 +15728,7 @@ try {
         if (!ctxPisteMaqueen) return;
         const ctx = ctxPisteMaqueen;
         const couleurs = couleursPisteRobotActif();
+        ctx.setTransform(MQ_RES, 0, 0, MQ_RES, 0, 0);
         ctx.clearRect(0, 0, MQ_LARGEUR, MQ_HAUTEUR);
         ctx.fillStyle = couleurs.fond;
         ctx.fillRect(0, 0, MQ_LARGEUR, MQ_HAUTEUR);
@@ -15758,7 +15852,7 @@ try {
 
     function pixelPisteMaqueen(x, y) {
         if (!ctxPisteMaqueen || x < 0 || y < 0 || x >= MQ_LARGEUR || y >= MQ_HAUTEUR) return null;
-        return ctxPisteMaqueen.getImageData(Math.round(x), Math.round(y), 1, 1).data;
+        return ctxPisteMaqueen.getImageData(Math.floor(x * MQ_RES), Math.floor(y * MQ_RES), 1, 1).data;
     }
 
     /** Position d'un capteur (décalage latéral en px) selon la position/cap actuels du robot. */
@@ -15780,7 +15874,7 @@ try {
         robotMaqueenEl.style.left = (MQ.x / MQ_LARGEUR * 100) + '%';
         robotMaqueenEl.style.top = (MQ.y / MQ_HAUTEUR * 100) + '%';
         robotMaqueenEl.style.transform =
-            'translate(-50%, -50%) rotate(' + MQ.cap + 'deg) scale(' + MQ_ECHELLE_ROBOT + ')';
+            'translate(-50%, -50%) rotate(' + MQ.cap + 'deg) scale(' + MQ_ECHELLE_ROBOT * facteurSpriteEchelle(robotMaqueenEl) + ')';
         mettreAJourIndicateursLigneMaqueen();
         if (window.pisteObstaclesMaj) window.pisteObstaclesMaj();   // distance mesuree sur les obstacles
     }
@@ -15863,6 +15957,7 @@ try {
         MQ.x += v * dt * Math.cos(rad);
         MQ.y += v * dt * Math.sin(rad);
         if (window.pisteObstaclesBloquer) window.pisteObstaclesBloquer(MQ, robotMaqueenEl, x0, y0);   // arret au contact d'un obstacle
+        if (window.PisteEchelle) window.PisteEchelle.relief(MQ, x0, y0, ms);   // mode piste : etages, rampes, bascules, chute
         // Surtout ne pas ramener dans [0, 360[ : une transition CSS interpole
         // numeriquement entre l'ancien et le nouvel angle, donc un saut du
         // genre 350 -> 10 (repli) se lirait comme -340 (tour complet a
@@ -15882,6 +15977,7 @@ try {
     }
 
     function reinitialiserMaqueen() {
+        if (window.PisteEchelle) window.PisteEchelle.replacer(MQ, MQ_DEPART);   // relief : au sol (ou sur l'etage) du depart, debout
         // Le cap n'est plus ramene dans [0, 360[ pendant la conduite (voir
         // avancerMaqueen) : le reinitialiser explicitement ici evite qu'il ne
         // grandisse sans fin d'une simulation a l'autre.
@@ -15999,10 +16095,10 @@ try {
     // (canevasPisteMaqueen/ctxPisteMaqueen) et le point de départ courant
     // (MQ_DEPART) de la piste active : pas de piste ni de départ à lui.
 
-    const KB_EMPATTEMENT = 20;
+    let KB_EMPATTEMENT = 20;
     const KB_VITESSE_MAX = 70;          // px/s a vitesse moteur 100 (%)
-    const KB_AVANT_CAPTEURS = 12;
-    const KB_DECALAGE_CAPTEUR = { gauche: -8, droit: 8 };
+    let KB_AVANT_CAPTEURS = 12;
+    let KB_DECALAGE_CAPTEUR = { gauche: -8, droit: 8 };
 
     const KB = {
         actif: false,
@@ -16023,7 +16119,7 @@ try {
     /** Lecture d'un pixel du canevas partagé — nom générique, utilisé par les trois robots. */
     function pixelPiste(x, y) {
         if (!ctxPisteMaqueen || x < 0 || y < 0 || x >= MQ_LARGEUR || y >= MQ_HAUTEUR) return null;
-        return ctxPisteMaqueen.getImageData(Math.round(x), Math.round(y), 1, 1).data;
+        return ctxPisteMaqueen.getImageData(Math.floor(x * MQ_RES), Math.floor(y * MQ_RES), 1, 1).data;
     }
 
     function positionCapteurKitrobot(decalageLateral) {
@@ -16041,7 +16137,7 @@ try {
         robotKitrobotEl.style.left = (KB.x / MQ_LARGEUR * 100) + '%';
         robotKitrobotEl.style.top = (KB.y / MQ_HAUTEUR * 100) + '%';
         robotKitrobotEl.style.transform =
-            'translate(-50%, -50%) rotate(' + KB.cap + 'deg) scale(' + MQ_ECHELLE_ROBOT + ')';
+            'translate(-50%, -50%) rotate(' + KB.cap + 'deg) scale(' + MQ_ECHELLE_ROBOT * facteurSpriteEchelle(robotKitrobotEl) + ')';
         mettreAJourIndicateursLigneKitrobot();
         if (window.pisteObstaclesMaj) window.pisteObstaclesMaj();   // distance mesuree sur les obstacles
     }
@@ -16084,6 +16180,7 @@ try {
         KB.x += v * dt * Math.cos(rad);
         KB.y += v * dt * Math.sin(rad);
         if (window.pisteObstaclesBloquer) window.pisteObstaclesBloquer(KB, robotKitrobotEl, x0, y0);   // arret au contact d'un obstacle
+        if (window.PisteEchelle) window.PisteEchelle.relief(KB, x0, y0, ms);   // mode piste : etages, rampes, bascules, chute
         KB.cap += omega * dt * 180 / Math.PI;   // jamais replié dans [0,360[ : voir PIÈGE nº 31 (Maqueen)
         if (robotKitrobotEl) {
             robotKitrobotEl.style.transition =
@@ -16093,6 +16190,7 @@ try {
     }
 
     function reinitialiserKitrobot() {
+        if (window.PisteEchelle) window.PisteEchelle.replacer(KB, MQ_DEPART);   // relief : au sol (ou sur l'etage) du depart, debout
         KB.x = MQ_DEPART.x; KB.y = MQ_DEPART.y; KB.cap = MQ_DEPART.cap;
         KB.vGauche = 0; KB.vDroite = 0;
         deplacerRobotKitrobotInstantanement();
@@ -16206,10 +16304,10 @@ try {
     // même famille de chassis). Deux capteurs de ligne (gauche/droit),
     // comme le vrai jeu de blocs (P13/P14).
 
-    const ML_EMPATTEMENT = 20;
+    let ML_EMPATTEMENT = 20;
     const ML_VITESSE_MAX = 70;
-    const ML_AVANT_CAPTEURS = 12;
-    const ML_DECALAGE_CAPTEUR = { gauche: -8, droit: 8 };
+    let ML_AVANT_CAPTEURS = 12;
+    let ML_DECALAGE_CAPTEUR = { gauche: -8, droit: 8 };
 
     const ML = {
         actif: false,
@@ -16252,7 +16350,7 @@ try {
         robotMaqueenLiteEl.style.left = (ML.x / MQ_LARGEUR * 100) + '%';
         robotMaqueenLiteEl.style.top = (ML.y / MQ_HAUTEUR * 100) + '%';
         robotMaqueenLiteEl.style.transform =
-            'translate(-50%, -50%) rotate(' + ML.cap + 'deg) scale(' + MQ_ECHELLE_ROBOT + ')';
+            'translate(-50%, -50%) rotate(' + ML.cap + 'deg) scale(' + MQ_ECHELLE_ROBOT * facteurSpriteEchelle(robotMaqueenLiteEl) + ')';
         mettreAJourIndicateursLigneMaqueenLite();
         if (window.pisteObstaclesMaj) window.pisteObstaclesMaj();   // distance mesuree sur les obstacles
     }
@@ -16300,6 +16398,7 @@ try {
         ML.x += v * dt * Math.cos(rad);
         ML.y += v * dt * Math.sin(rad);
         if (window.pisteObstaclesBloquer) window.pisteObstaclesBloquer(ML, robotMaqueenLiteEl, x0, y0);   // arret au contact d'un obstacle
+        if (window.PisteEchelle) window.PisteEchelle.relief(ML, x0, y0, ms);   // mode piste : etages, rampes, bascules, chute
         ML.cap += omega * dt * 180 / Math.PI;   // jamais replié dans [0,360[, comme les deux autres robots
         if (robotMaqueenLiteEl) {
             robotMaqueenLiteEl.style.transition =
@@ -16309,6 +16408,7 @@ try {
     }
 
     function reinitialiserMaqueenLite() {
+        if (window.PisteEchelle) window.PisteEchelle.replacer(ML, MQ_DEPART);   // relief : au sol (ou sur l'etage) du depart, debout
         ML.x = MQ_DEPART.x; ML.y = MQ_DEPART.y; ML.cap = MQ_DEPART.cap;
         ML.vGauche = 0; ML.vDroite = 0;
         deplacerRobotMaqueenLiteInstantanement();
@@ -16440,7 +16540,7 @@ try {
     // Taille du sprite en unites de piste (il est affiche en pixels d'ecran, a l'echelle choisie).
     function demiTaillesRobot(el) {
         const k = MQ_LARGEUR / Math.max(1, pisteObstaclesEl ? pisteObstaclesEl.clientWidth : MQ_LARGEUR);
-        const e = Number(MQ_ECHELLE_ROBOT) || 1;
+        const e = (Number(MQ_ECHELLE_ROBOT) || 1) * facteurSpriteEchelle(el);
         return { longueur: (el ? el.offsetWidth : 30) / 2 * e * k, largeur: (el ? el.offsetHeight : 30) / 2 * e * k };
     }
 
@@ -16475,7 +16575,9 @@ try {
             const a = cap + k * 6 * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
             for (const o of obstacles) mini = Math.min(mini, rayonVersObstacle(ox, oy, dx, dy, o));
         }
-        return Math.min(portee, Math.round(mini / PISTE_UNITES_PAR_CM));
+        // Piste a l'echelle (mode piste) : U unites par cm au lieu de 2.
+        const unitesParCm = pisteEstEchelle(pisteMaqueenActuelle) && window.PisteEchelle ? window.PisteEchelle.U : PISTE_UNITES_PAR_CM;
+        return Math.min(portee, Math.round(mini / unitesParCm));
     }
 
     function majDistancesObstacles() {
@@ -16584,6 +16686,39 @@ try {
     window.pisteObstaclesBloquer = bloquerAuxObstacles;
     dessinerObstacles();
 
+    /** Geometrie des trois robots : celle des pistes du panneau, ou leurs dimensions reelles sur une piste a l'echelle. */
+    function appliquerGeometrieRobots() {
+        const echelle = pisteEstEchelle(pisteMaqueenActuelle) && window.PisteEchelle;
+        const u = echelle ? window.PisteEchelle.U : 0;
+        const vers = (o, k) => Object.fromEntries(Object.entries(o).map(([c, v]) => [c, v * k]));
+        const g = GEO_REEL_ROBOTS;
+        MQ_EMPATTEMENT = echelle ? g.maqueen.empattement * u : 20;
+        MQ_AVANT_CAPTEURS = echelle ? g.maqueen.avant * u : 12;
+        MQ_DECALAGE_CAPTEUR = echelle ? vers(g.maqueen.capteurs, u) : { L2: -16, L1: -8, M: 0, R1: 8, R2: 16 };
+        KB_EMPATTEMENT = echelle ? g.kitrobot.empattement * u : 20;
+        KB_AVANT_CAPTEURS = echelle ? g.kitrobot.avant * u : 12;
+        KB_DECALAGE_CAPTEUR = echelle ? vers(g.kitrobot.capteurs, u) : { gauche: -8, droit: 8 };
+        ML_EMPATTEMENT = echelle ? g.maqueenlite.empattement * u : 20;
+        ML_AVANT_CAPTEURS = echelle ? g.maqueenlite.avant * u : 12;
+        ML_DECALAGE_CAPTEUR = echelle ? vers(g.maqueenlite.capteurs, u) : { gauche: -8, droit: 8 };
+        majCurseurLargeurLigne();
+        if (window.PisteEchelle) window.PisteEchelle.majBouton3D();
+        const btnMode = document.getElementById('maqueen-piste-editer');
+        if (btnMode) btnMode.title = echelle ? 'Poser, remplacer, tourner ou retirer des dalles de 25 cm sur « Ma piste »'
+                                              : 'Créer ou modifier une piste personnalisée';
+    }
+    /** Curseur de largeur : en unites de piste sur les pistes du panneau, en cm sur les pistes a l'echelle. */
+    function majCurseurLargeurLigne() {
+        const c = document.getElementById('maqueen-largeur-piste'), v = document.getElementById('maqueen-largeur-piste-val');
+        const unite = document.getElementById('maqueen-largeur-piste-unite');
+        if (!c) return;
+        const echelle = pisteEstEchelle(pisteMaqueenActuelle) && window.PisteEchelle;
+        if (echelle) { c.min = 1; c.max = 5; c.step = 0.5; c.value = window.PisteEchelle.largeurLigne; }
+        else { c.min = 8; c.max = 40; c.step = 1; c.value = MQ_LARGEUR_LIGNE; }
+        if (v) v.textContent = String(c.value).replace('.', ',');
+        if (unite) unite.textContent = echelle ? 'cm' : 'px';
+    }
+
     function rafraichirPisteEtRobots() {
         const panneau = document.getElementById('piste-panneau');
         if (!panneau) return;
@@ -16635,6 +16770,12 @@ try {
             chipsCapteursLigneSpriteMaqueenLite[capteur].classList.toggle('visible', utilisesLite.has(capteur));
         }
         mettreAJourIndicateursLigneMaqueenLite();
+        // Piste a l'echelle : le robot qui vient d'apparaitre prend sa taille reelle (inconnue tant qu'il etait masque).
+        if (pisteEstEchelle(pisteMaqueenActuelle)) {
+            const r = robotSurPiste();
+            if (r) ({ maqueen: deplacerRobotMaqueenInstantanement, kitrobot: deplacerRobotKitrobotInstantanement,
+                      maqueenlite: deplacerRobotMaqueenLiteInstantanement })[robot]();
+        }
 
         Blockly.svgResize(window.workspace);
     }
@@ -16773,8 +16914,14 @@ try {
     const valeurLargeurPisteMaqueen = document.getElementById('maqueen-largeur-piste-val');
     if (curseurLargeurPisteMaqueen) {
         curseurLargeurPisteMaqueen.addEventListener('input', () => {
+            valeurLargeurPisteMaqueen.textContent = String(curseurLargeurPisteMaqueen.value).replace('.', ',');
+            // Piste a l'echelle : largeur de la ligne en cm, gardee a part (piste-echelle.js).
+            if (pisteEstEchelle(pisteMaqueenActuelle) && window.PisteEchelle) {
+                window.PisteEchelle.definirLargeurLigne(curseurLargeurPisteMaqueen.value);
+                dessinerPisteMaqueen();
+                return;
+            }
             MQ_LARGEUR_LIGNE = Number(curseurLargeurPisteMaqueen.value);
-            valeurLargeurPisteMaqueen.textContent = curseurLargeurPisteMaqueen.value;
             // En édition, l'aperçu a sa propre fonction de dessin (le tracé
             // n'est pas forcément refermé) ; sinon la piste normale suffit.
             if (modeEditionPisteMaqueen) redessinerApercuEditionPisteMaqueen();
@@ -17524,7 +17671,35 @@ try {
         });
     }
 
-    if (btnEditerPisteMaqueen) btnEditerPisteMaqueen.addEventListener('click', entrerEditionPisteMaqueen);
+    // « Éditer la piste » : editeur en dalles (« Ma piste ») sur une piste a l'echelle, editeur a points ailleurs.
+    if (btnEditerPisteMaqueen) btnEditerPisteMaqueen.addEventListener('click', () => {
+        if (pisteEstEchelle(pisteMaqueenActuelle) && window.PisteEchelle) window.PisteEchelle.editer();
+        else entrerEditionPisteMaqueen();
+    });
+
+    // Relais pour piste-echelle.js (mode piste, editeur en dalles) et piste-3d.js (vue 3D).
+    window.pisteMaqueenApi = {
+        redessiner: dessinerPisteMaqueen,
+        changerPiste: cle => { changerPisteMaqueen(cle); if (selecteurPisteMaqueen) selecteurPisteMaqueen.value = pisteMaqueenActuelle; },
+        pisteActuelle: () => pisteMaqueenActuelle,
+        couleurs: couleursPisteRobotActif,
+        message: afficherEtat,
+        canevas: () => canevasPisteMaqueen,
+        robotActif: robotActifDetecte,
+        etatRobot: () => {
+            const r = robotSurPiste();
+            return r ? { x: r.etat.x, y: r.etat.y, cap: r.etat.cap, z: r.etat.z || 0, tangage: r.etat.tangage || 0, tombe: !!r.etat.tombe,
+                         robot: robotActifDetecte(), longueur: (GEO_REEL_ROBOTS[robotActifDetecte()] || {}).longueur || 10,
+                         echelle: Number(MQ_ECHELLE_ROBOT) || 1 } : null;
+        },
+        obstacles: () => (window.pisteObstaclesTest ? window.pisteObstaclesTest.liste() : []),
+        apresRedimension: () => { deplacerRobotMaqueenInstantanement(); deplacerRobotKitrobotInstantanement(); deplacerRobotMaqueenLiteInstantanement(); },
+    };
+    // Taille de la piste a l'ecran changee (mode piste, panneau elargi) : les robots a l'echelle suivent.
+    const pisteEl = document.getElementById('maqueen-piste');
+    if (pisteEl && window.ResizeObserver) {
+        new ResizeObserver(() => { if (pisteEstEchelle(pisteMaqueenActuelle)) window.pisteMaqueenApi.apresRedimension(); }).observe(pisteEl);
+    }
     if (btnTerminerPisteMaqueen) btnTerminerPisteMaqueen.addEventListener('click', terminerEditionPisteMaqueen);
     if (btnAnnulerPisteMaqueen) btnAnnulerPisteMaqueen.addEventListener('click', annulerEditionPisteMaqueen);
     if (btnEffacerPisteMaqueen) btnEffacerPisteMaqueen.addEventListener('click', effacerEditionPisteMaqueen);
@@ -17575,6 +17750,7 @@ try {
             // La position deposee devient le nouveau depart : "Reinitialiser"
             // doit repartir de la, pas annuler le placement choisi.
             MQ_DEPART = { x: etat.x, y: etat.y, cap: MQ_DEPART.cap };
+            if (window.PisteEchelle) window.PisteEchelle.replacer(etat, etat);   // pose a la main : sur le relief, debout
         });
         el.addEventListener('pointercancel', () => { enCours = false; });
     }

@@ -1545,7 +1545,53 @@
     .maqueen-piste-barre { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }   /* menu sur sa ligne, boutons dessous */
     #maqueen-piste-select { flex: 1 1 100%; min-width: 0; box-sizing: border-box; padding: 6px;
         border-radius: 4px; background: var(--fond-saisie); color: var(--texte-saisie); border: 1px solid var(--bordure-chrome); font-size: 12px; }
-    #maqueen-piste-editer, #piste-obstacles-btn { flex: 1; font-size: 11px; padding: 6px 8px; margin: 0; white-space: nowrap; }
+    #maqueen-piste-editer, #piste-obstacles-btn, #mode-piste-btn { flex: 1; font-size: 11px; padding: 6px 8px; margin: 0; white-space: nowrap; }
+    #mode-piste-btn[aria-pressed="true"] { background: #cf4400; color: #fff; }
+    /* MODE PISTE (piste-echelle.js, maquette B dec. 2026) : la piste agrandie sur la zone de blocs, comme la vue
+       Montage ; la simulation et ses mesures restent visibles dans le panneau de droite. */
+    #mode-piste { position: absolute; inset: 10px; z-index: 76; display: flex; flex-direction: column;
+        background: var(--fond-chrome); color: var(--texte-chrome); border: 2px solid var(--bordure-chrome);
+        border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); overflow: hidden; }
+    #mode-piste[hidden] { display: none; }
+    .mode-piste-entete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 14px;
+        border-bottom: 1px solid var(--bordure-chrome); }
+    .mode-piste-titres { display: flex; flex-direction: column; min-width: 0; }
+    .mode-piste-titres h3 { margin: 0; font-size: 16px; color: #ffb74d; }
+    #mode-piste-sous-titre { font-size: 12px; opacity: 0.85; }
+    .mode-piste-outils { flex: 1 1 0; min-width: 260px; }
+    #mode-piste-fermer { flex: 0 0 auto; }
+    #vue3d-btn { flex: 0 0 auto; min-height: 44px; padding: 8px 14px; margin: 0; }
+    #vue3d-btn[hidden] { display: none; }
+    #vue3d-btn[aria-pressed="true"] { background: #cf4400; color: #fff; }
+    .mode-piste-zone { position: relative; }
+    #piste-3d-canevas { display: block; border-radius: 6px; cursor: grab; touch-action: none; }
+    #piste-3d-canevas.glisse { cursor: grabbing; }
+    #piste-3d-canevas:focus-visible { outline: 2px solid #ffb74d; outline-offset: 2px; }
+    .mode-piste-outils .maqueen-piste-barre { margin: 0; flex-wrap: wrap; }
+    .mode-piste-outils #maqueen-piste-select { flex: 1 1 240px; min-width: 200px; min-height: 36px; }
+    .mode-piste-outils .maqueen-piste-barre button { flex: 0 0 auto; min-height: 36px; }
+    .mode-piste-outils #mode-piste-btn { display: none; }   /* doublon de « Fermer » dans la fenetre */
+    #mode-piste-fermer { min-height: 44px; padding: 8px 14px; margin: 0; }
+    .mode-piste-barres { padding: 0 14px; }
+    .mode-piste-barres > * { margin-top: 8px; }
+    .mode-piste-zone { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; }
+    .mode-piste-zone #maqueen-piste { flex: 0 0 auto; }
+    #dalles-editeur { border-top: 1px solid var(--bordure-chrome); padding: 8px 14px 10px; }
+    #dalles-editeur[hidden] { display: none; }
+    .dalles-outils { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .dalles-outils button { margin: 0; font-size: 12px; padding: 6px 10px; min-height: 36px; }
+    .dalles-outils button[aria-pressed="true"], .dalles-outils button.principal { background: #cf4400; color: #fff; }
+    #dalles-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+    .dalle-vignette { margin: 0; padding: 2px; aspect-ratio: 1; min-width: 44px; border: 2px solid transparent; border-radius: 6px;
+        background: var(--fond-saisie); cursor: pointer; }
+    .dalle-vignette canvas { display: block; width: 100%; height: 100%; border-radius: 3px; }
+    .dalle-vignette[aria-pressed="true"] { border-color: #ffb74d; }
+    .dalle-vignette:focus-visible, .dalles-outils button:focus-visible, #mode-piste-fermer:focus-visible { outline: 2px solid #ffb74d; outline-offset: 2px; }
+    .dalles-aide { font-size: 12px; opacity: 0.85; margin: 8px 0 0; }
+    /* Edition des dalles : les robots sont caches, chaque clic pose une dalle. */
+    #maqueen-piste.edition-dalles { cursor: copy; }
+    #maqueen-piste.edition-dalles #maqueen-robot, #maqueen-piste.edition-dalles #kitrobot-robot,
+    #maqueen-piste.edition-dalles #maqueenlite-robot { visibility: hidden; }
 
     #maqueen-edition-barre { display: none; margin-bottom: 8px; }
     #maqueen-edition-barre.active { display: block; }
@@ -3261,6 +3307,7 @@
           <select id="maqueen-piste-select" title="Choisir la piste"></select>
           <button id="maqueen-piste-editer" class="btn-vue" title="Créer ou modifier une piste personnalisée"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Éditer la piste</button>
           <button id="piste-obstacles-btn" class="btn-vue" title="Poser des obstacles sur la piste pour tester le capteur de distance"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18"/><path d="M3 14h18"/><path d="M9 4v5"/><path d="M15 9v5"/><path d="M9 14v6"/></svg>Obstacles</button>
+          <button id="mode-piste-btn" class="btn-vue" aria-pressed="false" title="Agrandir la piste sur la zone de blocs (pistes à l'échelle, dalles)"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg><span class="mode-piste-libelle">Mode piste</span></button>
         </div>
         <!-- Obstacles (un.js, OBSTACLES DE LA PISTE) : mesures par le capteur de distance du robot actif, qui
              s'arrete a leur contact. Les bords de la piste ne comptent pas comme des murs. -->
@@ -3280,7 +3327,7 @@
           </div>
         </div>
         <label class="grove-titre" for="maqueen-largeur-piste" style="display:block; margin-bottom:8px;">
-          Largeur de la piste (px) : <b id="maqueen-largeur-piste-val">26</b></label>
+          Largeur de la ligne (<span id="maqueen-largeur-piste-unite">px</span>) : <b id="maqueen-largeur-piste-val">26</b></label>
         <input type="range" id="maqueen-largeur-piste" min="8" max="40" value="26" style="margin-bottom:8px;">
         <label class="grove-titre" for="maqueen-echelle-robot" style="display:block; margin-bottom:8px;">
           Échelle du robot : <b id="maqueen-echelle-robot-val">×1</b></label>
@@ -3704,6 +3751,8 @@
   <script src="porte-3d.js"></script>
   <script src="maquettes-3d.js"></script>
   <script src="kitronik-3d.js"></script>
+  <script src="piste-echelle.js"></script>
+  <script src="piste-3d.js"></script>
   <script type="module" src="un.js"></script>
   <script type="module" src="ia.js"></script>
   <script type="module" src="ia-son-immediat.js"></script>
