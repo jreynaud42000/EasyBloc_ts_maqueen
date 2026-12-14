@@ -762,7 +762,7 @@ Apres toute modification des fichiers du projet :
    python -m PyInstaller app.spec --noconfirm
 
 Le fichier produit est dist/MicrobitEasybloc_ModeClasse.exe (un seul fichier, ~16 Mo,
-sans installation). NUMERO DE VERSION (actuellement V2.0E) : a changer aux
+sans installation). NUMERO DE VERSION (actuellement V1.0, depuis dec. 2026) : a changer aux
 QUATRE endroits suivants, sinon ils divergent : VERSION dans app.py (affichee
 dans la fenetre console de l'exe), version_info.txt (proprietes du fichier,
 onglet Details : filevers/prodvers en nombres + FileVersion/ProductVersion/

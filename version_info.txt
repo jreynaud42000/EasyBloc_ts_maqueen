@@ -6,8 +6,8 @@
 # VERSION dans app.py et le texte de #copyright-toolbar dans index.html.
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(2, 0, 0, 0),
-    prodvers=(2, 0, 0, 0),
+    filevers=(1, 0, 0, 0),
+    prodvers=(1, 0, 0, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -22,11 +22,11 @@ VSVersionInfo(
           '040C04B0',
           [StringStruct('CompanyName', 'RAJ Editions'),
            StringStruct('FileDescription', 'Programmation Micro:bit V2 (Easybloc) - Mode classe'),
-           StringStruct('FileVersion', 'V2.0E'),
+           StringStruct('FileVersion', 'V1.0'),
            StringStruct('InternalName', 'MicrobitEasybloc_ModeClasse'),
            StringStruct('OriginalFilename', 'MicrobitEasybloc_ModeClasse.exe'),
            StringStruct('ProductName', 'Programmation Micro:bit V2'),
-           StringStruct('ProductVersion', 'V2.0E')])
+           StringStruct('ProductVersion', 'V1.0')])
       ]),
     VarFileInfo([VarStruct('Translation', [1036, 1200])])
   ]
