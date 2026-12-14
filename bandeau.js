@@ -959,6 +959,13 @@ document.querySelectorAll('#sim-affichage [data-vue]').forEach(b => b.addEventLi
     appliquerVueSimu(b.dataset.vue);
     window.dispatchEvent(new Event('resize'));   // la vue de la simulation se recale sur sa nouvelle taille
 }));
+// « Afficher les peripheriques » (affichage « Simulation seule », dec. 2026) : passe a « Simulation et peripheriques ».
+if ($('sim-voir-peripheriques')) $('sim-voir-peripheriques').addEventListener('click', () => {
+    const deux = document.querySelector('#sim-affichage [data-vue="deux"]');
+    if (deux) deux.click();
+    const panneau = $('grove-panneau');
+    if (panneau) setTimeout(() => panneau.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
+});
 let vueSimu = 'deux';
 try { vueSimu = localStorage.getItem(CLE_VUE_SIMU) || 'deux'; } catch (erreur) { /* stockage indisponible */ }
 appliquerVueSimu(['simulation', 'tableau', 'deux'].includes(vueSimu) ? vueSimu : 'deux');

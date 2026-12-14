@@ -3025,7 +3025,7 @@ function majVivant() {
 // titre « Reglages des capteurs », qui la replie ou la deplie (memorise, depliee par defaut). Les sections
 // cachees restent a jour (un.js) : le montage les recopie.
 const SECTIONS_REGLAGES = ['grove-sec-ultrason', 'grove-sec-joystick', 'grove-sec-potentiometre', 'grove-sec-bouton',
-    'grove-sec-lumiere', 'grove-sec-pir', 'grove-sec-pression', 'grove-sec-cov', 'grove-sec-gestes', 'grove-sec-th',
+    'grove-sec-lumiere', 'grove-sec-pir', 'grove-sec-coeur', 'grove-sec-pression', 'grove-sec-cov', 'grove-sec-gestes', 'grove-sec-th',
     'grove-sec-co2', 'grove-sec-couleur', 'grove-sec-radio'];
 // Extensions Kitronik : hors du volet repliable, toujours visibles (index.html les place avant le volet).
 const SECTIONS_EXTENSIONS = ['grove-sec-kitronik', 'grove-sec-stopbit', 'grove-sec-lampbit', 'grove-sec-accessbit', 'grove-sec-maquettes', 'grove-sec-pergola', 'grove-sec-portail', 'grove-sec-porte', 'grove-sec-iotbit'];

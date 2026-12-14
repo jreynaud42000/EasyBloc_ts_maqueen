@@ -1205,6 +1205,13 @@
        faux et les blocs correspondants ne se declenchent jamais. */
     #btn-shake { background: #5e5e5e; width: 100%; font-size: 15px; padding: 10px; box-sizing: border-box; margin: 0; }
     #btn-shake:hover { background: #747474; }
+    /* « Afficher les peripheriques » : seulement en affichage « Simulation seule », hors vue agrandie (bandeau.js) */
+    #sim-voir-peripheriques { display: none; width: 100%; margin: 0; padding: 10px; box-sizing: border-box; min-height: 44px;
+        background: transparent; border: 1.5px solid #cf4400; border-radius: 8px; color: #ffb74d; font-size: 15px; font-weight: 700; cursor: pointer; }
+    #simulator-container.vue-simulation:not(.simulation-agrandie) #sim-voir-peripheriques { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    #sim-voir-peripheriques:hover { background: rgba(207, 68, 0, 0.15); }
+    #sim-voir-peripheriques:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
+    :root[data-theme="light"] #sim-voir-peripheriques { color: #a33600; }
 
     /* Vue montage (montage.js) : la micro:bit enfichee dans sa carte d'extension, modules et cables autour.
        Posee sur la zone de blocs, la simulation continue derriere. */
@@ -1429,6 +1436,7 @@
     #simulateur-console.montage-en-colonne #carte-cadre { display: none; }
     #simulateur-console.montage-en-colonne #simulateur-actions { width: 100%; flex-direction: row; flex-wrap: wrap; }
     #simulateur-console.montage-en-colonne #simulateur-actions > button { flex: 1 1 150px; width: auto; }
+    #simulateur-console.montage-en-colonne #simulateur-actions > #sim-voir-peripheriques { flex: 1 1 100%; }
     #carte-cadre.montage-carte-absente { align-items: center; }
     #carte-cadre.montage-carte-absente::after { content: "La carte est affichée dans le montage."; font-size: 13px;
         color: var(--texte-chrome); opacity: 0.8; text-align: center; }
@@ -2842,11 +2850,11 @@
       <div id="sim-barre">
         <h3>Simulateur visuel <span id="mb-version-tag">V2</span></h3>
         <div id="sim-affichage" class="tb-dropdown menu-deroulant sim-menu">
-          <button type="button" class="menu-btn sim-btn" title="Afficher la simulation, le tableau des modules, ou les deux"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 13h18"/></svg><span class="sim-lib">Affichage</span> ▾</button>
+          <button type="button" class="menu-btn sim-btn" title="Afficher la simulation, les périphériques, ou les deux"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 13h18"/></svg><span class="sim-lib">Affichage</span> ▾</button>
           <div class="tb-dropdown-menu menu-panneau">
-            <button type="button" data-vue="simulation">Simulation</button>
-            <button type="button" data-vue="tableau">Tableau</button>
-            <button type="button" data-vue="deux">Les deux</button>
+            <button type="button" data-vue="simulation">Simulation seule</button>
+            <button type="button" data-vue="tableau">Périphériques seuls</button>
+            <button type="button" data-vue="deux">Simulation et périphériques</button>
           </div>
         </div>
         <div id="sim-carte" class="tb-dropdown menu-deroulant sim-menu" hidden>
@@ -2947,6 +2955,8 @@
       <button id="run-sim">▶ Lancer la simulation</button>
       <button id="btn-reset">⟲ Réinitialiser la simulation</button>
       <button id="btn-montage" hidden aria-expanded="false" aria-controls="montage-panneau"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>Voir le montage</button>
+      <!-- Affichage « Simulation seule » (dec. 2026) : « Peripheriques » est masque ; ce bouton le rend en un clic (bandeau.js). -->
+      <button type="button" id="sim-voir-peripheriques"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg> Afficher les périphériques</button>
       </div>
       </div>
 
