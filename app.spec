@@ -22,7 +22,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='MicrobitEasybloc_ModeClasse',   # nom propre au Mode classe (nov. 2026), distinct de l'editeur micro:bit
+    name='MicrobitEasybloc_Mode_complet',   # nom demande par l'utilisateur (dec. 2026), distinct de l'editeur micro:bit
     version='version_info.txt',
     icon='icone.ico',   # carte micro:bit sur un robot (outils/icone/creer_icone.py, variante C, nov. 2026)
     debug=False,
