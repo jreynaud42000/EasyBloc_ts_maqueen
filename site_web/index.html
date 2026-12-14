@@ -1260,7 +1260,7 @@
     .montage-reglages-bascule[hidden] { display: none; }
     .montage-reglages-bascule:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
     #grove-panneau.montage-reglages > h4 { display: none; }
-    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-kitronik):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-porte):not(#grove-sec-iotbit) { display: none !important; }
+    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-coeur):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-kitronik):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-porte):not(#grove-sec-iotbit) { display: none !important; }
     /* Bouton poussoir : il s'actionne dans le montage ; seule la case « maintenu enfonce » reste a regler. */
     #grove-panneau.montage-reglages #grove-bouton-appui { display: none; }
     #grove-panneau.montage-reglages.reglages-replies .grove-bloc { display: none !important; }
@@ -1888,6 +1888,13 @@
     #dfr-pas .dfr-jauge { display: none; }
     .dfr-vignette.arret svg { filter: grayscale(1); opacity: 0.6; }
     .dfr-roue { transform-box: fill-box; transform-origin: center; }
+    /* Capteur cardiaque (dec. 2026) : le coeur grossit a chaque battement, au rythme choisi (--periode) ; mouvement
+       reduit demande par le systeme : le coeur reste fixe, la valeur affichee suffit. */
+    .coeur-visuel path, .mv-coeur { transform-box: fill-box; transform-origin: center; }
+    .coeur-visuel.bat path, .mv-coeur.bat { animation: coeur-bat var(--periode, 0.8s) ease-out infinite; }
+    .coeur-visuel:not(.bat) path, .mv-coeur:not(.bat) { opacity: 0.35; }
+    @keyframes coeur-bat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.28); } 30% { transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .coeur-visuel.bat path, .mv-coeur.bat { animation: none; } }
     .dfr-roue.tourne { animation: dfr-tourne var(--duree, 1s) linear infinite; }
     .dfr-roue.tourne.inverse { animation-direction: reverse; }
     @keyframes dfr-tourne { to { transform: rotate(360deg); } }
@@ -3016,6 +3023,15 @@
             <circle class="module-led" cx="88" cy="76" r="4"/>
           </svg>
           <label class="grove-case"><input type="checkbox" id="grove-pir"> mouvement détecté</label>
+        </div>
+
+        <!-- Capteur cardiaque Grove a pince d'oreille (dec. 2026, un.js : rythmeCoeurSimule) : rythme du curseur ; sans la
+             pince, aucun battement (le bloc « frequence cardiaque » donne 0). Le coeur bat au rythme choisi. -->
+        <div class="grove-bloc" id="grove-sec-coeur">
+          <span class="grove-titre">Capteur cardiaque</span>
+          <div class="mesure-ligne"><svg class="mesure-module coeur-visuel" id="grove-coeur-visuel" viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.2 0 3.9 1.3 5.4 3.2 1.5-1.9 3.2-3.2 5.4-3.2 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" fill="#e53935"/></svg><span class="mesure-lecture"><b id="grove-coeur-val" aria-live="polite">75 battements/min</b></span></div>
+          <input type="range" id="grove-coeur" min="40" max="180" value="75" aria-label="Fréquence cardiaque (40 à 180 battements/min)">
+          <label class="grove-case"><input type="checkbox" id="grove-coeur-pince" checked> pince sur l'oreille</label>
         </div>
 
         <div class="grove-bloc" id="grove-sec-buzzer">
@@ -4279,6 +4295,15 @@
         v = int(window.simu_groveEntree('lumiere'))
         return round(v * 100 / 1023) if unite == "pourcent" else v
     def _grove_pir(broche): return bool(window.simu_groveEntree('pir'))
+    # Capteur cardiaque (dec. 2026) : la mesure dure 5 battements au rythme du curseur ; sans la pince, 2 s puis 0.
+    def _grove_coeur_bpm(broche):
+        bpm = int(window.simu_groveEntree('coeur_bpm'))
+        if bpm <= 0:
+            sleep(2000)
+            return 0
+        sleep(int(5 * 60000 / bpm))
+        return bpm
+    def _grove_coeur_battement(broche): return bool(window.simu_groveEntree('coeur'))
     def _grove_buzzer(broche, etat): window.simu_groveSortie('buzzer', broche.id_pin, 1 if etat else 0)
     def _grove_buzzer_bip(broche, duree):
         window.simu_groveSortie('buzzer', broche.id_pin, 1)
@@ -4926,6 +4951,7 @@
             '_grove_potentiometre': _grove_potentiometre,
             '_grove_bouton': _grove_bouton, '_grove_bouton_front': _grove_bouton_front,
             '_grove_lumiere': _grove_lumiere, '_grove_pir': _grove_pir,
+            '_grove_coeur_bpm': _grove_coeur_bpm, '_grove_coeur_battement': _grove_coeur_battement,
             '_grove_buzzer': _grove_buzzer, '_grove_buzzer_bip': _grove_buzzer_bip, '_grove_relais': _grove_relais,
             '_lampbit_lampe': _lampbit_lampe, '_lampbit_lumiere': _lampbit_lumiere,
             '_iot_etat': _iot_etat, '_iot_wifi': _iot_wifi, '_iot_thingspeak': _iot_thingspeak, '_iot_mqtt': _iot_mqtt,

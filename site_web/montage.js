@@ -45,6 +45,7 @@ const MODULES = [
     { motif: /^grove_bouton_/,                nom: 'Bouton poussoir',       champs: ['BROCHE'], picto: 'bouton' },
     { motif: /^grove_lumiere$/,               nom: 'Capteur de lumière',    champs: ['BROCHE'], picto: 'lumiere' },
     { motif: /^grove_pir$/,                   nom: 'Détecteur de mouvement', champs: ['BROCHE'], picto: 'pir' },
+    { motif: /^grove_coeur_/,                 nom: 'Capteur cardiaque',     champs: ['BROCHE'], picto: 'coeur', large: true },
     { motif: /^grove_buzzer_/,                nom: 'Buzzer',                champs: ['BROCHE'], picto: 'buzzer' },
     { motif: /^grove_mp3_/,                   nom: 'Lecteur MP3',           champs: ['PORT'], picto: 'mp3', large: true },
     { motif: /^grove_relais$/,                nom: 'Relais',                champs: ['BROCHE'], picto: 'relais' },
@@ -2564,6 +2565,15 @@ const LECTEURS = {
         if (g.querySelector('.mv-appui')) allumerPir(g, vu);   // dessin du modele : cercle vert autour de la lentille
         else g.querySelector('.mv-pir').setAttribute('fill', vu ? '#ffe08a' : '#f4f4f4');
         return vu ? 'mouvement détecté' : 'rien ne bouge';
+    },
+    coeur(g) {
+        // Capteur cardiaque (dec. 2026) : le coeur du couvercle bat au rythme de « Peripheriques » (sans pince : immobile).
+        const bpm = window.rythmeCoeurSimule ? window.rythmeCoeurSimule() : 0, coeur = g.querySelector('.mv-coeur');
+        if (coeur) {
+            coeur.classList.toggle('bat', bpm > 0);
+            coeur.style.setProperty('--periode', (bpm ? 60 / bpm : 1).toFixed(3) + 's');
+        }
+        return bpm ? bpm + ' battements/min' : 'pince retirée';
     },
     th: () => texteDe('grove-temp-val') + ' °C · ' + texteDe('grove-humi-val') + ' %',
     co2: () => texteDe('grove-co2-val') + ' ppm',

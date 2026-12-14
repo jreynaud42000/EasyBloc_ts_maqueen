@@ -1352,6 +1352,32 @@ function dessinPiloteMoteurs(x, y, sorties) {
     return s.join('\n');
 }
 
+/** Capteur cardiaque Grove a pince d'oreille (Seeed, dessine d'apres la photo du kit, dec. 2026) : boitier plastique
+    beige ferme (environ 46 x 24 mm), cable Grove qui sort a gauche par un passe-fil noir, prise jack a droite et cable de
+    la pince d'oreille noire (capteur rond). Un coeur rouge (.mv-coeur) sur le couvercle bat au rythme simule (montage.js). */
+function dessinCoeur(x, y) {
+    const k = K_MODULE, X = v => x + v * k, Y = v => y + v * k;
+    const rect = (x0, y0, x1, y1, attr) => `<rect x="${X(x0)}" y="${Y(y0)}" width="${(x1 - x0) * k}" height="${(y1 - y0) * k}" ${attr}/>`;
+    return [
+        // Cable de la pince (derriere), du jack a la pince
+        `<path d="M ${X(49.5)} ${Y(14)} C ${X(54)} ${Y(14)} ${X(54)} ${Y(23)} ${X(58.5)} ${Y(21.5)}" fill="none" stroke="#1b1b1b" stroke-width="${1.2 * k}" stroke-linecap="round"/>`,
+        // Passe-fil du cable Grove (gauche) et prise jack (droite)
+        rect(-2.2, 11.2, 0.6, 16.8, `rx="${0.8 * k}" fill="#1f1f1f" stroke="#000" stroke-width="0.8"`),
+        rect(45.4, 12.2, 49.8, 15.8, `rx="${0.6 * k}" fill="#262626" stroke="#000" stroke-width="0.8"`),
+        // Boitier beige : fond, couvercle legerement plus clair, reflet
+        rect(0, 2, 46, 26, `rx="${3.2 * k}" fill="#ddd6c6" stroke="#a79f8c" stroke-width="1.2"`),
+        rect(1.6, 3.6, 44.4, 24.4, `rx="${2.4 * k}" fill="#ebe5d6" stroke="#cfc7b4" stroke-width="0.8"`),
+        rect(4, 4.8, 42, 6.2, `rx="${0.7 * k}" fill="#ffffff" fill-opacity="0.45"`),
+        // Coeur rouge sur le couvercle (il bat au rythme simule)
+        `<g transform="translate(${X(17)} ${Y(8.5)}) scale(${0.5 * k})"><path class="mv-coeur" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.2 0 3.9 1.3 5.4 3.2 1.5-1.9 3.2-3.2 5.4-3.2 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" fill="#e53935"/></g>`,
+        // Pince d'oreille : corps noir arrondi, ressort, capteur rond
+        rect(57.5, 7, 71, 23, `rx="${5.5 * k}" fill="#1e1e1e" stroke="#000" stroke-width="1"`),
+        rect(58.8, 13.2, 69.8, 14.8, `rx="${0.6 * k}" fill="#5a5a5a"`),
+        `<circle cx="${X(64.2)}" cy="${Y(15)}" r="${4.6 * k}" fill="#2b2b2b" stroke="#4a4a4a" stroke-width="1.2"/>`,
+        `<circle cx="${X(64.2)}" cy="${Y(15)}" r="${2.2 * k}" fill="#3a3a3a"/>`,
+    ].join('\n');
+}
+
 /** Capteur de couleur Grove Color Sensor V3.0 (VEML6040, I2C 0x10 ; absent du modele, dessine d'apres la photo de face
     du wiki Seeed, nov. 2026). Circuit carre de 2 x 2 cm (proportions de la photo), oreilles en haut et en bas, encoche a
     droite ; prise Grove a gauche (GND VCC SDA SCL de haut en bas), deux adaptateurs de niveau SOT-23, regulateur
@@ -1803,6 +1829,9 @@ export const DESSINS_MODULES = {
     lumiere: { largeur: 20, hauteur: 20, connecteur: { x: 1.0, y: 9.25, sens: 'gauche', contacts: [12.8, 11.1, 9.5, 7.9] },
            dessin: (x, y) => dessinLumiere(x, y) },
     // Prise couchee au bord droit : GND VCC NC SIG de haut en bas (comme la photo)
+    // Capteur cardiaque a pince d'oreille : cable Grove a gauche, par le passe-fil (3 fils : SIG, VCC, GND)
+    coeur: { largeur: 72, hauteur: 28, deborde: 2.4, connecteur: { x: -2.2, y: 14, sens: 'gauche', contacts: [15.9, 14.7, 13.3, 12.1] },
+           dessin: (x, y) => dessinCoeur(x, y) },
     pir: { largeur: 40, hauteur: 20, deborde: 2.5, connecteur: { x: 40.0, y: 9.8, sens: 'droite', contacts: [12.9, 10.8, 8.8, 6.7] },
            dessin: (x, y) => dessinPir(x, y) },
     // Prise soudee dessous au bord haut : bout blanc au-dessus du circuit, SIG a gauche, GND a droite

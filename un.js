@@ -2599,6 +2599,57 @@ try {
         return ['_grove_pir(' + block.getFieldValue('BROCHE') + ')', P.ORDER_FUNCTION_CALL];
     };
 
+    // --- Capteur cardiaque Grove a pince d'oreille (Seeed Grove - Ear-clip Heart Rate Sensor, dec. 2026) ---
+    // Sortie numerique : une impulsion au niveau haut par battement. La micro:bit n'a pas d'interruption en
+    // MicroPython : la frequence est mesuree en surveillant la broche, sur 5 battements (choix de l'utilisateur ;
+    // l'exemple Seeed en prend 20), soit 5 intervalles entre fronts montants. Plus de 2 s sans battement (pince mal
+    // placee, comme le programme Seeed) : 0.
+    function piloteCoeur() {
+        importerMicrobit();
+        pilote('coeur', [
+            'def _grove_coeur_bpm(broche):',
+            '    t = []',
+            '    avant = broche.read_digital()',
+            '    dernier = running_time()',
+            '    while len(t) < 6:',
+            '        v = broche.read_digital()',
+            '        maintenant = running_time()',
+            '        if v and not avant:',
+            '            t.append(maintenant)',
+            '            dernier = maintenant',
+            '        elif maintenant - dernier > 2000:',
+            '            return 0',
+            '        avant = v',
+            '    return round(300000 / max(1, t[5] - t[0]))',
+            '',
+            'def _grove_coeur_battement(broche):',
+            '    return broche.read_digital() == 1',
+        ]);
+    }
+
+    Blockly.Blocks['grove_coeur_bpm'] = { init: function() {
+        this.appendDummyInput().appendField("fréquence cardiaque sur").appendField(menuBroche(), "BROCHE")
+            .appendField("(battements/min)");
+        this.setOutput(true, "Number");
+        this.setColour(COULEUR_GROVE);
+        this.setTooltip("Mesure le rythme du cœur avec le capteur Grove à pince d'oreille, sur 5 battements (environ 4 s : " +
+                        "le programme attend pendant la mesure). Donne 0 si aucun battement n'arrive pendant 2 s.");
+    }};
+    P.forBlock['grove_coeur_bpm'] = function(block) {
+        piloteCoeur();
+        return ['_grove_coeur_bpm(' + block.getFieldValue('BROCHE') + ')', P.ORDER_FUNCTION_CALL];
+    };
+    Blockly.Blocks['grove_coeur_battement'] = { init: function() {
+        this.appendDummyInput().appendField("battement détecté sur").appendField(menuBroche(), "BROCHE");
+        this.setOutput(true, "Boolean");
+        this.setColour(COULEUR_GROVE);
+        this.setTooltip("Vrai pendant la courte impulsion que le capteur cardiaque Grove envoie à chaque battement du cœur.");
+    }};
+    P.forBlock['grove_coeur_battement'] = function(block) {
+        piloteCoeur();
+        return ['_grove_coeur_battement(' + block.getFieldValue('BROCHE') + ')', P.ORDER_FUNCTION_CALL];
+    };
+
     // --- Buzzer (Grove Buzzer, actif : il sonne tant que sa broche est au niveau haut) ---
 
     function piloteBuzzer() {
@@ -8017,6 +8068,13 @@ try {
               ]
             },
             {
+            "kind": "category", "name": "Capteur cardiaque (pince d'oreille)", "colour": String(COULEUR_GROVE),
+            "contents": [
+              { "kind": "block", "type": "grove_coeur_bpm" },
+              { "kind": "block", "type": "grove_coeur_battement" }
+              ]
+            },
+            {
             "kind": "category", "name": "Détecteur de mouvement (PIR)", "colour": String(COULEUR_GROVE),
             "contents": [
               { "kind": "block", "type": "grove_pir" }
@@ -10978,6 +11036,11 @@ try {
         grove_lumiere: "Lumière reçue par le capteur de lumière Grove, branché sur une entrée analogique (P0, P1 ou P2) : " +
             "valeur de 0 à 1023 ou pourcentage. Plus il y a de lumière, plus la valeur est grande. Dans le simulateur, " +
             "curseur « Lumière » du panneau Grove.",
+        grove_coeur_bpm: "Mesure le rythme du cœur, en battements par minute, avec le capteur cardiaque Grove à pince " +
+            "d'oreille (Seeed). La mesure dure 5 battements (environ 4 s) ; elle donne 0 si aucun battement n'arrive " +
+            "pendant 2 s : replace alors la pince sur le lobe de l'oreille.",
+        grove_coeur_battement: "Vrai pendant l'impulsion que le capteur cardiaque Grove envoie à chaque battement du cœur : " +
+            "sert à faire clignoter une LED ou biper au rythme du cœur.",
         grove_pir: "Vrai quand le détecteur de mouvement PIR Grove voit bouger une personne ou un animal (il reste vrai " +
             "quelques secondes après le mouvement). Dans le simulateur, case « mouvement détecté » du panneau Grove.",
         grove_buzzer_etat: "Fait sonner le buzzer Grove (marche) ou le fait taire (arrêt). Il sonne tant qu'on ne l'arrête " +
@@ -13207,7 +13270,8 @@ try {
                 return { type: AVEC_UNITE[nomFonction], fields: { BROCHE: identifiantNom(noeud.args[0]), UNITE: valeurConstante(noeud.args[1]) } };
             }
             // _grove_bouton(pinX), _grove_pir(pinX) : une broche nue.
-            const SUR_BROCHE = { '_grove_bouton': 'grove_bouton_appuye', '_grove_pir': 'grove_pir' };
+            const SUR_BROCHE = { '_grove_bouton': 'grove_bouton_appuye', '_grove_pir': 'grove_pir',
+                                 '_grove_coeur_bpm': 'grove_coeur_bpm', '_grove_coeur_battement': 'grove_coeur_battement' };
             if (SUR_BROCHE[nomFonction] && noeud.args.length === 1 && identifiantNom(noeud.args[0]) !== undefined) {
                 return { type: SUR_BROCHE[nomFonction], fields: { BROCHE: identifiantNom(noeud.args[0]) } };
             }
@@ -15086,6 +15150,7 @@ try {
         ['grove-sec-bouton',   /^grove_bouton_/],
         ['grove-sec-lumiere',  /^grove_lumiere$/],
         ['grove-sec-pir',      /^grove_pir$/],
+        ['grove-sec-coeur',    /^grove_coeur_/],
         ['grove-sec-buzzer',   /^grove_buzzer_/],
         ['grove-sec-mp3',      /^grove_mp3_/],
         ['grove-sec-relais',   /^grove_relais$/],
@@ -16981,6 +17046,12 @@ try {
         if (nom === 'bouton') return boutonPoussoirEnfonce || (caseBoutonPoussoir && caseBoutonPoussoir.checked) ? 1 : 0;
         if (nom === 'lumiere') return curseurLumiere ? Number(curseurLumiere.value) : 512;
         if (nom === 'pir') return casePir && casePir.checked ? 1 : 0;
+        // Capteur cardiaque : rythme du curseur ; pince retiree, aucun battement. Impulsion de 150 ms par battement.
+        if (nom === 'coeur_bpm' || nom === 'coeur') {
+            const bpm = window.rythmeCoeurSimule ? window.rythmeCoeurSimule() : 0;
+            if (nom === 'coeur_bpm') return bpm;
+            return bpm && performance.now() % (60000 / bpm) < 150 ? 1 : 0;
+        }
         return 0;
     };
     /** Buzzer et relais : etat mis en file, comme les LED, pour suivre le rythme du programme. */
@@ -17121,6 +17192,22 @@ try {
         boutonPoussoirGrove.addEventListener('pointerdown', regler(true));
         ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => boutonPoussoirGrove.addEventListener(t, regler(false)));
         if (caseBoutonPoussoir) caseBoutonPoussoir.addEventListener('change', majVisuel);
+    }
+    // Capteur cardiaque (dec. 2026) : curseur 40 a 180 battements/min, case « pince sur l'oreille » ; le coeur dessine bat
+    // au rythme choisi (montage.js le reprend sur le module dessine).
+    const curseurCoeur = document.getElementById('grove-coeur'), casePinceCoeur = document.getElementById('grove-coeur-pince');
+    window.rythmeCoeurSimule = () => (curseurCoeur && (!casePinceCoeur || casePinceCoeur.checked) ? Number(curseurCoeur.value) : 0);
+    if (curseurCoeur) {
+        const valeurCoeur = document.getElementById('grove-coeur-val'), visuelCoeur = document.getElementById('grove-coeur-visuel');
+        const majCoeur = () => {
+            const bpm = window.rythmeCoeurSimule();
+            valeurCoeur.textContent = bpm ? bpm + ' battements/min' : 'pince retirée : aucun battement';
+            visuelCoeur.classList.toggle('bat', bpm > 0);
+            visuelCoeur.style.setProperty('--periode', (bpm ? 60 / bpm : 1).toFixed(3) + 's');
+        };
+        curseurCoeur.addEventListener('input', majCoeur);
+        if (casePinceCoeur) casePinceCoeur.addEventListener('change', majCoeur);
+        majCoeur();
     }
     const visuelPir = document.getElementById('grove-pir-visuel');
     if (visuelPir && casePir) {
