@@ -1473,6 +1473,14 @@
        couleurs de la LED (clic sur le module). */
     .mod-encoche { fill: var(--ec-sim); }
     #menu-couleur-module { display: block; min-width: 160px; }
+    /* Loupe des ecrans du montage (dec. 2026, montage.js : installerLoupe) : bulle a bord orange au-dessus du module */
+    #montage-loupe { position: fixed; z-index: 200100; pointer-events: none; padding: 3px; background: #0b0b0b;
+        border: 3px solid #cf4400; border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+    #montage-loupe[hidden] { display: none; }
+    #montage-loupe svg { display: block; border-radius: 6px; }
+    #montage-loupe::after { content: ''; position: absolute; left: var(--fleche, 50%); bottom: -13px; transform: translateX(-50%);
+        border: 10px solid transparent; border-top-color: #cf4400; border-bottom-width: 0; }
+    #montage-loupe.dessous::after { bottom: auto; top: -13px; border-top-width: 0; border-bottom: 10px solid #cf4400; border-top-color: transparent; }
     /* Reglage du capteur cardiaque dans le montage (dec. 2026, montage.js : reglerCoeur) */
     #menu-couleur-module.reglage-coeur { width: 240px; padding-bottom: 10px; }
     .reglage-coeur .reglage-ligne { display: flex; align-items: center; gap: 8px; padding: 6px 14px 0; font-size: 12px; opacity: 0.8; }

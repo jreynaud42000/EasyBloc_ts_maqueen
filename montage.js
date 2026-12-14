@@ -2755,6 +2755,83 @@ function reglerCoeur(x, y) {
     r.focus();
 }
 
+// ---------- Loupe des ecrans (dec. 2026, demande de l'utilisateur, maquette A) ----------
+// Souris sur un afficheur (OLED, LCD 16x2, LCD RGB, 4 chiffres) : une bulle au-dessus du module montre son ecran
+// agrandi, recopie du dessin toutes les 150 ms (il suit la simulation). Sur ecran tactile : appui maintenu.
+// Masquee pendant un deplacement de module ou quand le pointeur s'eloigne.
+const ECRANS_LOUPE = '.mv-oled, .mv-lcd-fond, .mv-lcd-vitre, .mv-4d-affichage';
+let loupe = null, loupeId = null, loupeMinuterie = null;
+function ecranDuModule(g) { return g && g.querySelector(ECRANS_LOUPE); }
+function cacherLoupe() {
+    loupeId = null;
+    clearInterval(loupeMinuterie);
+    loupeMinuterie = null;
+    if (loupe) loupe.hidden = true;
+}
+function majLoupe() {
+    const g = loupeId && svgBas.querySelector(`.montage-module[data-id="${CSS.escape(loupeId)}"]`), ecran = ecranDuModule(g);
+    if (!ecran || !svgBas.getClientRects().length || cadreVue().classList.contains('module-deplace')) { cacherLoupe(); return; }
+    // Cadre de l'ecran dans le repere de svgBas (le module peut etre deplace) ; position de la bulle a l'ecran.
+    const b = ecran.getBBox(), m = svgBas.getScreenCTM().inverse().multiply(ecran.getScreenCTM());
+    const coins = [[b.x, b.y], [b.x + b.width, b.y + b.height]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
+    const vx = Math.min(coins[0].x, coins[1].x), vy = Math.min(coins[0].y, coins[1].y);
+    const vl = Math.abs(coins[1].x - coins[0].x), vh = Math.abs(coins[1].y - coins[0].y);
+    if (!vl || !vh) { cacherLoupe(); return; }
+    const r = ecran.getBoundingClientRect();
+    const largeur = Math.round(Math.max(240, Math.min(440, r.width * 4))), hauteur = Math.round(largeur * vh / vl);
+    const svg = loupe.querySelector('svg');
+    svg.setAttribute('viewBox', `${vx} ${vy} ${vl} ${vh}`);
+    svg.setAttribute('width', largeur);
+    svg.setAttribute('height', hauteur);
+    svg.replaceChildren(g.cloneNode(true));
+    loupe.hidden = false;
+    const marge = 14, totalH = hauteur + 6 + 10;
+    let gauche = r.left + r.width / 2 - largeur / 2 - 3;
+    gauche = Math.max(8, Math.min(document.documentElement.clientWidth - largeur - 12 - 8, gauche));   // 12 = bord et marge interieure
+    const dessous = r.top - totalH - marge < 8;
+    loupe.classList.toggle('dessous', dessous);
+    loupe.style.left = gauche + 'px';
+    loupe.style.top = (dessous ? r.bottom + marge : r.top - totalH - marge + 10) + 'px';
+    loupe.style.setProperty('--fleche', Math.max(16, Math.min(largeur - 16, r.left + r.width / 2 - gauche)) + 'px');
+}
+function montrerLoupe(g) {
+    if (!ecranDuModule(g)) { cacherLoupe(); return; }
+    if (!loupe) {
+        loupe = document.createElement('div');
+        loupe.id = 'montage-loupe';
+        loupe.setAttribute('aria-hidden', 'true');
+        loupe.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>';
+        document.body.appendChild(loupe);
+    }
+    if (loupeId === g.dataset.id && !loupe.hidden) return;
+    loupeId = g.dataset.id;
+    majLoupe();
+    clearInterval(loupeMinuterie);
+    loupeMinuterie = setInterval(majLoupe, 150);
+}
+function installerLoupe() {
+    let appui = null;
+    svgBas.addEventListener('pointermove', e => {
+        if (e.pointerType === 'touch') return;
+        const g = e.target.closest('.montage-module');
+        if (g && ecranDuModule(g) && !cadreVue().classList.contains('module-deplace')) montrerLoupe(g);
+        else if (loupeId) cacherLoupe();
+    });
+    svgBas.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') cacherLoupe(); });
+    // Tactile : appui maintenu 0,4 s sur l'afficheur ; la loupe part quand le doigt se leve.
+    svgBas.addEventListener('pointerdown', e => {
+        if (e.pointerType !== 'touch') { cacherLoupe(); return; }
+        const g = e.target.closest('.montage-module');
+        if (!ecranDuModule(g)) return;
+        clearTimeout(appui);
+        appui = setTimeout(() => montrerLoupe(g), 400);
+    });
+    const finAppui = () => { clearTimeout(appui); if (loupeId) cacherLoupe(); };
+    ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => { if (e.pointerType === 'touch') finAppui(); }));
+    window.addEventListener('scroll', cacherLoupe, true);
+    cadreVue().addEventListener('wheel', cacherLoupe, { passive: true });
+}
+
 function installerDeplacement() {
     svgBas.addEventListener('pointerdown', e => {
         const g = e.target.closest('.montage-module');
@@ -3319,6 +3396,7 @@ function installer() {
     setInterval(() => { if (mode !== 'carte' && document.visibilityState === 'visible') majVivant(); }, 200);
     installerAppuis();
     installerDeplacement();
+    installerLoupe();
     installerTableau();
     installerCablageAuDepot();
     redessiner();
