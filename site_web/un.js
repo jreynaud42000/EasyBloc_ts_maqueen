@@ -1750,6 +1750,74 @@ try {
         return m === 'tous' ? '_motorbit().arreter_tout()\n' : '_motorbit().arreter(' + m + ')\n';
     };
 
+    // ---------- Moteurs C.C. : blocs communs aux cartes d'extension (dec. 2026, demande de l'utilisateur) ----------
+    // Un moteur a courant continu (motoreducteur jaune) se branche sur la DFR0548 (M1 a M4), la Motor:bit (M1, M2) ou le
+    // pilote de moteurs I2C Grove (canaux 1 et 2, sur la Grove Shield ou la BitMaker). Ces blocs disent la carte choisie et
+    // donnent la vitesse en % (0 a 100) ; ils produisent le meme code que les blocs de chaque carte (0 a 255 pour la DFR0548
+    // et la Motor:bit, -63 a 63 pour le pilote Grove). Le montage et « Peripheriques » les traitent comme ces blocs
+    // (montage.js : typeEquivalent ; un.js : SECTIONS_GROVE).
+    const MENU_CARTES_MCC = [["DFR0548", "dfr"], ["Motor:bit", "motorbit"], ["pilote I2C Grove", "grove"]];
+    /** Moteurs de la carte choisie : M1 a M4 sur la DFR0548, M1 et M2 ailleurs (canaux 1 et 2 du pilote Grove). */
+    function menuMoteursMcc(avecTous) {
+        return function () {
+            const bloc = this.getSourceBlock && this.getSourceBlock();
+            const carte = bloc ? bloc.getFieldValue('CARTE') : 'dfr';
+            const menu = (carte === 'dfr' ? [1, 2, 3, 4] : [1, 2]).map(n => ['M' + n, String(n)]);
+            return avecTous ? menu.concat([[carte === 'dfr' ? 'tous' : 'les deux', 'tous']]) : menu;
+        };
+    }
+    /** Carte changee : un moteur M3 ou M4 n'existe que sur la DFR0548, il revient a M1. */
+    function verifierCarteMcc(carte) {
+        const bloc = this.getSourceBlock();
+        const champ = bloc && bloc.getField('MOTEUR');
+        if (champ && carte !== 'dfr' && (champ.getValue() === '3' || champ.getValue() === '4')) champ.setValue('1');
+        return carte;
+    }
+    /** Vitesse en % (0 a 100) ramenee a l'echelle de la carte, arrondie, bornee. */
+    const vitesseMcc = (v, max) => 'int(max(0, min(100, ' + v + ')) * ' + max + ' / 100 + 0.5)';
+
+    Blockly.Blocks['mcc_moteur'] = { init: function() {
+        this.appendDummyInput().appendField("moteur C.C.").appendField(new Blockly.FieldDropdown(menuMoteursMcc(false)), "MOTEUR")
+            .appendField("sur").appendField(new Blockly.FieldDropdown(MENU_CARTES_MCC, verifierCarteMcc), "CARTE")
+            .appendField("sens").appendField(new Blockly.FieldDropdown(MENU_SENS_DFR), "SENS").appendField("vitesse");
+        this.appendValueInput("VITESSE").setCheck("Number");
+        this.appendDummyInput().appendField("%");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setTooltip("Fait tourner le moteur à courant continu branché sur la carte choisie (DFR0548 : M1 à M4 ; Motor:bit " +
+                        "ou pilote I2C Grove : M1 et M2), dans le sens choisi, à la vitesse voulue en % (0 à 100). Le moteur " +
+                        "tourne jusqu'à un autre ordre.");
+    }};
+    P.forBlock['mcc_moteur'] = function(block) {
+        const carte = block.getFieldValue('CARTE'), n = block.getFieldValue('MOTEUR'), sens = block.getFieldValue('SENS');
+        const v = P.valueToCode(block, 'VITESSE', P.ORDER_NONE) || '0';
+        if (carte === 'grove') {
+            piloteMoteur();
+            return '_grove_moteur_vitesse(' + n + ', ' + (sens === '-1' ? '-' : '') + vitesseMcc(v, 63) + ')\n';
+        }
+        if (carte === 'motorbit') { piloteMotorbit(); return '_motorbit().moteur(' + n + ', ' + sens + ', ' + vitesseMcc(v, 255) + ')\n'; }
+        piloteDfr0548();
+        return '_dfr0548().moteur(' + n + ', ' + sens + ', ' + vitesseMcc(v, 255) + ')\n';
+    };
+
+    Blockly.Blocks['mcc_arreter'] = { init: function() {
+        this.appendDummyInput().appendField("arrêter le moteur C.C.").appendField(new Blockly.FieldDropdown(menuMoteursMcc(true)), "MOTEUR")
+            .appendField("sur").appendField(new Blockly.FieldDropdown(MENU_CARTES_MCC, verifierCarteMcc), "CARTE");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setTooltip("Arrête un moteur à courant continu de la carte choisie, ou tous ses moteurs.");
+    }};
+    P.forBlock['mcc_arreter'] = function(block) {
+        const carte = block.getFieldValue('CARTE'), n = block.getFieldValue('MOTEUR');
+        if (carte === 'grove') {
+            piloteMoteur();
+            return n === 'tous' ? '_grove_moteur_arret(1)\n_grove_moteur_arret(2)\n' : '_grove_moteur_arret(' + n + ')\n';
+        }
+        const objet = carte === 'motorbit' ? (piloteMotorbit(), '_motorbit()') : (piloteDfr0548(), '_dfr0548()');
+        return n === 'tous' ? objet + '.arreter_tout()\n' : objet + '.arreter(' + n + ')\n';
+    };
+
     // ---------- Grove Shield V2.0 et BitMaker V2 (nov. 2026) ----------
     // Bloc « carte d'extension : … » : dit au montage quelle carte dessiner (montage.js, cartesImposees), comme les blocs
     // de la DFR0548 ; il ne produit qu'un commentaire, ces cartes ne font que relier les broches aux prises Grove.
@@ -2808,7 +2876,7 @@ try {
     function calculerCablageKitronik() {
         const blocs = (window.workspace ? window.workspace.getAllBlocks(false) : [])
             .filter(b => b.isEnabled() && !(b.getInheritedDisabled && b.getInheritedDisabled()));
-        const types = blocs.map(b => b.type);
+        const types = blocs.map(b => window.typeEquivalentMcc ? window.typeEquivalentMcc(b) : b.type);
         let choix = '';
         try { choix = localStorage.getItem('montageCarte') || ''; } catch (erreur) { choix = ''; }
         // Le choix du menu du montage (« Motor:bit V1.6 ») ne regle que l'affichage : il ne declenche pas le cablage
@@ -7059,7 +7127,7 @@ try {
         'Entrées/Sorties': '#3D4B62',
         'Capteurs': '#00727A',
         'Actionneurs (Audio)': '#7B2E2E',
-        'Servos': '#356D48',
+        'Servos / Moteurs C.C.': '#356D48',
         'Cartes d\'extension': '#5C5C1E',
         'DFR0548': '#5C5C1E',
         'Motor:bit': '#5C5C1E',
@@ -7117,7 +7185,7 @@ try {
     // Graphique puis IA apres Listes ; Logique juste apres Boucles ; Radio entre Actionneurs (Audio) et
     // Servos (demandes de l'utilisateur, nov. 2026).
     // Robots reste en toute derniere position, apres IA (regroupement fait dans reordonnerToolbox).
-    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos', 'Cartes d\'extension', 'Grove', 'Kitronik', 'Technologie Services',
+    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos / Moteurs C.C.', 'Cartes d\'extension', 'Grove', 'Kitronik', 'Technologie Services',
                               'Variables', 'Maths', 'Texte', 'Fonctions', 'Listes', 'Graphique', 'IA'];
     const NOMS_ROBOTS = ['Maqueen Plus', 'Maqueen Lite', 'Kitrobot v2', 'LiDAR'];   // regroupes dans « Robots »
     const CATEGORIE_LISTES = {
@@ -7532,7 +7600,7 @@ try {
             ]
           },
           {
-            "kind": "category", "name": "Servos", "colour": String(COULEUR_SERVO),
+            "kind": "category", "name": "Servos / Moteurs C.C.", "colour": String(COULEUR_SERVO),
             "contents": [
               { "kind": "label", "text": "Positionnel", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "servo_angle", "inputs": { "ANGLE": { "shadow": { "type": "math_number", "fields": { "NUM": "90" } } } } },
@@ -7544,7 +7612,13 @@ try {
               { "kind": "label", "text": "Configuration", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "servo_arret_neutre" },
               { "kind": "block", "type": "servo_intervalle", "inputs": { "MINI": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "MAXI": { "shadow": { "type": "math_number", "fields": { "NUM": "180" } } } } },
-              { "kind": "block", "type": "servo_impulsion", "inputs": { "MICROS": { "shadow": { "type": "math_number", "fields": { "NUM": "1500" } } } } }
+              { "kind": "block", "type": "servo_impulsion", "inputs": { "MICROS": { "shadow": { "type": "math_number", "fields": { "NUM": "1500" } } } } },
+
+              // Moteurs C.C. (dec. 2026, demande de l'utilisateur) : blocs communs a la DFR0548, a la Motor:bit et au pilote
+              // Grove, dans la meme categorie que les servos (« Servos / Moteurs C.C. », couleur des Servos).
+              { "kind": "label", "text": "Moteurs C.C.", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "mcc_moteur", "fields": { "CARTE": "dfr" }, "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "50" } } } } },
+              { "kind": "block", "type": "mcc_arreter", "fields": { "CARTE": "dfr" } }
             ]
           },
           {
@@ -9580,11 +9654,17 @@ try {
     const zoneEtat = document.getElementById('etat');
     const boutonHex = document.getElementById('download-btn');
 
-    function afficherEtat(message, enErreur) {
+    // duree (ms, facultative ; dec. 2026, demande de l'utilisateur) : le message s'efface ensuite, sauf si un autre
+    // message l'a remplace entre-temps.
+    let minuteurEtat = null;
+    function afficherEtat(message, enErreur, duree) {
         if (!zoneEtat) return;
+        clearTimeout(minuteurEtat);
         zoneEtat.textContent = message;
         zoneEtat.title = message || '';   // message complet au survol (le texte est tronque s'il est trop long)
         zoneEtat.classList.toggle('erreur', !!enErreur);
+        // (tout nouveau message annule le minuteur : pas de comparaison de texte, que la traduction anglaise changerait)
+        if (duree) minuteurEtat = setTimeout(() => afficherEtat('', false), duree);
     }
     // Utilisé aussi par le simulateur Brython, qui n'a pas d'autre moyen de
     // remonter une erreur à l'utilisateur.
@@ -10872,6 +10952,10 @@ try {
             "sens horaire ou antihoraire, à une vitesse de 0 à 255. Il tourne jusqu'à un autre ordre. Les broches P1, P2, P8 et P12 " +
             "pilotent les moteurs : n'y branche pas d'autre module.",
         motorbit_moteur_arreter: "Arrête un moteur de la carte Motor:bit (M1 ou M2), ou les deux à la fois.",
+        mcc_moteur: "Fait tourner un moteur à courant continu (motoréducteur jaune) branché sur la carte choisie : DFR0548 " +
+            "(M1 à M4), Motor:bit (M1 et M2) ou pilote de moteurs I2C Grove (M1 et M2, sur la Grove Shield ou la BitMaker). " +
+            "La vitesse va de 0 à 100 % ; le moteur tourne jusqu'à un autre ordre.",
+        mcc_arreter: "Arrête un moteur à courant continu de la carte choisie (DFR0548, Motor:bit ou pilote I2C Grove), ou tous ses moteurs.",
         dfr_pas_a_pas: "Fait tourner un moteur pas à pas (28BYJ-48 ou 42BYGH) branché sur deux sorties moteur de la carte DFR0548 " +
             "(M1-M2 ou M3-M4), d'un nombre de degrés ou de tours, puis l'arrête. Le programme attend la fin du mouvement.",
         grove_bouton_appuye: "Vrai tant que le bouton poussoir Grove branché sur la broche choisie est enfoncé. À poser " +
@@ -12811,7 +12895,7 @@ try {
             chargerEspaceDeDepart();
             if (typeof window.montageRestaurer === 'function') window.montageRestaurer(null);   // modules a nouveau ranges seuls
             definirNomFichier('');
-            afficherEtat('Nouveau projet créé.', false);
+            afficherEtat('Nouveau projet créé.', false, 10000);   // efface au bout de 10 s
             // L'eleve nomme tout de suite son projet (fenetre de bandeau.js), comme la version Arduino R4 ; Annuler le
             // laisse sans nom (le nom sera demande au premier bloc pose).
             if (window.demanderNomProgramme) {
@@ -14450,7 +14534,7 @@ try {
     }
     // Etat du retroeclairage RGB, lu par le montage (montage.js) pour dessiner l'ecran comme le tableau.
     window.etatLcdRgb = () => ({ rgb: fondLcdRgb, retro: retroLcdAllume });
-    let etatMoteurs = { 1: 'arrêt', 2: 'arrêt' };
+    let etatMoteurs = {};   // canal (1, 2) -> vitesse (-63 a 63) ou 'frein' ; vide tant qu'aucun moteur n'a recu d'ordre
     const zoneServos = document.getElementById('grove-servos');
     let etatServos = {};
     const cadransServos = {};
@@ -14567,16 +14651,30 @@ try {
     let etatDfrPas = {};
     const zoneDfrMoteurs = document.getElementById('dfr-moteurs');
     const zoneDfrPas = document.getElementById('dfr-pas');
+    // Motoreducteur jaune vu de cote (dec. 2026, visuel demande par l'utilisateur) : repris du dessin libre d'EasyBloc R4
+    // (r4-board-svg.js, dessinMotoreducteur, 02/11/2026), en millimetres (78 x 44) : roue O 44 a gauche (pneu noir
+    // cranté, jante jaune a 6 trous, trait blanc pour la voir tourner), boitier jaune et ses vis, moteur metallique et ses
+    // deux cosses a droite. La roue (.dfr-roue) tourne autour de son centre (transform-box: fill-box).
     const SVG_MOTEUR_TT =
-        '<svg viewBox="0 0 170 90" aria-hidden="true">' +
-        '<rect x="6" y="30" width="92" height="30" rx="5" fill="#f2c230" stroke="#8a6d10" stroke-width="1.5"/>' +
-        '<rect x="98" y="35" width="10" height="20" fill="#f2c230" stroke="#8a6d10" stroke-width="1.5"/>' +
-        '<rect x="20" y="38" width="44" height="14" rx="3" fill="#e2b020"/>' +
-        '<circle cx="14" cy="45" r="3" fill="#8a6d10"/><rect x="0" y="40" width="6" height="10" fill="#9e9e9e"/>' +
+        '<svg viewBox="-1 -1 81 46" aria-hidden="true">' +
+        '<rect x="54" y="13" width="21" height="18" rx="2" fill="#c9cfd4" stroke="#8b949b" stroke-width="0.7"/>' +
+        '<rect x="54" y="15" width="21" height="3" fill="#ffffff" fill-opacity="0.35"/>' +
+        '<rect x="74" y="14" width="2.5" height="16" rx="1" fill="#2a2a2a"/>' +
+        '<rect x="76" y="13.9" width="2.6" height="2.2" rx="0.6" fill="#d9b44a" stroke="#9c7d24" stroke-width="0.5"/>' +
+        '<rect x="76" y="27.9" width="2.6" height="2.2" rx="0.6" fill="#d9b44a" stroke="#9c7d24" stroke-width="0.5"/>' +
+        '<rect x="4" y="9" width="52" height="26" rx="3" fill="#f2c230" stroke="#c99a12" stroke-width="0.7"/>' +
+        '<rect x="6" y="11" width="48" height="3" rx="1.5" fill="#ffffff" fill-opacity="0.3"/>' +
+        '<circle cx="34" cy="13.5" r="1.1" fill="#d9a91c" stroke="#a87f10" stroke-width="0.5"/>' +
+        '<circle cx="34" cy="30.5" r="1.1" fill="#d9a91c" stroke="#a87f10" stroke-width="0.5"/>' +
+        '<circle cx="48" cy="22" r="1.1" fill="#d9a91c" stroke="#a87f10" stroke-width="0.5"/>' +
         '<g class="dfr-roue">' +
-        '<circle cx="130" cy="45" r="34" fill="#2b2b2b"/><circle cx="130" cy="45" r="24" fill="#fafafa" stroke="#9e9e9e"/>' +
-        '<path d="M130 23 L130 67 M108 45 L152 45 M114.4 29.4 L145.6 60.6 M145.6 29.4 L114.4 60.6" stroke="#9e9e9e" stroke-width="3"/>' +
-        '<circle cx="130" cy="45" r="6" fill="#f2c230" stroke="#8a6d10"/></g></svg>';
+        '<circle cx="22" cy="22" r="22" fill="#262626" stroke="#111" stroke-width="0.7"/>' +
+        '<circle cx="22" cy="22" r="20.6" fill="none" stroke="#3a3a3a" stroke-width="0.9" stroke-dasharray="3 3.5"/>' +
+        '<circle cx="22" cy="22" r="16.5" fill="#f2c230" stroke="#c99a12" stroke-width="0.7"/>' +
+        '<circle cx="22.00" cy="12.50" r="2.6" fill="#d9a91c"/><circle cx="30.23" cy="17.25" r="2.6" fill="#d9a91c"/><circle cx="30.23" cy="26.75" r="2.6" fill="#d9a91c"/><circle cx="22.00" cy="31.50" r="2.6" fill="#d9a91c"/><circle cx="13.77" cy="26.75" r="2.6" fill="#d9a91c"/><circle cx="13.77" cy="17.25" r="2.6" fill="#d9a91c"/>' +
+        '<rect x="21" y="0.4" width="2" height="16" rx="1" fill="#ffffff"/>' +
+        '<circle cx="22" cy="22" r="3.4" fill="#e8b81f" stroke="#a87f10" stroke-width="0.6"/>' +
+        '<rect x="20.3" y="21.1" width="3.4" height="1.8" rx="0.5" fill="#f4f4f4"/></g></svg>';
     const SVG_PAS = {
         '28BYJ-48': '<svg viewBox="0 0 100 100" aria-hidden="true">' +
             '<rect x="2" y="44" width="96" height="12" rx="3" fill="#c0c4c8" stroke="#6b7075"/>' +
@@ -14670,10 +14768,26 @@ try {
         }
     }
 
+    // Pilote de moteurs I2C Grove (dec. 2026) : un motoreducteur par canal commande, comme la DFR0548 et la Motor:bit
+    // (vitesse -63 a 63 : un tour en 1 s a pleine vitesse) ; avant le premier ordre, la phrase « canal 1 : arret... ».
     function dessinerMoteurs() {
-        if (zoneMoteurs) {
-            zoneMoteurs.textContent = 'canal 1 : ' + etatMoteurs[1] + ' · canal 2 : ' + etatMoteurs[2];
+        if (!zoneMoteurs) return;
+        const canaux = Object.keys(etatMoteurs).sort();
+        zoneMoteurs.classList.toggle('dfr-liste', canaux.length > 0);
+        if (!canaux.length) { zoneMoteurs.textContent = 'canal 1 : arrêt · canal 2 : arrêt'; return; }
+        [...zoneMoteurs.childNodes].forEach(n => { if (n.nodeType === 3) n.remove(); });
+        for (const n of canaux) {
+            const frein = etatMoteurs[n] === 'frein', v = frein ? 0 : Number(etatMoteurs[n]) || 0;
+            const el = vignetteDfr(zoneMoteurs, n, 'tt', SVG_MOTEUR_TT);
+            const roue = el.querySelector('.dfr-roue');
+            el.classList.toggle('arret', v === 0);
+            roue.classList.toggle('tourne', v !== 0);
+            roue.classList.toggle('inverse', v < 0);
+            if (v !== 0) roue.style.setProperty('--duree', Math.min(10, 63 / Math.abs(v)).toFixed(2) + 's');
+            el.querySelector('.dfr-jauge div').style.width = Math.round(Math.abs(v) / 63 * 100) + '%';
+            el.querySelector('.dfr-nom').textContent = 'CH' + n + ' · ' + (frein ? 'frein' : v === 0 ? 'arrêt' : (v > 0 ? '↻ ' : '↺ ') + Math.abs(v));
         }
+        for (const el of [...zoneMoteurs.children]) if (!(el.dataset.cle in etatMoteurs)) el.remove();
     }
 
     /**
@@ -14989,6 +15103,14 @@ try {
         ['grove-sec-radio',    /^radio_quand_recu$/],
     ];
 
+    /** Bloc commun « moteur C.C. » vu comme le bloc de sa carte (dfr_moteur, motorbit_moteur, grove_moteur_vitesse...). */
+    function typeEquivalentMcc(b) {
+        if (b.type !== 'mcc_moteur' && b.type !== 'mcc_arreter') return b.type;
+        const carte = b.getFieldValue('CARTE'), arret = b.type === 'mcc_arreter';
+        return carte === 'grove' ? (arret ? 'grove_moteur_action' : 'grove_moteur_vitesse')
+             : carte === 'motorbit' ? (arret ? 'motorbit_moteur_arreter' : 'motorbit_moteur') : (arret ? 'dfr_moteur_arreter' : 'dfr_moteur');
+    }
+    window.typeEquivalentMcc = typeEquivalentMcc;
     function rafraichirPanneauGrove() {
         // Legendes des cartes Kitronik : broches du bloc « cabler », a jour des qu'il change (sans attendre la simulation).
         dessinerStopbit();
@@ -14997,7 +15119,7 @@ try {
         dessinerPorte();
         dessinerLampbit();
         dessinerAccessbit();
-        const types = window.workspace.getAllBlocks(false).map(b => b.type);
+        const types = window.workspace.getAllBlocks(false).map(typeEquivalentMcc);
         let auMoinsUne = false;
         for (const [id, motif] of SECTIONS_GROVE) {
             const section = document.getElementById(id);
@@ -15261,7 +15383,7 @@ try {
         retroLcdAllume = true;
         appliquerFondLcd();
         dessinerLcd();
-        etatMoteurs = { 1: 'arrêt', 2: 'arrêt' };
+        etatMoteurs = {};
         dessinerMoteurs();
         etatDfrMoteurs = {};
         etatDfrPas = {};
@@ -17239,8 +17361,8 @@ try {
             window.simu_playQueue();
         }
         else if (action.type === 'moteur') {
-            etatMoteurs[action.canal] = action.vitesse === 'frein' ? 'frein'
-                : (action.vitesse === 0 ? 'arrêt' : 'vitesse ' + action.vitesse);
+            // Un arret ne fait pas apparaitre un moteur jamais mis en marche (« arreter les deux moteurs »).
+            if (action.vitesse !== 0 || action.canal in etatMoteurs) etatMoteurs[action.canal] = action.vitesse;
             dessinerMoteurs();
             window.simu_playQueue();
         }

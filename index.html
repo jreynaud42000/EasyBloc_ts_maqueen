@@ -1877,11 +1877,13 @@
     /* Carte moteurs DFR0548 (un.js, dessinerDfr) : une vignette par moteur pilote (motoreducteur jaune « TT » et sa
        roue qui tourne, jauge de vitesse) et par moteur pas a pas (dessin selon le modele, repere sur l'axe). */
     #dfr-moteurs, #dfr-pas, #motorbit-moteurs { display: flex; flex-wrap: wrap; gap: 6px; }
+    /* Pilote Grove (dec. 2026) : vignettes des moteurs commandes, comme la DFR0548, au lieu de la phrase d'attente. */
+    #grove-moteurs.dfr-liste { display: flex; flex-wrap: wrap; gap: 6px; background: none; padding: 0; }
     #dfr-pas { margin-top: 6px; }
     #dfr-moteurs[hidden], #dfr-pas[hidden], #motorbit-moteurs[hidden] { display: none; }
     .dfr-vignette { background: var(--fond-saisie); border-radius: 4px; padding: 6px 8px; font-size: 11px;
                     display: flex; flex-direction: column; align-items: center; gap: 4px; }
-    #dfr-moteurs .dfr-vignette svg, #motorbit-moteurs .dfr-vignette svg { width: 85px; height: 45px; }
+    #dfr-moteurs .dfr-vignette svg, #motorbit-moteurs .dfr-vignette svg, #grove-moteurs .dfr-vignette svg { width: 85px; height: 45px; }
     #dfr-pas .dfr-vignette svg { width: 56px; height: 56px; }
     #dfr-pas .dfr-jauge { display: none; }
     .dfr-vignette.arret svg { filter: grayscale(1); opacity: 0.6; }

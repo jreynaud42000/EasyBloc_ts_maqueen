@@ -92,7 +92,9 @@ const baseExt = ext => String(ext).replace(/\d+$/, '');
 const numeroExt = ext => Number((/(\d+)$/.exec(ext) || [0, 1])[1]);
 const idN = (id, n) => (Number(n) > 1 ? id + '-' + Number(n) : id);
 const numeroBloc = b => (window.numeroModule ? window.numeroModule(b) : '1');
-const BLOC_EXTENSION = /^(grove_|servo_|dfr_|motorbit_|iotbit_|carte_|bitmaker_|pergola_|portail_|porte_|(stopbit|lampbit|accessbit)_cablage$)/;
+/** Bloc commun « moteur C.C. » (un.js, dec. 2026) vu comme le bloc de la carte choisie (dfr_moteur, motorbit_moteur...). */
+const typeBloc = b => (window.typeEquivalentMcc ? window.typeEquivalentMcc(b) : b.type);
+const BLOC_EXTENSION = /^(grove_|servo_|dfr_|motorbit_|mcc_|iotbit_|carte_|bitmaker_|pergola_|portail_|porte_|(stopbit|lampbit|accessbit)_cablage$)/;
 // Lecteur de l'etat en direct (majVivant) quand il differe du dessin : plusieurs capteurs partagent le dessin « puce ».
 const VIVANT = {
     'Capteur de pression': 'pression', 'Capteur COV': 'cov', 'Capteur de gestes': 'gestes', 'Température, humidité': 'th',
@@ -284,7 +286,7 @@ function broches(bloc, champs) {
     DFR0548), comme le dessin et « Cabler automatiquement ». Meme choix de carte que lireMontage. */
 window.montageRegles = () => {
     const types = (window.workspace ? window.workspace.getAllBlocks(false) : [])
-        .filter(b => b.isEnabled() && !(b.getInheritedDisabled && b.getInheritedDisabled())).map(b => b.type);
+        .filter(b => b.isEnabled() && !(b.getInheritedDisabled && b.getInheritedDisabled())).map(typeBloc);
     const dfr = types.some(t => /^dfr_/.test(t));
     const parBloc = types.some(t => t === 'carte_bitmaker' || /^bitmaker_/.test(t)) ? 'bitmaker'
                   : types.includes('carte_grove_shield') ? 'grove' : '';
@@ -303,7 +305,7 @@ function lireMontage() {
     // Blocs desactives (hachures), ou poses dans un bloc desactive : ignores, comme dans le programme envoye a la carte.
     const blocs = (window.workspace ? window.workspace.getAllBlocks(false) : [])
         .filter(b => b.isEnabled() && !(b.getInheritedDisabled && b.getInheritedDisabled()));
-    const types = blocs.map(b => b.type);
+    const types = blocs.map(typeBloc);
     const dfr = types.some(t => /^dfr_/.test(t));
     // Des blocs Motor:bit imposent cette carte, comme ceux de la DFR0548 (celle-ci l'emporte si les deux sont poses).
     // Bloc « carte d'extension : … » ou blocs des LED de la BitMaker (nov. 2026) : ils imposent leur carte, comme les blocs
@@ -321,7 +323,7 @@ function lireMontage() {
     const ajouter = (cle, m) => { if (!modules.has(cle)) { m.id = cle; modules.set(cle, m); } };
 
     for (const b of blocs) {
-        if (dfr && /^dfr_(moteur|moteur_arreter)$/.test(b.type)) {
+        if (dfr && /^dfr_(moteur|moteur_arreter)$/.test(typeBloc(b))) {
             const n = b.getFieldValue('MOTEUR');
             if (!VIS_DFR[n]) continue;
             const [plus, moins] = VIS_DFR[n];
@@ -329,7 +331,7 @@ function lireMontage() {
                 fils: [{ x: dx(plus), y: dy(10), d: [0, 1], c: F.rouge }, { x: dx(moins), y: dy(10), d: [0, 1], c: F.noir }] });
             continue;
         }
-        if (motorbit && /^motorbit_moteur(_arreter)?$/.test(b.type)) {
+        if (motorbit && /^motorbit_moteur(_arreter)?$/.test(typeBloc(b))) {
             const n = b.getFieldValue('MOTEUR');
             if (!VIS_MOTORBIT[n]) continue;
             const [plus, moins] = VIS_MOTORBIT[n];
@@ -425,7 +427,7 @@ function lireMontage() {
             }
             continue;
         }
-        const def = MODULES.find(m => m.motif.test(b.type));
+        const def = MODULES.find(m => m.motif.test(typeBloc(b)));
         if (!def) continue;
         if (def.i2c) {
             // Module dans un bloc « sur le canal n du multiplexeur I2C » : un module par canal (deux LCD sur deux canaux).
@@ -433,6 +435,13 @@ function lireMontage() {
             ajouter(cleI2c, { nom: def.nom, picto: def.picto, large: def.large, etiquette: canal === undefined ? 'I2C' : 'canal ' + canal, i2c: true, canal,
                 fils: iotbit ? filsI2cIotbit() : dfr ? filsI2cDfr() : motorbit ? filsI2cMotorbit() : bitmaker ? filsPortBitmaker('I2C') : filsPort(PORTS_GROVE.I2C), blocs: [] });
             { const mi = modules.get(cleI2c); (mi.blocs = mi.blocs || []).push(b); }   // blocs du module (notice du cablage d'office au depot)
+            // Pilote de moteurs : motoreducteur dessine sur chaque canal utilise (dec. 2026) ; « tous » (bloc commun) : les deux.
+            if (def.picto === 'pilote' && !/_defaut$/.test(b.type)) {
+                const m = modules.get(cleI2c), c = b.getFieldValue('CANAL') || b.getFieldValue('MOTEUR');
+                m.sorties = m.sorties || [];
+                (c === 'tous' ? [1, 2] : [Number(c)]).forEach(n => { if ((n === 1 || n === 2) && !m.sorties.includes(n)) m.sorties.push(n); });
+                if (m.sorties.length) m.large = true;
+            }
             // Pilote 16 servos : servomoteur dessine sur chaque voie ecrite en nombre (voie 0 = P1 ... 15 = P16)
             if (def.picto === 'servo16' && /^grove_pca_(angle|continu)$/.test(b.type)) {
                 const cible = b.getInputTargetBlock('VOIE'), voie = cible && cible.type === 'math_number' ? Number(cible.getFieldValue('NUM')) : NaN;
@@ -803,6 +812,13 @@ function arrivee(m) {
     return { x: m.x + MODULE.l / 2, y: m.y - 6, d: [0, 1] };
 }
 const largeurPcb = m => (m.large ? 150 : 74);
+/** Cosses du motoreducteur (dessin SVG_MOTEUR_TT de un.js, viewBox -1 -1 81 46, cosses en (78,6 ; 15) et (78,6 ; 29)),
+    une fois le dessin imbrique dans 150 x 80 au centre du module (dessinModule). */
+function cossesMoteur(m) {
+    const cx = m.x + MODULE.l / 2, cy = m.y + MODULE.h / 2, k = Math.min(150 / 81, 80 / 46);
+    const x0 = cx - 75 + (150 - 81 * k) / 2, y0 = cy - 40 + (80 - 46 * k) / 2;
+    return [15, 29].map(vy => ({ x: x0 + (78.6 + 1) * k, y: y0 + (vy + 1) * k }));
+}
 
 // ---------- Dessin ----------
 const r = (x, y, l, h, att) => `<rect x="${x}" y="${y}" width="${l}" height="${h}" ${att || ''}/>`;
@@ -1506,6 +1522,12 @@ function dessinerScene(etat) {
                 } else filsDessus += dessinFil(f, { x: p.x, y: p.y, d: fin.d }, 0);
                 points += cercle(p.x, p.y, 3, `fill="${f.c}" stroke="#333" stroke-width="0.8"`);
             });
+            continue;
+        }
+        // Moteur C.C. (motoreducteur jaune, dec. 2026) : le fil rouge arrive sur la cosse du haut, le noir sur celle du bas,
+        // au bout du moteur metallique (a droite du dessin), comme sur le visuel choisi par l'utilisateur.
+        if (m.picto === 'moteur' && window.dessinsMoteursDfr && n === 2) {
+            cossesMoteur(m).forEach((c, i) => { bas += dessinFil(m.fils[i], { x: c.x, y: c.y, d: [-1, 0] }, 0); });
             continue;
         }
         m.fils.forEach((f, i) => { const fil = dessinFil(f, fin, (i - (n - 1) / 2) * 6); if (depuisHub) filsDessus += fil; else bas += fil; });
@@ -2507,7 +2529,23 @@ const LECTEURS = {
         });
         return textes.join(' · ');
     },
-    pilote() { const z = $('grove-moteurs'); return z ? z.textContent.trim() : ''; },
+    pilote(g) {
+        // Motoreducteurs du pilote (dec. 2026) : chaque roue suit la vignette de son canal dans « Peripheriques »
+        // (#grove-moteurs, un.js). Le dessin est retourne (scale -1) : le sens affiche est inverse pour tourner juste.
+        const z = $('grove-moteurs');
+        const moteurs = $$('.mv-moteur-cc', g);
+        if (!moteurs.length) return z ? z.textContent.trim() : '';
+        return moteurs.map(mg => {
+            const el = z && z.querySelector(`[data-cle="${mg.dataset.canal}"]`), roue = mg.querySelector('.dfr-roue');
+            const source = el && el.querySelector('.dfr-roue'), tourne = !!source && source.classList.contains('tourne');
+            if (roue) {
+                roue.classList.toggle('tourne', tourne);
+                roue.classList.toggle('inverse', tourne && !source.classList.contains('inverse'));
+                if (source) roue.style.setProperty('--duree', source.style.getPropertyValue('--duree') || '1s');
+            }
+            return el ? el.querySelector('.dfr-nom').textContent : 'CH' + mg.dataset.canal + ' · arrêt';
+        }).join(' · ');
+    },
 
     // Capteurs : la valeur reglee dans « Peripheriques » (curseurs, cases), avec son unite.
     ultrason: () => texteDe('grove-distance-val') + ' cm',
