@@ -217,6 +217,7 @@ window.DICO_EN = {
   "Simulation": "Simulation",
   "Tableau": "Table",
   "Les deux": "Both",
+  "puis effacer": "then clear",
   "Simulation seule": "Simulation only",
   "Périphériques seuls": "Peripherals only",
   "Simulation et périphériques": "Simulation and peripherals",

@@ -62,6 +62,23 @@ try {
             : 'sleep(' + temps + ')\n';
     };
 
+    // « afficher … pendant … puis effacer » (dec. 2026, demande de l'utilisateur) : un bloc par afficheur qui
+    // regroupe « afficher », « attendre » et « effacer l'écran ». Le programme attend pendant l'affichage.
+    // Champ pendant : entree TEMPS + unite, comme « attendre ».
+    function ajouterPendant(bloc) {
+        bloc.appendValueInput("TEMPS").setCheck("Number").appendField("pendant");
+        bloc.appendDummyInput().appendField(new Blockly.FieldDropdown([
+            ["seconde.s", "s"], ["milliseconde.s", "ms"]
+        ]), "UNITE").appendField("puis effacer");
+    }
+    function attentePendant(block) {
+        importerMicrobit();
+        const temps = P.valueToCode(block, 'TEMPS', P.ORDER_ATOMIC) || '0';
+        return block.getFieldValue('UNITE') === 's' ? 'sleep(' + temps + ' * 1000)\n' : 'sleep(' + temps + ')\n';
+    }
+    window.ajouterPendant = ajouterPendant;
+    window.attentePendant = attentePendant;
+
     Blockly.Blocks['attendre_jusqua'] = { init: function() {
         this.appendValueInput("CONDITION").setCheck("Boolean").appendField("attendre jusqu'à");
         this.setPreviousStatement(true, null);
@@ -179,6 +196,20 @@ try {
     P.forBlock['afficher_valeur'] = function(block) {
         importerMicrobit();
         return 'display.show(' + versTexte(block, 'VALEUR') + ')\n';
+    };
+
+    Blockly.Blocks['afficher_valeur_pendant'] = { init: function() {
+        this.appendValueInput("VALEUR").appendField("matrice LED : afficher");
+        ajouterPendant(this);
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(160);
+        this.setTooltip("Affiche une valeur sur la matrice de LED, attend, puis éteint la matrice.");
+    }};
+    P.forBlock['afficher_valeur_pendant'] = function(block) {
+        importerMicrobit();
+        return 'display.show(' + versTexte(block, 'VALEUR') + ')\n' + attentePendant(block) + 'display.clear()\n';
     };
 
     Blockly.Blocks['faire_defiler'] = { init: function() {
@@ -2311,6 +2342,21 @@ try {
         return '_grove_afficheur().nombre(' + (P.valueToCode(block, 'VALEUR', P.ORDER_NONE) || '0') + ')\n';
     };
 
+    Blockly.Blocks['grove_4d_pendant'] = { init: function() {
+        this.appendValueInput("VALEUR").setCheck("Number").appendField("afficher le nombre");
+        ajouterPendant(this);
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_GROVE);
+        this.setTooltip("Affiche un nombre sur l'afficheur à 4 chiffres, attend, puis efface l'afficheur.");
+    }};
+    P.forBlock['grove_4d_pendant'] = function(block) {
+        piloteAfficheur();
+        return '_grove_afficheur().nombre(' + (P.valueToCode(block, 'VALEUR', P.ORDER_NONE) || '0') + ')\n' +
+               attentePendant(block) + '_grove_afficheur().effacer()\n';
+    };
+
     Blockly.Blocks['grove_4d_chiffre'] = { init: function() {
         this.appendValueInput("VALEUR").setCheck("Number").appendField("afficher le chiffre");
         this.appendValueInput("POSITION").setCheck("Number").appendField("à la position");
@@ -4113,6 +4159,24 @@ try {
         return '_grove_oled().texte(' + versTexte(block, 'TEXTE') + ', ' + x + ', ' + y + ')\n';
     };
 
+    Blockly.Blocks['grove_oled_pendant'] = { init: function() {
+        this.appendValueInput("TEXTE").appendField("OLED : afficher");
+        this.appendValueInput("X").setCheck("Number").appendField("en colonne");
+        this.appendValueInput("Y").setCheck("Number").appendField("ligne");
+        ajouterPendant(this);
+        this.setInputsInline(false);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_GROVE);
+        this.setTooltip("Écrit un texte sur l'écran OLED (colonne 0 à 20, ligne 0 à 7), attend, puis efface tout l'écran.");
+    }};
+    P.forBlock['grove_oled_pendant'] = function(block) {
+        piloteOled();
+        const x = P.valueToCode(block, 'X', P.ORDER_NONE) || '0';
+        const y = P.valueToCode(block, 'Y', P.ORDER_NONE) || '0';
+        return '_grove_oled().texte(' + versTexte(block, 'TEXTE') + ', ' + x + ', ' + y + ')\n' + attentePendant(block) + '_grove_oled().effacer()\n';
+    };
+
     Blockly.Blocks['grove_oled_effacer'] = { init: function() {
         this.appendDummyInput().appendField("OLED : effacer l'écran");
         this.setPreviousStatement(true, null);
@@ -5143,6 +5207,24 @@ try {
         return '_grove_lcd().texte(' + versTexte(block, 'TEXTE') + ', ' + x + ', ' + y + ')\n';
     };
 
+    Blockly.Blocks['grove_lcd_pendant'] = { init: function() {
+        this.appendValueInput("TEXTE").appendField("LCD : afficher");
+        this.appendValueInput("X").setCheck("Number").appendField("en x");
+        this.appendValueInput("Y").setCheck("Number").appendField("y");
+        ajouterPendant(this);
+        this.setInputsInline(false);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_GROVE);
+        this.setTooltip("Écrit un texte sur l'écran LCD (x de 0 à 15, y de 0 à 1), attend, puis efface tout l'écran.");
+    }};
+    P.forBlock['grove_lcd_pendant'] = function(block) {
+        piloteLcd();
+        const x = P.valueToCode(block, 'X', P.ORDER_NONE) || '0';
+        const y = P.valueToCode(block, 'Y', P.ORDER_NONE) || '0';
+        return '_grove_lcd().texte(' + versTexte(block, 'TEXTE') + ', ' + x + ', ' + y + ')\n' + attentePendant(block) + '_grove_lcd().effacer()\n';
+    };
+
     Blockly.Blocks['grove_lcd_effacer'] = { init: function() {
         this.appendDummyInput().appendField("LCD : effacer");
         this.setPreviousStatement(true, null);
@@ -5289,6 +5371,24 @@ try {
         const x = P.valueToCode(block, 'X', P.ORDER_NONE) || '0';
         const y = P.valueToCode(block, 'Y', P.ORDER_NONE) || '0';
         return '_grove_lcdrgb().texte(' + versTexte(block, 'TEXTE') + ', ' + x + ', ' + y + ')\n';
+    };
+
+    Blockly.Blocks['grove_lcdrgb_pendant'] = { init: function() {
+        this.appendValueInput("TEXTE").appendField("LCD RGB : afficher");
+        this.appendValueInput("X").setCheck("Number").appendField("en x");
+        this.appendValueInput("Y").setCheck("Number").appendField("y");
+        ajouterPendant(this);
+        this.setInputsInline(false);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_GROVE);
+        this.setTooltip("Écrit un texte sur l'écran LCD RGB (x de 0 à 15, y de 0 à 1), attend, puis efface tout l'écran.");
+    }};
+    P.forBlock['grove_lcdrgb_pendant'] = function(block) {
+        piloteLcdRgb();
+        const x = P.valueToCode(block, 'X', P.ORDER_NONE) || '0';
+        const y = P.valueToCode(block, 'Y', P.ORDER_NONE) || '0';
+        return '_grove_lcdrgb().texte(' + versTexte(block, 'TEXTE') + ', ' + x + ', ' + y + ')\n' + attentePendant(block) + '_grove_lcdrgb().effacer()\n';
     };
 
     Blockly.Blocks['grove_lcdrgb_effacer'] = { init: function() {
@@ -7545,6 +7645,7 @@ try {
               // Un texte ou une valeur (nombre, variable, calcul) : les deux exemplaires le montrent (dec. 2026).
               { "kind": "block", "type": "afficher_valeur", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } },
               { "kind": "block", "type": "afficher_valeur", "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "25" } } } } },
+              { "kind": "block", "type": "afficher_valeur_pendant", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "OK" } } }, "TEMPS": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
               { "kind": "block", "type": "faire_defiler", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } },
               { "kind": "block", "type": "faire_defiler", "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "25" } } } } },
               { "kind": "block", "type": "afficher_icone" },
@@ -8016,6 +8117,7 @@ try {
               { "kind": "label", "text": "Afficheur 4 digits", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_4d_definir" },
               { "kind": "block", "type": "grove_4d_nombre", "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "block", "type": "grove_4d_pendant", "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "1234" } } }, "TEMPS": { "shadow": { "type": "math_number", "fields": { "NUM": "2" } } } } },
               { "kind": "block", "type": "grove_4d_chiffre", "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "POSITION": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "block", "type": "grove_4d_points" },
               { "kind": "block", "type": "grove_4d_luminosite", "inputs": { "NIVEAU": { "shadow": { "type": "math_number", "fields": { "NUM": "7" } } } } },
@@ -8023,11 +8125,13 @@ try {
               { "kind": "label", "text": "Écran LCD 16x2", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_lcd_init" },
               { "kind": "block", "type": "grove_lcd_texte", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour" } } }, "X": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "Y": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "block", "type": "grove_lcd_pendant", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour" } } }, "X": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "Y": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "TEMPS": { "shadow": { "type": "math_number", "fields": { "NUM": "2" } } } } },
               { "kind": "block", "type": "grove_lcd_effacer" },
               { "kind": "block", "type": "grove_lcd_alimenter" },
               { "kind": "label", "text": "Écran LCD 16x2 RGB (rétroéclairage couleur)", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_lcdrgb_init" },
               { "kind": "block", "type": "grove_lcdrgb_texte", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour" } } }, "X": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "Y": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "block", "type": "grove_lcdrgb_pendant", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour" } } }, "X": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "Y": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "TEMPS": { "shadow": { "type": "math_number", "fields": { "NUM": "2" } } } } },
               { "kind": "block", "type": "grove_lcdrgb_effacer" },
               { "kind": "block", "type": "grove_lcdrgb_alimenter" },
               { "kind": "block", "type": "grove_lcdrgb_fond_couleur" },
@@ -8036,6 +8140,7 @@ try {
               { "kind": "label", "text": "Écran OLED 0,96″", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_oled_init" },
               { "kind": "block", "type": "grove_oled_texte", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour" } } }, "X": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "Y": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "block", "type": "grove_oled_pendant", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour" } } }, "X": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "Y": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "TEMPS": { "shadow": { "type": "math_number", "fields": { "NUM": "2" } } } } },
               { "kind": "block", "type": "grove_oled_effacer" }
               ]
             },
@@ -10990,6 +11095,13 @@ try {
         grove_ruban_perso: "Allume tout le ruban avec une couleur composée de rouge, vert et bleu, chacun de 0 à 255.",
         grove_ruban_perso_index: "Allume une seule LED du ruban avec une couleur composée de rouge, vert et bleu, " +
             "chacun de 0 à 255. Le numéro des LED commence à 0.",
+        afficher_valeur_pendant: "Affiche une valeur sur la matrice de LED pendant la durée choisie, puis éteint la matrice. " +
+            "Remplace les trois blocs « afficher », « attendre » et « effacer la matrice ».",
+        grove_4d_pendant: "Affiche un nombre sur l'afficheur à 4 chiffres pendant la durée choisie, puis efface l'afficheur.",
+        grove_oled_pendant: "Écrit un texte sur l'écran OLED pendant la durée choisie, puis efface tout l'écran. " +
+            "Remplace les trois blocs « OLED : afficher », « attendre » et « OLED : effacer l'écran ».",
+        grove_lcd_pendant: "Écrit un texte sur l'écran LCD pendant la durée choisie, puis efface tout l'écran.",
+        grove_lcdrgb_pendant: "Écrit un texte sur l'écran LCD RGB pendant la durée choisie, puis efface tout l'écran.",
         grove_4d_nombre: "Affiche un nombre sur l'afficheur à 4 chiffres.",
         grove_4d_chiffre: "Affiche un seul chiffre à la position choisie de l'afficheur à 4 chiffres " +
             "(positions de 0 à 3, de gauche à droite).",
