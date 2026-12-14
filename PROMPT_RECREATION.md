@@ -3332,7 +3332,7 @@ ou de servir l'autre application — ne pas le tuer sans l'accord de l'utilisate
 **Antivirus** : les exes PyInstaller « un seul fichier » sont souvent signalés à tort. Leviers par ordre de coût : `upx=False` dans `app.spec`
 (UPX est une cause fréquente), livrer en dossier (`onedir`) zippé, soumettre l'exe comme faux positif à l'éditeur de l'antivirus, enfin
 **signer** avec un certificat de signature de code (OV ou EV, ou Azure Trusted Signing ; un certificat auto-signé n'aide que s'il est déployé
-sur les postes) avec `signtool`. Les propriétés de l'exe (`CompanyName` dans `version_info.txt`) contiennent encore « RAJ Editions » : à changer
+sur les postes) avec `signtool`. La mention « RAJ Editions » (`CompanyName` dans `version_info.txt`) est retirée des propriétés de l'exe (déc. 2026) ; à vérifier
 séparément du site.
 
 ## 27. IA : apprentissage immédiat, gestes, positions, QR codes (`ia-immediat.js`)

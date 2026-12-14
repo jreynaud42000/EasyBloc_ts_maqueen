@@ -20,8 +20,7 @@ VSVersionInfo(
       [
         StringTable(
           '040C04B0',
-          [StringStruct('CompanyName', 'RAJ Editions'),
-           StringStruct('FileDescription', 'Programmation Micro:bit V2 (Easybloc) - Mode classe'),
+          [StringStruct('FileDescription', 'Programmation Micro:bit V2 (Easybloc) - Mode classe'),
            StringStruct('FileVersion', 'V1.0'),
            StringStruct('InternalName', 'MicrobitEasybloc_Mode_complet'),
            StringStruct('OriginalFilename', 'MicrobitEasybloc_Mode_complet.exe'),
