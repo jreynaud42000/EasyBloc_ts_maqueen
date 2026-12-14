@@ -568,7 +568,16 @@ try {
      * tout le code executable, quelle que soit la disposition des blocs.
      */
     function declarerGestionnaire(nom, corps) {
-        const contenu = corps.replace(/\s+$/, '');
+        let contenu = corps.replace(/\s+$/, '');
+        // Variables de l'eleve modifiees dans la fonction (dec. 2026) : sans « global », Python en ferait des variables
+        // locales et la variable du programme principal ne changerait jamais sur la carte (« lorsque bouton A : x = 5 »).
+        const ws = Blockly.getMainWorkspace && Blockly.getMainWorkspace();
+        if (contenu && ws) {
+            const noms = ws.getAllVariables().map(v => P.getVariableName ? P.getVariableName(v.getId())
+                                                                         : P.nameDB_.getName(v.getId(), Blockly.Names.NameType.VARIABLE))
+                .filter(n => new RegExp('^\\s*' + n + '\\s*(=[^=]|[-+*/]=)', 'm').test(contenu));
+            if (noms.length) contenu = P.INDENT + 'global ' + noms.join(', ') + '\n' + contenu;
+        }
         P.definitions_['gestionnaire_' + nom] =
             'def ' + nom + '():' + '\n' + (contenu ? contenu : P.INDENT + 'pass');
         return '';
@@ -13143,6 +13152,23 @@ try {
     function identifiantNom(noeud) {
         return noeud && noeud._type === 'Name' ? noeud.id : undefined;
     }
+    /** Nom d'une variable de l'eleve relu dans le Python (dec. 2026). Le generateur de Blockly code les lettres
+        accentuees et les espaces : « Première fois » devient Premi_C3_A8re_fois (octets UTF-8 en _XX). On les decode ;
+        dans un nom qui en contenait, les « _ » redeviennent des espaces (meme Python a la regeneration). Un nom
+        sans octet code (compteur_total) reste tel quel. */
+    function nomVariableImport(id) {
+        let code = false;
+        const decode = id.replace(/(?:_[C-F][0-9A-F](?:_[89AB][0-9A-F]){1,3})+/g, s => {
+            try { const t = decodeURIComponent(s.replace(/_/g, '%')); code = true; return t; } catch (erreur) { return s; }
+        });
+        return code ? decode.replace(/_/g, ' ') : id;
+    }
+    /** Bloc « variable » (lecture) : variable creee si besoin, reutilisee si elle existe. */
+    function variableImport(id) {
+        const nom = nomVariableImport(id);
+        try { window.workspace.createVariable(nom); } catch (erreur) { /* deja existante : tant mieux */ }
+        return { VAR: { name: nom } };
+    }
 
     /** L'inverse exact de conditionBouton() (voir plus haut) : trois motifs fixes. */
     function inverserConditionBouton(noeud) {
@@ -13206,10 +13232,7 @@ try {
         if (noeud._type === 'Name') {
             // Variable Blockly : le nom sert aussi d'identifiant Blockly, une
             // variable de meme nom deja existante est reutilisee sinon creee.
-            try {
-                window.workspace.createVariable(noeud.id);
-            } catch (erreur) { /* deja existante : tant mieux */ }
-            return { type: 'variables_get', fields: { VAR: { name: noeud.id } } };
+            return { type: 'variables_get', fields: variableImport(noeud.id) };
         }
 
         if (noeud._type === 'BinOp' && OP_ARITH[noeud.op._type]) {
@@ -13331,6 +13354,11 @@ try {
         if (n._type === 'Pass') {
             return { bloc: null, consommees: 1 };
         }
+        // ---- global : ajoute par le generateur en tete des fonctions « lorsque … » (declarerGestionnaire),
+        // regenere tout seul ----
+        if (n._type === 'Global') {
+            return { bloc: null, consommees: 1 };
+        }
 
         // ---- Assign : reset_chrono, kitrobot_definir_ultrason ----
         if (n._type === 'Assign' && n.targets.length === 1) {
@@ -13358,7 +13386,30 @@ try {
                     return { bloc: { type: 'kitrobot_definir_ultrason', fields: { BROCHE: broche } }, consommees: 1 };
                 }
             }
+            // Variables de l'eleve (dec. 2026). « x = None » : declaration que Blockly ecrit en tete du programme pour
+            // chaque variable, regeneree toute seule : sautee. Sinon « x = valeur » : bloc « definir x a ».
+            // Les noms en « _ » sont ceux des pilotes : jamais des variables de l'eleve.
+            if (cible._type === 'Name' && !cible.id.startsWith('_')) {
+                if (n.value._type === 'Constant' && n.value.value === null) {
+                    variableImport(cible.id);
+                    return { bloc: null, consommees: 1 };
+                }
+                // « ajouter à x » : Blockly ecrit x = (x if isinstance(x, Number) else 0) + valeur
+                const v = n.value, si = v._type === 'BinOp' && v.op._type === 'Add' ? v.left : null;
+                if (si && si._type === 'IfExp' && si.body._type === 'Name' && si.body.id === cible.id &&
+                    valeurConstante(si.orelse) === 0 && estAppel(si.test, 'isinstance')) {
+                    return { bloc: { type: 'math_change', fields: variableImport(cible.id),
+                                     inputs: { DELTA: { block: reconstruireExpression(v.right) } } }, consommees: 1 };
+                }
+                return { bloc: { type: 'variables_set', fields: variableImport(cible.id),
+                                 inputs: { VALUE: { block: reconstruireExpression(n.value) } } }, consommees: 1 };
+            }
             return null;
+        }
+        // « x += valeur » : bloc « ajouter à x ».
+        if (n._type === 'AugAssign' && n.op._type === 'Add' && n.target._type === 'Name' && !n.target.id.startsWith('_')) {
+            return { bloc: { type: 'math_change', fields: variableImport(n.target.id),
+                             inputs: { DELTA: { block: reconstruireExpression(n.value) } } }, consommees: 1 };
         }
 
         if (n._type !== 'Expr') return null;
