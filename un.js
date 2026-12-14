@@ -7184,9 +7184,11 @@ try {
     // a la suite, dans leur ordre d'origine. « Communication » est renommee « Radio ».
     // Graphique puis IA apres Listes ; Logique juste apres Boucles ; Radio entre Actionneurs (Audio) et
     // Servos (demandes de l'utilisateur, nov. 2026).
-    // Robots reste en toute derniere position, apres IA (regroupement fait dans reordonnerToolbox).
-    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos / Moteurs C.C.', 'Cartes d\'extension', 'Grove', 'Kitronik', 'Technologie Services',
+    // Kitronik, Robots et Technologie Services : en dernier, apres IA, par ordre alphabetique (demande de l'utilisateur,
+    // dec. 2026 ; regroupement et tri faits dans reordonnerToolbox).
+    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos / Moteurs C.C.', 'Cartes d\'extension', 'Grove',
                               'Variables', 'Maths', 'Texte', 'Fonctions', 'Listes', 'Graphique', 'IA'];
+    const CATEGORIES_FIN = ['Kitronik', 'Robots', 'Technologie Services'];
     const NOMS_ROBOTS = ['Maqueen Plus', 'Maqueen Lite', 'Kitrobot v2', 'LiDAR'];   // regroupes dans « Robots »
     const CATEGORIE_LISTES = {
         "kind": "category", "name": "Listes", "colour": "260",
@@ -7221,6 +7223,10 @@ try {
             for (const r of robots) cats.splice(cats.indexOf(r), 1);
             cats.push({ "kind": "category", "name": "Robots", "colour": "120", "contents": robots });
         }
+        // Categories de materiel en fin de colonne, apres IA, par ordre alphabetique.
+        const fin = cats.filter(c => c.kind === 'category' && CATEGORIES_FIN.includes(c.name))
+            .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
+        for (const c of fin) { cats.splice(cats.indexOf(c), 1); cats.push(c); }
         return toolbox;
     }
 
@@ -8434,6 +8440,12 @@ try {
         { nom: 'Portail', desc: 'Kit portail à bras articulé Technologie Services : un servomoteur (P0) ouvre et ferme le vantail par un pignon, un secteur denté et une biellette.', parDefaut: false, adminSeulement: true },
         { nom: "Porte d'entrée", desc: "Kit système domotique porte d'entrée Technologie Services : la boussole de la micro:bit sent l'aimant de la porte, un détecteur de mouvement (P1) voit les passages.", parDefaut: false, adminSeulement: true },
         { nom: 'IoT:bit', desc: 'Carte ELECFREAKS IoT:bit : WiFi, ThingSpeak et MQTT, buzzer (P0) et horloge.', parDefaut: false },
+        // Robots (dec. 2026, demande de l'utilisateur) : actives au depart ; tiroirs de la categorie « Robots », qui disparait
+        // quand les quatre sont retires (comme « Kitronik »). Puce a la couleur de « Robots ».
+        { nom: 'Maqueen Plus', desc: 'Robot DFRobot Maqueen Plus V3 : moteurs, capteurs de ligne, phares et LED, ultrason, suiveur de ligne, PID et télécommande infrarouge.', puce: 'Robots' },
+        { nom: 'Maqueen Lite', desc: 'Robot DFRobot Maqueen Lite : moteurs, distance (ultrason), capteurs de ligne, LED et servomoteurs.', puce: 'Robots' },
+        { nom: 'Kitrobot v2', desc: 'Robot Kitrobot v2 : déplacement, détection (distance, ligne), buzzer et LED RGB.', puce: 'Robots' },
+        { nom: 'LiDAR', desc: 'Capteur LiDAR : distances tout autour du robot, évitement d\'obstacle.', puce: 'Robots' },
     ];
     const CLE_EXTENSIONS = 'easybloc_ts_extensions_retirees';
     const CLE_EXTENSIONS_AJOUTEES = 'easybloc_ts_extensions_ajoutees';
@@ -8539,7 +8551,7 @@ try {
             const nomAffiche = (configAdmin.categories.labels && configAdmin.categories.labels[ext.nom]) || window.tr(ext.nom);
             carte.innerHTML = '<span class="ext-nom"><span class="ext-puce" aria-hidden="true"></span><span></span></span>' +
                 '<span class="ext-desc"></span><span class="ext-etat"></span>';
-            carte.querySelector('.ext-puce').style.background = PALETTE_CATEGORIES[ext.nom] || '#888';
+            carte.querySelector('.ext-puce').style.background = PALETTE_CATEGORIES[ext.nom] || PALETTE_CATEGORIES[ext.puce] || '#888';
             carte.querySelector('.ext-nom > span:last-child').textContent = nomAffiche;
             carte.querySelector('.ext-desc').textContent = window.tr(ext.desc);
             carte.addEventListener('click', () => {
