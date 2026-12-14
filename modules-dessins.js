@@ -1830,7 +1830,8 @@ export const DESSINS_MODULES = {
            dessin: (x, y) => dessinLumiere(x, y) },
     // Prise couchee au bord droit : GND VCC NC SIG de haut en bas (comme la photo)
     // Capteur cardiaque a pince d'oreille : cable Grove a gauche, par le passe-fil (3 fils : SIG, VCC, GND)
-    coeur: { largeur: 72, hauteur: 28, deborde: 2.4, connecteur: { x: -2.2, y: 14, sens: 'gauche', contacts: [15.9, 14.7, 13.3, 12.1] },
+    // rythme : un clic sur le module ouvre le reglage du rythme (montage.js, reglerCoeur)
+    coeur: { largeur: 72, hauteur: 28, deborde: 2.4, rythme: true, connecteur: { x: -2.2, y: 14, sens: 'gauche', contacts: [15.9, 14.7, 13.3, 12.1] },
            dessin: (x, y) => dessinCoeur(x, y) },
     pir: { largeur: 40, hauteur: 20, deborde: 2.5, connecteur: { x: 40.0, y: 9.8, sens: 'droite', contacts: [12.9, 10.8, 8.8, 6.7] },
            dessin: (x, y) => dessinPir(x, y) },

@@ -2711,6 +2711,50 @@ function choisirGeste(x, y) {
     if (premier) premier.focus();
 }
 
+// Capteur cardiaque (dec. 2026) : un clic sur le module, sans le deplacer, ouvre une petite fenetre de reglage : rythme
+// de 40 a 180 battements/min et case « pince sur l'oreille ». Elle pilote le curseur et la case de « Peripheriques »
+// (memes valeurs, meme simulation). Echap ou un clic a cote la ferme.
+function reglerCoeur(x, y) {
+    const curseur = $('grove-coeur'), pince = $('grove-coeur-pince');
+    if (!curseur) return;
+    const ancien = document.getElementById('menu-couleur-module');
+    if (ancien) ancien.remove();
+    const menu = document.createElement('div');
+    menu.id = 'menu-couleur-module';
+    menu.className = 'tb-dropdown-menu visible reglage-coeur';
+    menu.setAttribute('role', 'dialog');
+    menu.setAttribute('aria-label', 'Rythme cardiaque');
+    menu.innerHTML = '<div class="menu-titre">Rythme cardiaque</div>' +
+        `<div class="reglage-ligne"><span aria-hidden="true">40</span><input type="range" min="40" max="180" value="${curseur.value}" ` +
+        `aria-label="Fréquence cardiaque (40 à 180 battements/min)"><span aria-hidden="true">180</span></div>` +
+        '<output class="reglage-valeur" aria-live="polite"></output>' +
+        `<label class="reglage-case"><input type="checkbox" ${!pince || pince.checked ? 'checked' : ''}> pince sur l'oreille</label>`;
+    menu.style.cssText = `position:fixed;left:${Math.min(x, window.innerWidth - 250)}px;top:${Math.min(y, window.innerHeight - 150)}px;z-index:200200;`;
+    document.body.appendChild(menu);
+    const r = menu.querySelector('input[type=range]'), c = menu.querySelector('input[type=checkbox]'), sortie = menu.querySelector('output');
+    const maj = () => {
+        sortie.textContent = c.checked ? r.value + ' battements/min' : 'pince retirée : aucun battement';
+        r.disabled = !c.checked;
+    };
+    r.addEventListener('input', () => {
+        curseur.value = r.value;
+        curseur.dispatchEvent(new Event('input', { bubbles: true }));
+        maj();
+        majVivant();
+    });
+    c.addEventListener('change', () => {
+        if (pince) { pince.checked = c.checked; pince.dispatchEvent(new Event('change', { bubbles: true })); }
+        maj();
+        majVivant();
+    });
+    maj();
+    const fermer = () => { menu.remove(); document.removeEventListener('pointerdown', dehors, true); document.removeEventListener('keydown', clavier, true); };
+    const dehors = e => { if (!menu.contains(e.target)) fermer(); };
+    const clavier = e => { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } };
+    setTimeout(() => { document.addEventListener('pointerdown', dehors, true); document.addEventListener('keydown', clavier, true); }, 0);
+    r.focus();
+}
+
 function installerDeplacement() {
     svgBas.addEventListener('pointerdown', e => {
         const g = e.target.closest('.montage-module');
@@ -2737,6 +2781,7 @@ function installerDeplacement() {
             const def = DESSINS_MODULES[m.picto];
             if (!bouge && ev.type === 'pointerup' && def && def.couleurs) choisirCouleur(id, ev.clientX, ev.clientY);
             if (!bouge && ev.type === 'pointerup' && def && def.gestes) choisirGeste(ev.clientX, ev.clientY);
+            if (!bouge && ev.type === 'pointerup' && def && def.rythme) reglerCoeur(ev.clientX, ev.clientY);
             document.removeEventListener('pointermove', bouger);
             document.removeEventListener('pointerup', finir);
             document.removeEventListener('pointercancel', finir);

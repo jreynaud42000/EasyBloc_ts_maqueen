@@ -150,6 +150,8 @@ window.DICO_EN = {
   "Moteurs C.C.": "DC motors",
   "Capteur cardiaque (pince d'oreille)": "Heart rate sensor (ear clip)",
   "Capteur cardiaque": "Heart rate sensor",
+  "Rythme cardiaque": "Heart rate",
+  "Fréquence cardiaque (40 à 180 battements/min)": "Heart rate (40 to 180 beats/min)",
   "fréquence cardiaque sur": "heart rate on",
   "(battements/min)": "(beats/min)",
   "battement détecté sur": "heartbeat detected on",

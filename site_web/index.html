@@ -1465,6 +1465,14 @@
        couleurs de la LED (clic sur le module). */
     .mod-encoche { fill: var(--ec-sim); }
     #menu-couleur-module { display: block; min-width: 160px; }
+    /* Reglage du capteur cardiaque dans le montage (dec. 2026, montage.js : reglerCoeur) */
+    #menu-couleur-module.reglage-coeur { width: 240px; padding-bottom: 10px; }
+    .reglage-coeur .reglage-ligne { display: flex; align-items: center; gap: 8px; padding: 6px 14px 0; font-size: 12px; opacity: 0.8; }
+    .reglage-coeur input[type=range] { flex: 1; min-height: 32px; accent-color: #cf4400; cursor: pointer; }
+    .reglage-coeur input[type=range]:disabled { cursor: not-allowed; opacity: 0.5; }
+    .reglage-coeur .reglage-valeur { display: block; padding: 2px 14px 6px; text-align: center; font-weight: 700; }
+    .reglage-coeur .reglage-case { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 14px; cursor: pointer; }
+    .reglage-coeur .reglage-case input { width: 18px; height: 18px; accent-color: #cf4400; cursor: pointer; }
     #menu-couleur-module .menu-pastille { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%;
         border: 1px solid rgba(0,0,0,.35); vertical-align: -1px; }
     .vue-boutons button { width: 32px; height: 32px; padding: 0; margin: 0; display: flex; align-items: center; justify-content: center;
