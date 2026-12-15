@@ -95,7 +95,7 @@
         texture.needsUpdate = true;
         // Sol blanc (ligne noire, dec. 2026) : teinte legerement grisee, sinon l'eclairage sature le blanc et efface les
         // gris clairs des rampes, de la passerelle et de la bascule.
-        solMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texture, color: '#b4b8be' }));
+        solMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texture, color: '#9e9c98' }));
         solMesh.receiveShadow = true;
         scene.add(solMesh);
         for (const g of ponts3d) scene.remove(g);

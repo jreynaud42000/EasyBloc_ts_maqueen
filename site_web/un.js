@@ -16015,9 +16015,10 @@ try {
     /** Dessinée à chaque changement de piste ; c'est aussi elle qu'on relit pour les capteurs de ligne. */
     // Ligne noire sur fond blanc pour les trois robots (dec. 2026, demande de l'utilisateur) : comme les vraies
     // pistes, que les capteurs de Maqueen Plus, Maqueen Lite et Kitrobot v2 suivent tous (pixel SOMBRE = sur la ligne).
-    // Avant : ligne blanche sur fond vert pour les deux Maqueen.
+    // Avant : ligne blanche sur fond vert pour les deux Maqueen. Fond creme papier (maquette C, dec. 2026) : moins
+    // eblouissant que le blanc pur, et toujours tres loin du noir pour les capteurs.
     function couleursPisteRobotActif() {
-        return { fond: '#ffffff', trait: '#111111' };
+        return { fond: '#f2eee5', trait: '#111111' };
     }
 
     function dessinerPisteMaqueen() {

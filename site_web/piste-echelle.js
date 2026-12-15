@@ -33,11 +33,12 @@
     function teintes(coul) {
         if (coul && coul.trait === '#ffffff') {   // Maqueen Plus / Lite : ligne claire sur fond vert
             return { fond: coul.fond, trait: '#ffffff', joint: '#47ad74', quad: '#43aa71', pente: '#45b075', etage1: '#2f945f',
-                     etage2: '#26804f', bascule: '#3c9e66', marque: '#14532d', arrivee: '#8f1d1d', legende: '#1f6b43', pointille: '#2b7d50' };
+                     etage2: '#26804f', socle: '#2f945f', bascule: '#3c9e66', marque: '#14532d', arrivee: '#8f1d1d', legende: '#1f6b43', pointille: '#2b7d50' };
         }
         // Relief en gris clairs bien distincts du blanc (visible en 3D), mais tres loin du noir : les capteurs (pixel < 100
         // sur R, V et B = ligne) ne le confondent jamais avec la ligne.
-        return { fond: '#ffffff', trait: '#111111', joint: '#dcdfe3', quad: '#ececec', pente: '#d5dae0', etage1: '#c3c9d1',
+        // Fond creme papier et joints de dalles discrets mais visibles (maquette C, dec. 2026).
+        return { fond: (coul && coul.fond) || '#f2eee5', trait: '#111111', joint: '#d6cfc0', socle: '#ddd6c8', quad: '#e6e1d6', pente: '#d5dae0', etage1: '#c3c9d1',
                  etage2: '#adb4be', bascule: '#cfd5dc', marque: '#2f9e44', arrivee: '#e03131', legende: '#5f6670', pointille: '#8a929c' };
     }
 
@@ -99,14 +100,51 @@
         d.dessin(c, t);
         c.restore();
     }
+    // ---------- Joints en puzzle (maquette C, dec. 2026) ----------
+    // Comme le vrai pack : deux tenons par bord de dalle, a 5,5 cm et 19,5 cm du coin, donc toujours a cote de la ligne
+    // (qui entre au milieu du bord, 12,5 cm). Sens alterne d'un tenon a l'autre. Sur le pourtour, les tenons sont des
+    // encoches remplies de la couleur de la table (« socle »).
+    const TENONS = [5.5, 19.5], R_TENON = 1.6;
+    /** Ajoute au chemin courant un tenon centre en (x, y) sur un bord dirige selon (ux, uy), saillant du cote s (+1/-1). */
+    function tenon(c, x, y, ux, uy, s) {
+        const nx = -uy * s, ny = ux * s, r = R_TENON;
+        const P = (a, b) => [x + ux * a + nx * b, y + uy * a + ny * b];
+        c.lineTo(...P(-r, 0));
+        c.bezierCurveTo(...P(-r * 0.3, r * 0.3), ...P(-r * 1.5, r * 1.9), ...P(0, r * 1.9));
+        c.bezierCurveTo(...P(r * 1.5, r * 1.9), ...P(r * 0.3, r * 0.3), ...P(r, 0));
+    }
+    /** Bord droit de (x0, y0) sur une longueur L, avec ses tenons ; sens(i) donne le cote de chaque tenon. */
+    function bordPuzzle(c, x0, y0, ux, uy, L, sens) {
+        c.moveTo(x0, y0);
+        let i = 0;
+        for (let a = 0; a < L; a += DALLE) for (const f of TENONS) { tenon(c, x0 + ux * (a + f), y0 + uy * (a + f), ux, uy, sens(i)); i++; }
+        c.lineTo(x0 + ux * L, y0 + uy * L);
+    }
+    function jointsPuzzle(c, t) {
+        c.save();
+        // « darken » : le joint fonce le fond et les rampes mais laisse la ligne noire intacte (lecture des capteurs).
+        c.globalCompositeOperation = 'darken';
+        c.strokeStyle = t.joint; c.lineWidth = 0.35; c.lineJoin = 'round';
+        let k = 0;
+        for (let x = DALLE; x < LARGEUR; x += DALLE, k++) { c.beginPath(); bordPuzzle(c, x, 0, 0, 1, HAUTEUR, i => ((i + k) % 2 ? 1 : -1)); c.stroke(); }
+        for (let y = DALLE; y < HAUTEUR; y += DALLE, k++) { c.beginPath(); bordPuzzle(c, 0, y, 1, 0, LARGEUR, i => ((i + k) % 2 ? 1 : -1)); c.stroke(); }
+        // Pourtour : encoches tournees vers l'interieur, remplies de la couleur de la table.
+        c.fillStyle = t.socle;
+        const pourtour = [[0, 0, 1, 0, LARGEUR], [LARGEUR, 0, 0, 1, HAUTEUR], [LARGEUR, HAUTEUR, -1, 0, LARGEUR], [0, HAUTEUR, 0, -1, HAUTEUR]];
+        for (const [x0, y0, ux, uy, L] of pourtour) {
+            for (let a = 0; a < L; a += DALLE) for (const f of TENONS) {
+                const x = x0 + ux * (a + f), y = y0 + uy * (a + f);
+                c.beginPath(); c.moveTo(x - ux * R_TENON, y - uy * R_TENON); tenon(c, x, y, ux, uy, 1); c.closePath(); c.fill(); c.stroke();
+            }
+        }
+        c.restore();
+    }
     function dessinerGrille(c, grille, t, modeSol) {
-        c.strokeStyle = t.joint; c.lineWidth = 0.25;   // joints des dalles
-        for (let x = DALLE; x < LARGEUR; x += DALLE) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, HAUTEUR); c.stroke(); }
-        for (let y = DALLE; y < HAUTEUR; y += DALLE) { c.beginPath(); c.moveTo(0, y); c.lineTo(LARGEUR, y); c.stroke(); }
         grille.forEach((rangee, r) => rangee.forEach((cell, col) => {
             if (!cell) return;
             c.save(); c.translate(col * DALLE, r * DALLE); dessinerDalle(c, cell, t, modeSol); c.restore();
         }));
+        jointsPuzzle(c, t);
     }
     const grilleVide = () => Array.from({ length: RANGEES }, () => Array(COLONNES).fill(null));
     const copieGrille = g => g.map(rangee => rangee.map(cell => (cell ? { type: cell.type, rot: cell.rot || 0 } : null)));
