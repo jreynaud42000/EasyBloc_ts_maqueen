@@ -204,6 +204,11 @@ if (anglais && window.Blockly) {
     }
 }
 
+/* Cle de traduction d'un texte de la page : espaces resserres, et sans l'espace invisible (U+200B) que bandeau.js
+   ajoute apres « / » dans les noms de categories pour le retour a la ligne (sinon « Servos / Moteurs C.C. » restait en
+   francais quand la puce etait posee avant la traduction). */
+const cleTexte = v => v.replace(/\u200b/g, '').replace(/\s+/g, ' ').trim();
+
 /* Jamais traduits par traduirePage : scripts, styles, Blockly, champs de saisie. */
 // Zones ou s'affichent des textes de l'eleve (console, ecran LCD, noms des classes de l'IA, nom du programme) : jamais traduites.
 const EXCLUS = 'script, style, textarea, .blocklySvg, .blocklyFlyout, .blocklyWidgetDiv, [data-i18n-non], '
@@ -227,7 +232,7 @@ window.traduirePage = function (racine) {
     const noeuds = [];
     while (marcheur.nextNode()) noeuds.push(marcheur.currentNode);
     noeuds.forEach(n => {
-        const v = n.nodeValue, cle = v.replace(/\s+/g, ' ').trim();
+        const v = n.nodeValue, cle = cleTexte(v);
         const t = window.trTexte(cle);
         if (t === cle) return;
         n.nodeValue = v.match(/^\s*/)[0] + t + v.match(/\s*$/)[0];
@@ -254,7 +259,7 @@ if (anglais) {
         if (n.nodeType === 3) {
             const p = n.parentElement;
             if (!p || p.closest(EXCLUS) || !/\S/.test(n.nodeValue)) return;
-            const v = n.nodeValue, cle = v.replace(/\s+/g, ' ').trim(), t = window.trTexte(cle);
+            const v = n.nodeValue, cle = cleTexte(v), t = window.trTexte(cle);
             if (t !== cle) n.nodeValue = v.match(/^\s*/)[0] + t + v.match(/\s*$/)[0];
         } else if (n.nodeType === 1 && !n.closest(EXCLUS)) window.traduirePage(n);
     };

@@ -154,6 +154,7 @@ window.DICO_EN = {
   "Fréquence cardiaque (40 à 180 battements/min)": "Heart rate (40 to 180 beats/min)",
   "fréquence cardiaque sur": "heart rate on",
   "(battements/min)": "(beats/min)",
+  "{n} battements/min": "{n} beats/min",
   "battement détecté sur": "heartbeat detected on",
   "pince sur l'oreille": "clip on the ear",
   "pince retirée : aucun battement": "clip removed: no heartbeat",
