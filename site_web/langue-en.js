@@ -1011,7 +1011,7 @@ window.DICO_EN = {
   "Adresse I²C 0x61. Facultatif.": "I²C address 0x61. Optional.",
   "Adresse I²C 0x62. Facultatif.": "I²C address 0x62. Optional.",
   "Vitesse négative = marche arrière.": "Negative speed = reverse.",
-  "Vrai si ce capteur voit la ligne blanche de la piste.": "True if this sensor sees the white line of the track.",
+  "Vrai si ce capteur voit la ligne noire de la piste.": "True if this sensor sees the black line of the track.",
   "Le chassis suit seul la ligne noire sous lui, sans intervention du programme.": "The chassis follows the black line under it by itself, without the program.",
   "Mesurée par le codeur de roue — nécessite un châssis V3.": "Measured by the wheel encoder — needs a V3 chassis.",
   "Déplacement asservi par PID (codeur de roue) — nécessite un châssis V3.": "PID-controlled movement (wheel encoder) — needs a V3 chassis.",

@@ -6030,7 +6030,7 @@ try {
             .appendField("sur la ligne");
         this.setOutput(true, "Boolean");
         this.setColour(COULEUR_MAQUEEN);
-        this.setTooltip("Vrai si ce capteur voit la ligne blanche de la piste.");
+        this.setTooltip("Vrai si ce capteur voit la ligne noire de la piste.");
     }};
     P.forBlock['maqueen_ligne_etat'] = function(block) {
         piloteMaqueen();
@@ -15901,7 +15901,7 @@ try {
     //
     // Un tracé personnalisé se résume à une liste de points {x, y} reliés par
     // des segments droits, refermée du dernier au premier — même technique de
-    // rendu que les pistes fixes (trait blanc épais sur fond vert), donc la
+    // rendu que les pistes fixes (trait noir épais sur fond blanc), donc la
     // lecture des capteurs de ligne (qui relit le pixel du canevas) marche
     // sans rien y changer.
 
@@ -16013,13 +16013,11 @@ try {
     const btnEffacerPisteMaqueen = document.getElementById('maqueen-piste-effacer');
 
     /** Dessinée à chaque changement de piste ; c'est aussi elle qu'on relit pour les capteurs de ligne. */
-    // Kitrobot v2 lit un pixel SOMBRE comme "sur la ligne" (inverse des deux
-    // autres robots) : la piste doit donc s'inverser avec lui, pas seulement
-    // changer de déco — sinon ses capteurs ne détecteraient jamais rien.
+    // Ligne noire sur fond blanc pour les trois robots (dec. 2026, demande de l'utilisateur) : comme les vraies
+    // pistes, que les capteurs de Maqueen Plus, Maqueen Lite et Kitrobot v2 suivent tous (pixel SOMBRE = sur la ligne).
+    // Avant : ligne blanche sur fond vert pour les deux Maqueen.
     function couleursPisteRobotActif() {
-        return robotActifDetecte() === 'kitrobot'
-            ? { fond: '#ffffff', trait: '#111111' }
-            : { fond: '#3aa66b', trait: '#ffffff' };
+        return { fond: '#ffffff', trait: '#111111' };
     }
 
     function dessinerPisteMaqueen() {
@@ -16373,7 +16371,8 @@ try {
         if (decalage === undefined) return false;
         const p = positionCapteurMaqueen(decalage);
         const pix = pixelPisteMaqueen(p.x, p.y);
-        return !!pix && pix[0] > 200 && pix[1] > 200 && pix[2] > 200;
+        // Ligne noire sur blanc (dec. 2026) : ligne detectee = pixel sombre, comme Kitrobot v2.
+        return !!pix && pix[0] < 100 && pix[1] < 100 && pix[2] < 100;
     };
     window.simu_maqueenLigneValeur = function(capteur) {
         const decalage = MQ_DECALAGE_CAPTEUR[capteur];
@@ -16792,8 +16791,8 @@ try {
         if (decalage === undefined) return 0;
         const p = positionCapteurMaqueenLite(decalage);
         const pix = pixelPiste(p.x, p.y);
-        // Convention Maqueen (pas Kitrobot) : pixel CLAIR = sur la ligne.
-        return (pix && pix[0] > 150) ? 1 : 0;
+        // Ligne noire sur blanc (dec. 2026) : pixel SOMBRE = sur la ligne, comme les deux autres robots.
+        return (pix && pix[0] < 100 && pix[1] < 100 && pix[2] < 100) ? 1 : 0;
     };
     window.simu_mlDel = function(cote, etat) {
         const el = delsSpriteMaqueenLite[cote === 'droit' ? 'droit' : 'gauche'];

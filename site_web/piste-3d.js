@@ -93,7 +93,9 @@
         for (let i = 0; i < pos.count; i++) pos.setY(i, PE().hauteurFixe(cle, pos.getX(i) + L / 2, pos.getZ(i) + H / 2));
         geo.computeVertexNormals();
         texture.needsUpdate = true;
-        solMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texture }));
+        // Sol blanc (ligne noire, dec. 2026) : teinte legerement grisee, sinon l'eclairage sature le blanc et efface les
+        // gris clairs des rampes, de la passerelle et de la bascule.
+        solMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texture, color: '#b4b8be' }));
         solMesh.receiveShadow = true;
         scene.add(solMesh);
         for (const g of ponts3d) scene.remove(g);

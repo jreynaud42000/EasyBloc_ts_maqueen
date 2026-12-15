@@ -8,8 +8,8 @@
 // occupe 200 x 150 cm, soit U = 220 / 150 unites par cm, centree en largeur (marge X0 de chaque cote). Les dessins
 // ci-dessous sont faits en cm ; un.js les place avec PisteEchelle.dessiner().
 //
-// Couleurs : celles du robot actif (un.js, couleursPisteRobotActif) — ligne blanche sur fond vert pour Maqueen Plus et
-// Maqueen Lite, ligne noire sur fond blanc pour Kitrobot v2. Les teintes du relief, les marques vertes et la ligne
+// Couleurs : celles du robot actif (un.js, couleursPisteRobotActif) — ligne noire sur fond blanc pour les trois robots
+// depuis dec. 2026 (la variante ligne blanche sur fond vert reste ici si une piste la demande). Les teintes du relief, les marques vertes et la ligne
 // d'arrivee sont choisies pour ne jamais etre lues comme la ligne par les capteurs (seuils de un.js).
 (function () {
     'use strict';
@@ -35,8 +35,10 @@
             return { fond: coul.fond, trait: '#ffffff', joint: '#47ad74', quad: '#43aa71', pente: '#45b075', etage1: '#2f945f',
                      etage2: '#26804f', bascule: '#3c9e66', marque: '#14532d', arrivee: '#8f1d1d', legende: '#1f6b43', pointille: '#2b7d50' };
         }
-        return { fond: '#ffffff', trait: '#111111', joint: '#dcdfe3', quad: '#ececec', pente: '#f4f5f7', etage1: '#eceef1',
-                 etage2: '#e2e5e9', bascule: '#f1f3f5', marque: '#2f9e44', arrivee: '#e03131', legende: '#9aa1a8', pointille: '#c3c8ce' };
+        // Relief en gris clairs bien distincts du blanc (visible en 3D), mais tres loin du noir : les capteurs (pixel < 100
+        // sur R, V et B = ligne) ne le confondent jamais avec la ligne.
+        return { fond: '#ffffff', trait: '#111111', joint: '#dcdfe3', quad: '#ececec', pente: '#d5dae0', etage1: '#c3c9d1',
+                 etage2: '#adb4be', bascule: '#cfd5dc', marque: '#2f9e44', arrivee: '#e03131', legende: '#5f6670', pointille: '#8a929c' };
     }
 
     // ---------- Dalles de 25 cm ----------
