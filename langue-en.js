@@ -332,6 +332,7 @@ window.DICO_EN = {
   "Carte moteurs Motor:bit": "Motor:bit motor board",
   "Distance (cm)": "Distance (cm)",
   "Potentiomètre Grove : glisser pour tourner le bouton": "Grove potentiometer: drag to turn the knob",
+  "glisser pour tourner le bouton": "drag to turn the knob",
   "Maintenir enfoncé pour appuyer sur le bouton": "Hold down to press the button",
   "Bouton poussoir Grove : maintenir pour appuyer": "Grove push button: hold to press",
   "Lumière (0 à 1023)": "Light (0 to 1023)",

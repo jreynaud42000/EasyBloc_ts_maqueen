@@ -15250,7 +15250,81 @@ try {
     const valeurJX = document.getElementById('grove-jx-val');
     const valeurJY = document.getElementById('grove-jy-val');
     const caseBoutonJoystick = document.getElementById('grove-jbtn');
-    const curseurPotentiometre = document.getElementById('grove-pot');
+    // Potentiometres Grove : un reglage par broche (dec. 2026, demande de l'utilisateur, maquette validee). Avant, un seul
+    // curseur servait a tous les potentiometres, quelle que soit leur broche. La carte du panneau (#grove-pots) sert de
+    // modele : majCartesPots en pose une par broche utilisee par un bloc « potentiometre ». Valeurs gardees par broche.
+    const listePots = document.getElementById('grove-pots');
+    const valeursPot = {};   // 'P2' -> 0 a 1023
+    const valeurPot = nom => (Object.prototype.hasOwnProperty.call(valeursPot, nom) ? valeursPot[nom] : 512);
+    const textePot = v => v + ' (' + Math.round(v * 300 / 1023) + '°)';
+    function majCartePot(carte) {
+        const v = valeurPot(carte.dataset.broche);
+        const curseur = carte.querySelector('.pot-curseur'), rotor = carte.querySelector('.pot-rotor');
+        if (Number(curseur.value) !== v) curseur.value = String(v);
+        carte.querySelector('.pot-val').textContent = textePot(v);
+        if (rotor) rotor.style.transform = 'rotate(' + (v * 300 / 1023 - 150).toFixed(1) + 'deg)';
+    }
+    function reglerPot(nom, v) {
+        valeursPot[nom] = Math.max(0, Math.min(1023, Math.round(Number(v) || 0)));
+        const carte = listePots && [...listePots.querySelectorAll('.pot-reglage')].find(c => c.dataset.broche === nom);
+        if (carte) majCartePot(carte);
+    }
+    function installerCartePot(carte) {
+        const curseur = carte.querySelector('.pot-curseur'), visuel = carte.querySelector('.pot-visuel');
+        curseur.addEventListener('input', () => reglerPot(carte.dataset.broche, curseur.value));
+        // Tourner le bouton a la souris : l'angle du pointeur autour de l'axe donne la position.
+        // Au-dela des butees (zone morte en bas), le bouton reste a 0 ou a 300°.
+        const viser = evenement => {
+            const r = visuel.getBoundingClientRect();
+            const x = (evenement.clientX - r.left) * 120 / r.width - 60;
+            const y = (evenement.clientY - r.top) * 100 / r.height - 52;
+            let angle = Math.atan2(x, -y) * 180 / Math.PI + 150;       // 0 = butee gauche
+            if (angle < 0) angle += 360;
+            if (angle > 300) angle = angle > 330 ? 0 : 300;
+            reglerPot(carte.dataset.broche, angle * 1023 / 300);
+        };
+        visuel.addEventListener('pointerdown', evenement => { visuel.setPointerCapture(evenement.pointerId); viser(evenement); });
+        visuel.addEventListener('pointermove', evenement => { if (visuel.hasPointerCapture(evenement.pointerId)) viser(evenement); });
+    }
+    /** Broches des blocs « potentiometre » du programme ('P0', 'P8'...), dans l'ordre des numeros ; aucune : P0. */
+    function brochesPots() {
+        const ws = window.workspace;
+        const vues = new Set(ws ? ws.getAllBlocks(false).filter(b => b.type === 'grove_potentiometre' && b.isEnabled())
+            .map(b => 'P' + String(b.getFieldValue('BROCHE') || 'pin0').replace(/^pin/, '')) : []);
+        const liste = [...vues].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+        return liste.length ? liste : ['P0'];
+    }
+    function majCartesPots() {
+        if (!listePots) return;
+        const broches = brochesPots();
+        let cartes = [...listePots.querySelectorAll('.pot-reglage')];
+        while (cartes.length < broches.length) {
+            const copie = cartes[0].cloneNode(true);
+            copie.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+            listePots.appendChild(copie);
+            installerCartePot(copie);
+            cartes = [...listePots.querySelectorAll('.pot-reglage')];
+        }
+        cartes.slice(broches.length).forEach(c => c.remove());
+        cartes = cartes.slice(0, broches.length);
+        listePots.classList.toggle('plusieurs', broches.length > 1);
+        cartes.forEach((carte, i) => {
+            const nom = broches[i];
+            carte.dataset.broche = nom;
+            const pastille = carte.querySelector('.pot-broche');
+            pastille.textContent = nom; pastille.hidden = broches.length < 2;
+            const curseur = carte.querySelector('.pot-curseur');
+            if (i > 0) { curseur.id = 'grove-pot-' + nom; carte.querySelector('label').htmlFor = curseur.id; }
+            const libelle = window.tr ? window.tr('Potentiomètre') : 'Potentiomètre';
+            curseur.setAttribute('aria-label', libelle + ' ' + nom);
+            carte.querySelector('.pot-visuel').setAttribute('aria-label', libelle + ' ' + nom + ' : ' +
+                (window.tr ? window.tr('glisser pour tourner le bouton') : 'glisser pour tourner le bouton'));
+            majCartePot(carte);
+        });
+    }
+    if (listePots) installerCartePot(listePots.querySelector('.pot-reglage'));
+    // Lu par le montage (montage.js) : chaque potentiometre dessine lit et regle sa broche.
+    window.potentiometres = { valeur: valeurPot, regler: reglerPot, texte: nom => textePot(valeurPot(nom)), majCartes: majCartesPots };
     // Premier lot Grove : commandes et zones d'affichage du panneau.
     const boutonPoussoirGrove = document.getElementById('grove-bouton-appui');
     const caseBoutonPoussoir = document.getElementById('grove-bouton-maintenu');
@@ -15267,7 +15341,6 @@ try {
     const zoneBarreLed = document.getElementById('grove-barreled');
     const zoneRtc = document.getElementById('grove-rtc');
     let decalageRtc = 0;            // ms entre l'horloge simulee et celle du PC (reglee par le programme)
-    const valeurPotentiometre = document.getElementById('grove-pot-val');
     const menuGesteGrove = document.getElementById('grove-geste');
     const boutonGesteGrove = document.getElementById('grove-geste-btn');
 
@@ -15914,6 +15987,7 @@ try {
         }
         const panneau = document.getElementById('grove-panneau');
         if (panneau) panneau.classList.toggle('replie', !auMoinsUne);
+        majCartesPots();   // une carte de reglage par potentiometre du programme (dec. 2026)
         // Au moins deux des trois kits (pergola, portail, porte d'entree) : une seule scene 3D (section « Maquettes »,
         // maquettes-3d.js) remplace leurs vues et ne montre que les kits utilises ; legendes et commandes restent.
         // Plusieurs exemplaires (dec. 2026) : nombre de chaque kit ; deux exemplaires du meme kit suffisent a la scene commune.
@@ -17769,9 +17843,9 @@ try {
         window.simuQueue.push({ type: 'oled', action: String(action), texte: String(texte), x: Number(x), y: Number(y) });
     };
 
-    /** Potentiometre Grove : position du curseur du panneau (0 a 1023), quelle que soit la broche. */
-    window.simu_potentiometre = function() {
-        return curseurPotentiometre ? Number(curseurPotentiometre.value) : 512;
+    /** Potentiometre Grove : reglage de sa broche (0 a 1023) ; un reglage par broche depuis dec. 2026. */
+    window.simu_potentiometre = function(nom) {
+        return valeurPot(String(nom || 'P0'));
     };
     window.simu_joystickDirection = function(direction) {
         const x = caseBoutonJoystick && caseBoutonJoystick.checked ? 0 : Number(curseurJX.value);
@@ -17934,41 +18008,7 @@ try {
     if (curseurLumiere) curseurLumiere.addEventListener('input', () => {
         valeurLumiere.textContent = curseurLumiere.value + ' (' + Math.round(Number(curseurLumiere.value) * 100 / 1023) + ' %)';
     });
-    // Potentiometre : valeur brute et angle correspondant (300° de course), bouton du module
-    // dessine tourne d'autant (-150° a gauche, +150° a droite).
-    const rotorPotentiometre = document.getElementById('grove-pot-rotor');
-    const visuelPotentiometre = document.getElementById('grove-pot-visuel');
-    function majPotentiometre() {
-        const v = Number(curseurPotentiometre.value);
-        const angle = v * 300 / 1023;
-        valeurPotentiometre.textContent = v + ' (' + Math.round(angle) + '°)';
-        if (rotorPotentiometre) rotorPotentiometre.style.transform = 'rotate(' + (angle - 150).toFixed(1) + 'deg)';
-    }
-    if (curseurPotentiometre) {
-        curseurPotentiometre.addEventListener('input', majPotentiometre);
-        majPotentiometre();
-    }
-    // Tourner le bouton a la souris : l'angle du pointeur autour de l'axe donne la position.
-    // Au-dela des butees (zone morte en bas), le bouton reste a 0 ou a 300°.
-    if (visuelPotentiometre && curseurPotentiometre) {
-        const viser = evenement => {
-            const r = visuelPotentiometre.getBoundingClientRect();
-            const x = (evenement.clientX - r.left) * 120 / r.width - 60;
-            const y = (evenement.clientY - r.top) * 100 / r.height - 52;
-            let angle = Math.atan2(x, -y) * 180 / Math.PI + 150;       // 0 = butee gauche
-            if (angle < 0) angle += 360;
-            if (angle > 300) angle = angle > 330 ? 0 : 300;
-            curseurPotentiometre.value = String(Math.round(angle * 1023 / 300));
-            majPotentiometre();
-        };
-        visuelPotentiometre.addEventListener('pointerdown', evenement => {
-            visuelPotentiometre.setPointerCapture(evenement.pointerId);
-            viser(evenement);
-        });
-        visuelPotentiometre.addEventListener('pointermove', evenement => {
-            if (visuelPotentiometre.hasPointerCapture(evenement.pointerId)) viser(evenement);
-        });
-    }
+    majCartesPots();   // potentiometres : une carte par broche (voir listePots)
     [['grove-temp', 'grove-temp-val'], ['grove-humi', 'grove-humi-val'],
      ['grove-co2', 'grove-co2-val']].forEach(([idCurseur, idValeur]) => {
         const c = document.getElementById(idCurseur);

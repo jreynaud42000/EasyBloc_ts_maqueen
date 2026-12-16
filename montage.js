@@ -2554,11 +2554,12 @@ const LECTEURS = {
         if (g.querySelector('.mv-lentille')) allumerLumiere(g, Number(($('grove-lumiere') || {}).value || 0));   // halo de la lentille
         return texteDe('grove-lumiere-val');
     },
-    pot(g) {
-        const v = Number(($('grove-pot') || {}).value || 512), repere = g.querySelector('.mv-pot');
+    pot(g, cle) {
+        // Un reglage par broche (dec. 2026) : chaque potentiometre dessine lit le sien.
+        const P = window.potentiometres, v = P ? P.valeur(cle) : 512, repere = g.querySelector('.mv-pot');
         if (g.querySelector('.mv-repere')) { allumerPotentiometre(g, v); g.setAttribute('aria-valuenow', v); }   // dessin du modele
         if (repere) repere.style.transform = `rotate(${(v / 1023 * 300 - 150).toFixed(1)}deg)`;
-        return texteDe('grove-pot-val');
+        return P ? P.texte(cle) : texteDe('grove-pot-val');
     },
     pir(g) {
         const vu = !!($('grove-pir') || {}).checked;
@@ -2995,12 +2996,10 @@ function zoneAppui(g, cible) {
     return g.querySelector('.mv-appui') ? !!cible.closest('.mv-appui') : !cible.closest('text');
 }
 
-/** Regle le potentiometre (0 a 1023) : meme effet que le curseur de « Peripheriques ». */
-function reglerPotentiometre(valeur) {
-    const curseur = $('grove-pot');
-    if (!curseur) return;
-    curseur.value = Math.max(0, Math.min(1023, Math.round(valeur)));
-    curseur.dispatchEvent(new Event('input', { bubbles: true }));
+/** Regle le potentiometre de la broche cle (0 a 1023) : meme effet que son curseur des reglages des capteurs. */
+function reglerPotentiometre(valeur, cle) {
+    if (!window.potentiometres) return;
+    window.potentiometres.regler(cle, valeur);
     majVivant();
 }
 /** Bouton du potentiometre tourne a la souris, comme le modele (tournerBouton) : l'angle autour de son centre, dans
@@ -3012,13 +3011,14 @@ function tournerPotentiometre(g, e) {
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const m = dernierEtat && dernierEtat.modules.find(x => x.id === g.dataset.id), geo = m && geometrie(m);
     const rotModule = geo ? geo.rot : 0;
-    let dernier = Number(($('grove-pot') || {}).value) || 0;
+    const cle = g.dataset.cle;
+    let dernier = window.potentiometres ? window.potentiometres.valeur(cle) : 0;
     const bouger = ev => {
         let a = Math.atan2(ev.clientX - cx, cy - ev.clientY) * 180 / Math.PI - rotModule;   // 0 = haut du module
         a = ((a + 540) % 360) - 180;
         if (a > 150 || a < -150) a = dernier > 511 ? 150 : -150;
         dernier = Math.round((a + 150) / 300 * 1023);
-        reglerPotentiometre(dernier);
+        reglerPotentiometre(dernier, cle);
     };
     const finir = () => {
         cadreVue().classList.remove('module-tourne');
@@ -3102,10 +3102,10 @@ function installerAppuis() {
         const reglable = e.target.closest && e.target.closest('.montage-module[role="slider"]');
         if (reglable) {
             const pas = { ArrowUp: 32, ArrowRight: 32, ArrowDown: -32, ArrowLeft: -32, PageUp: 128, PageDown: -128 }[e.key];
-            const v = Number(($('grove-pot') || {}).value) || 0;
-            if (pas) { e.preventDefault(); reglerPotentiometre(v + pas); }
-            else if (e.key === 'Home') { e.preventDefault(); reglerPotentiometre(0); }
-            else if (e.key === 'End') { e.preventDefault(); reglerPotentiometre(1023); }
+            const cle = reglable.dataset.cle, v = window.potentiometres ? window.potentiometres.valeur(cle) : 0;
+            if (pas) { e.preventDefault(); reglerPotentiometre(v + pas, cle); }
+            else if (e.key === 'Home') { e.preventDefault(); reglerPotentiometre(0, cle); }
+            else if (e.key === 'End') { e.preventDefault(); reglerPotentiometre(1023, cle); }
             return;
         }
         const g = e.target.closest && e.target.closest('.montage-appui');
