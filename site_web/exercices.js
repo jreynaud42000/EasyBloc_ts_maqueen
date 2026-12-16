@@ -91,7 +91,9 @@ const textesDe = b => b.getDescendants(false).filter(x => x.type === 'text').map
 // Un bloc correspond-il a la description ? (voir « aide_enseignant » de exercices.json)
 function correspond(b, s) {
     if (typeof s === 'string') s = { bloc: s };
-    if (s.bloc && ![].concat(s.bloc).includes(b.type)) return false;
+    // Blocs communs « moteur C.C. » (dec. 2026) : acceptes a la place du bloc de leur carte (dfr_moteur, motorbit_moteur...).
+    const type = window.typeEquivalentMcc ? window.typeEquivalentMcc(b) : b.type;
+    if (s.bloc && ![b.type, type].some(t => [].concat(s.bloc).includes(t))) return false;
     if (s.champ) for (const [nom, valeur] of Object.entries(s.champ)) if (String(b.getFieldValue(nom)) !== String(valeur)) return false;
     if (s.dans && !s.dans.includes(b.getRootBlock().type)) return false;
     if (s.ancetre) {

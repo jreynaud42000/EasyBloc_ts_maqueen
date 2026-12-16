@@ -2821,7 +2821,9 @@ function installerTailleColonne() {
     const tr = t => (window.tr ? window.tr(t) : t);
     const memoriser = (cle, v) => { try { localStorage.setItem(cle, String(v)); } catch (e) { /* stockage indisponible */ } };
     const oublier = () => { try { localStorage.removeItem(CLE_TAILLE_H); localStorage.removeItem(CLE_TAILLE_L); } catch (e) { /* rien */ } };
-    const largeurMax = () => Math.max(TAILLE_L_MIN, colonne.clientWidth || zoneColonne.parentElement.clientWidth);
+    // Colonne encore masquee (au chargement) : largeur inconnue, pas de borne (sinon la largeur memorisee retomberait a
+    // 240 px) ; la CSS (max-width: 100 %) borne ensuite, et le ResizeObserver plus bas recale la largeur.
+    const largeurMax = () => (colonne.clientWidth ? Math.max(TAILLE_L_MIN, colonne.clientWidth) : Infinity);
     const poignee = document.createElement('div');
     function fixerH(h, garder) {
         h = Math.max(TAILLE_H_MIN, Math.min(TAILLE_H_MAX, Math.round(h)));

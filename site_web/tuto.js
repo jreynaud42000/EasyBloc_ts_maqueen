@@ -655,6 +655,15 @@ function lancerSimulation(relancer) {
     else b.click();
 }
 
+// La carte doit se voir pour lancer la simulation : en affichage « Périphériques seuls », elle est masquee, on passe
+// donc a « Simulation et peripheriques » (menu Affichage du simulateur, bandeau.js).
+function montrerCarte() {
+    ouvrir('btn-vue-simu');
+    if (!$('#simulator-container.vue-tableau')) return;
+    const deux = $('#sim-affichage [data-vue="deux"]');
+    if (deux) deux.click();
+}
+
 const ETAPES_MISSION = [
     {
         titre: 'Mon premier programme',
@@ -703,7 +712,7 @@ const ETAPES_MISSION = [
         texte: 'Cliquez sur « Lancer la simulation » : votre prénom défile sur la carte micro:bit du simulateur.',
         bravo: 'Bravo, regardez votre prénom défiler sur la carte !',
         cible: '#tb-lancer',
-        avant: () => ouvrir('btn-vue-simu'),
+        avant: montrerCarte,
         verifier: ctx => simuLancee() || ctx.lance,
         montrer: () => lancerSimulation(false),
     },
@@ -760,7 +769,7 @@ const ETAPES_MISSION = [
             'clignote sans s\'arrêter.',
         bravo: 'Bravo, votre cœur clignote !',
         cible: '#tb-lancer',
-        avant: () => ouvrir('btn-vue-simu'),
+        avant: montrerCarte,
         verifier: ctx => ctx.lance,
         montrer: () => lancerSimulation(true),
     },
