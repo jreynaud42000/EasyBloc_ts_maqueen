@@ -2896,6 +2896,20 @@ function installerTailleColonne() {
         fixerH(hauteurOptimale(), true);
         requestAnimationFrame(() => recentrerVue());
     });
+    // Double-clic sur la barre entre les blocs et le simulateur (un.js, dec. 2026, choix de l'utilisateur) : largeur du
+    // simulateur juste suffisante pour voir tout le montage a sa taille normale (marges de recentrerVue comprises). La
+    // largeur choisie a la poignee d'angle est oubliee : la vue reprend toute la largeur de la colonne. null : vue absente.
+    window.montageLargeurIdeale = () => {
+        const cadre = cadreVue(), sim = document.getElementById('simulator-container');
+        if (!cadre || !sim || cadre.clientWidth < 50) return null;
+        if (zoneColonne.style.width) {
+            zoneColonne.style.width = poignee.style.width = zoneColonne.style.alignSelf = poignee.style.alignSelf = '';
+            try { localStorage.removeItem(CLE_TAILLE_L); } catch (e) { /* rien */ }
+        }
+        const b = bornesContenu(), besoin = (b.x1 - b.x0) * ECHELLE_NORMALE + 2 * 20 + 2;
+        return sim.getBoundingClientRect().width + besoin - cadre.clientWidth;
+    };
+    window.montageRecentrer = () => recentrerVue();
     poignee.addEventListener('keydown', e => {
         const pas = e.shiftKey ? 80 : 20;
         if (e.key === 'ArrowDown') { e.preventDefault(); fixerH(zoneColonne.clientHeight + pas, true); }

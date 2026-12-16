@@ -279,6 +279,7 @@ window.DICO_EN = {
   "▸ Réglages des capteurs": "▸ Sensor settings",
   "Branchements": "Connections",
   "Glisser pour redimensionner le simulateur": "Drag to resize the simulator",
+  "Glisser pour redimensionner le simulateur (double-clic : largeur ajustée au montage)": "Drag to resize the simulator (double-click: width fitted to the wiring)",
   "Afficher la simulation, le tableau des modules, ou les deux": "Show the simulation, the module table, or both",
   "Carte d'extension du montage": "Extension board of the wiring",
   "Réinitialiser : arrêter puis relancer la simulation": "Reset: stop and restart the simulation",

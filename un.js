@@ -10067,6 +10067,17 @@ try {
             document.body.style.userSelect = '';
         }
 
+        // Double-clic (dec. 2026, choix de l'utilisateur) : largeur ajustee au montage, vu en entier a sa taille normale
+        // (montage.js, montageLargeurIdeale), dans les memes bornes que le glisser ; puis le montage est recentre.
+        resizerSimulateur.addEventListener('dblclick', () => {
+            const ideale = typeof window.montageLargeurIdeale === 'function' ? window.montageLargeurIdeale() : null;
+            if (!ideale) return;
+            const largeurCode = conteneurCode.classList.contains('replie') ? 0 : conteneurCode.getBoundingClientRect().width;
+            const largeurMax = document.getElementById('main-container').clientWidth - 260 - 6 - largeurCode;
+            conteneurSimulateur.style.flex = `0 0 ${Math.round(Math.max(250, Math.min(largeurMax, ideale)))}px`;
+            Blockly.svgResize(window.workspace);
+            requestAnimationFrame(() => { if (window.montageRecentrer) window.montageRecentrer(); });
+        });
         resizerSimulateur.addEventListener('mousedown', (evenement) => {
             xDepart = evenement.clientX;
             largeurDepart = conteneurSimulateur.getBoundingClientRect().width;
