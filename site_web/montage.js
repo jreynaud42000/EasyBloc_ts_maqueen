@@ -2846,7 +2846,7 @@ function installerTailleColonne() {
     poignee.className = 'vue3d-poignee montage-poignee'; poignee.tabIndex = 0;
     poignee.setAttribute('role', 'separator'); poignee.setAttribute('aria-orientation', 'horizontal');
     poignee.setAttribute('aria-valuemin', String(TAILLE_H_MIN)); poignee.setAttribute('aria-valuemax', String(TAILLE_H_MAX));
-    const texteH = tr('Hauteur du montage (glisser, ou flèches haut et bas ; double-clic : taille d\'origine)');
+    const texteH = tr('Hauteur du montage (glisser, ou flèches haut et bas ; double-clic : occuper la place libre)');
     poignee.title = texteH; poignee.setAttribute('aria-label', texteH);
     zoneColonne.insertAdjacentElement('afterend', poignee);
     poignee.addEventListener('pointerdown', e => {
@@ -2860,7 +2860,30 @@ function installerTailleColonne() {
         };
         poignee.addEventListener('pointermove', bouger); poignee.addEventListener('pointerup', lacher); poignee.addEventListener('pointercancel', lacher);
     });
-    poignee.addEventListener('dblclick', origine);
+    // Double-clic : la vue occupe toute la hauteur libre de la colonne (dec. 2026, choix de l'utilisateur). S'il y a des
+    // reglages de capteurs ou des peripheriques, une bande leur reste (120 px au plus, leur hauteur si elle est moindre).
+    // La taille d'origine reste au double-clic sur la poignee d'angle.
+    function hauteurOptimale() {
+        const cont = document.getElementById('simulator-container'), console_ = document.getElementById('simulateur-console');
+        const pan = document.getElementById('simulateur-panneaux');
+        if (!cont || !console_) return zoneColonne.clientHeight;
+        cont.scrollTop = 0;
+        const cs = getComputedStyle(cont);
+        const bas = cont.getBoundingClientRect().bottom - parseFloat(cs.paddingBottom || 0) - parseFloat(cs.borderBottomWidth || 0);
+        let reserve = 0;
+        if (pan && pan.getClientRects().length) {
+            const haut = pan.getBoundingClientRect().top;
+            const bas_ = [...pan.children].filter(e => e.getBoundingClientRect().height > 0)
+                .reduce((m, e) => Math.max(m, e.getBoundingClientRect().bottom), haut);
+            const contenu = bas_ - haut + pan.scrollTop;
+            if (contenu > 1) reserve = Math.min(contenu, 120) + Math.max(0, haut - console_.getBoundingClientRect().bottom);
+        }
+        return zoneColonne.clientHeight + (bas - reserve) - console_.getBoundingClientRect().bottom;
+    }
+    poignee.addEventListener('dblclick', () => {
+        fixerH(hauteurOptimale(), true);
+        requestAnimationFrame(() => recentrerVue());
+    });
     poignee.addEventListener('keydown', e => {
         const pas = e.shiftKey ? 80 : 20;
         if (e.key === 'ArrowDown') { e.preventDefault(); fixerH(zoneColonne.clientHeight + pas, true); }

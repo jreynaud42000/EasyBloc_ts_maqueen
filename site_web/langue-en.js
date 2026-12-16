@@ -79,7 +79,7 @@ window.DICO_EN = {
   "Visite guidée": "Guided tour",
   "Visite guidée IA": "AI guided tour",
   "Mon premier programme": "My first program",
-  "Hauteur du montage (glisser, ou flèches haut et bas ; double-clic : taille d'origine)": "Wiring view height (drag, or up and down arrows; double-click: original size)",
+  "Hauteur du montage (glisser, ou flèches haut et bas ; double-clic : occuper la place libre)": "Wiring view height (drag, or up and down arrows; double-click: fill the free space)",
   "Taille du montage : glisser (double-clic : taille d'origine ; flèches : largeur et hauteur)": "Wiring view size: drag (double-click: original size; arrow keys: width and height)",
   // ── Mission « Mon premier programme » (tuto.js, ETAPES_MISSION) ──
   "Vous allez écrire votre premier programme : faire défiler votre prénom sur la carte, puis faire clignoter un cœur. Vous faites chaque geste vous-même ; la visite vérifie et vous félicite. Si vous bloquez, le bouton « Montre-moi » fait l'action à votre place. Le bouton « Suivant » reste toujours possible.": "You are going to write your first program: scroll your first name across the board, then make a heart blink. You do each step yourself; the tour checks your work and congratulates you. If you get stuck, the « Show me » button does the step for you. The « Next » button is always available.",

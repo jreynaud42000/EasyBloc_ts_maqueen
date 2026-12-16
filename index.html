@@ -1094,6 +1094,7 @@
        mini de 120 px : avec un montage tres agrandi, c'est la colonne entiere qui defile, comme avant. */
     #simulateur-panneaux { flex: 1 1 auto; min-height: 120px; overflow-y: auto; align-content: start;
         scrollbar-gutter: stable; box-sizing: border-box; padding-bottom: 4px; }
+    #simulateur-panneaux:not(:has(> :not(.replie):not([hidden]))) { min-height: 0; flex: 0 0 auto; padding-bottom: 0; }
     #simulateur-actions { width: 268px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; }
 
     /* Redimensionnement du panneau simulateur par glisser — seulement quand
