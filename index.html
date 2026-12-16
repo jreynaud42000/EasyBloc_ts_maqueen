@@ -483,6 +483,30 @@
     .ext-etat { font-size: 12px; font-weight: 600; color: #777; display: inline-flex; align-items: center; gap: 4px; }
     .ext-carte[aria-pressed="true"] .ext-etat { color: var(--couleur-bandeau); }
     .ext-note { font-size: 12px; color: #666; }
+    /* Pied de la fenetre Extensions : code d'acces des cartes reservees (lien discret, puis champ). */
+    .fen-pied.ext-pied { align-items: center; }
+    .ext-code { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-right: auto; min-height: 36px; }
+    .ext-lien { background: none; border: 0; padding: 6px 2px; color: var(--couleur-bandeau); font: inherit; font-size: 13px;
+        text-decoration: underline; text-underline-offset: 2px; cursor: pointer; border-radius: 4px; }
+    .ext-lien:hover { text-decoration-thickness: 2px; }
+    .ext-lien:focus-visible { outline: 3px solid var(--couleur-bandeau); outline-offset: 2px; }
+    .ext-code-etiquette { font-size: 13px; color: #444; }
+    .ext-code-champ { width: 140px; font-size: 15px; padding: 6px 9px; border: 2px solid #ccc; border-radius: 6px; font-family: inherit; }
+    .ext-code-champ:focus { outline: none; border-color: var(--couleur-bandeau); }
+    .ext-code-erreur { flex-basis: 100%; font-size: 12px; color: #c62828; }
+    .ext-code-erreur:empty { display: none; }
+    .ext-code-ok { font-size: 13px; font-weight: 600; color: #2e7d32; }
+    :root:not([data-theme="light"]) .ext-lien { color: #ff9a5c; }
+    :root:not([data-theme="light"]) .ext-code-etiquette { color: #d0d2d6; }
+    :root:not([data-theme="light"]) .ext-code-champ { background: #25272b; color: #e6e6e6; border-color: #4a4d53; }
+    :root:not([data-theme="light"]) .ext-code-erreur { color: #ff8a80; }
+    :root:not([data-theme="light"]) .ext-code-ok { color: #81c784; }
+    :root[data-contrast="high"] .ext-lien, :root[data-contrast="high"] .ext-code-etiquette, :root[data-contrast="high"] .ext-code-ok,
+    :root[data-contrast="high"] .ext-code-erreur { color: #fff; }
+    :root[data-contrast="high"] .ext-code-champ { background: #000; color: #fff; border-color: #fff; }
+    :root[data-theme="light"][data-contrast="high"] .ext-lien, :root[data-theme="light"][data-contrast="high"] .ext-code-etiquette,
+    :root[data-theme="light"][data-contrast="high"] .ext-code-ok, :root[data-theme="light"][data-contrast="high"] .ext-code-erreur { color: #000; }
+    :root[data-theme="light"][data-contrast="high"] .ext-code-champ { background: #fff; color: #000; border-color: #000; }
     :root:not([data-theme="light"]) .ext-carte { background: #3a3d42; border-color: #4a4d53; }
     :root:not([data-theme="light"]) .ext-carte:hover { background: #44474d; }
     :root:not([data-theme="light"]) .ext-carte[aria-pressed="true"] { border-color: #ff7a33; }
@@ -1532,6 +1556,72 @@
     #sim-barre.compact-4 h3 { display: none; }
     /* Ancien bouton « Reinitialiser la simulation » : remplace par celui de la barre ; il reste le moteur d'« Arreter ». */
     #simulateur-actions #btn-reset { display: none; }
+    /* Scène à lutins (scene.js) : affichée seulement dans la vue « Scène » ; la carte, le montage et les
+       périphériques s'effacent alors. */
+    #scene-cadre { display: none; outline: none; width: 100%; }
+    /* Vue « Simulation, périphériques et scène » (maquette B choisie par l'utilisateur, déc. 2026) : la carte en haut,
+       la scène dessous (sans vignette, la carte est déjà visible), puis les boutons et les périphériques. */
+    #simulator-container.vue-tout #scene-cadre { display: block; order: 1; margin: 4px 0 10px; }
+    #simulator-container.vue-tout #simulateur-actions { order: 2; }
+    #simulator-container.vue-tout #scene-mb { display: none; }
+    #simulator-container.vue-scene #scene-cadre { display: block; }
+    #simulator-container.vue-scene #simulateur-console > :not(#scene-cadre):not(#simulateur-actions),
+    #simulator-container.vue-scene #simulateur-panneaux,
+    #simulator-container.vue-scene #btn-shake, #simulator-container.vue-scene #sim-voir-peripheriques { display: none !important; }
+    #scene-ecran { position: relative; border: 1px solid var(--bordure-chrome, #3e434c); border-radius: 8px 8px 0 0; overflow: hidden; line-height: 0;
+                   box-sizing: border-box; max-width: 100%; margin: 0 auto; }
+    /* Taille de la scène (scene.js, installerTaille ; déc. 2026) : mêmes poignées que le cadre du montage, proportions 4:3 gardées. */
+    #scene-cadre > .scene-poignee { box-sizing: border-box; max-width: 100%; margin: 0 auto; }
+    #scene-ecran > .scene-angle { border-radius: 0; }
+    #scene-cadre:focus-visible #scene-ecran { outline: 2px solid var(--accent, #ff5501); outline-offset: 2px; }
+    #scene-svg { width: 100%; height: auto; display: block; user-select: none; }
+    #scene-svg { touch-action: none; }
+    #scene-svg .scene-lutin { cursor: grab; }
+    #scene-svg.glisse, #scene-svg.glisse .scene-lutin { cursor: grabbing; }
+    /* Lutin retourne en miroir (rotation « gauche-droite ») : ses inscriptions restent lisibles, comme « marche-gauche » de TS-Bot */
+    #scene-svg .scene-lutin.miroir .scene-texte-lisible { transform: scale(-1, 1); transform-box: fill-box; transform-origin: center; }
+    #scene-mb { position: absolute; top: 8px; right: 8px; background: rgba(21,23,27,.85); border: 1px solid #4a505a; border-radius: 8px;
+      padding: 5px 5px 4px; line-height: 1; display: grid; grid-template-columns: auto auto; gap: 4px; }
+    #scene-mb > svg { grid-column: 1 / 3; }
+    #scene-mb-leds rect { fill: #3a1010; }
+    #scene-mb-leds rect.allumee { fill: #ff4d4d; }
+    .scene-mb-btn { font: 600 11px/1 inherit; padding: 4px 0; border-radius: 4px; border: 1px solid #666; background: #222; color: #ddd; cursor: pointer; }
+    .scene-mb-btn:hover { background: #333; }
+    .scene-mb-btn:active { background: #ff5501; color: #fff; }
+    /* Fiche du lutin et carte de l'arriere-plan cote a cote ; dans une colonne etroite, la carte passe dessous. */
+    #scene-bas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; line-height: 1.2; }
+    #scene-fiche { flex: 1 1 230px; min-width: 0; }
+    #scene-fond-carte { flex: 0 0 96px; }
+    #scene-fiche { background: var(--fond-panneau, #262a30); border-radius: 8px; padding: 8px; font-size: 12px; color: var(--texte-chrome, #e6e8eb); }
+    .scene-ligne { display: flex; align-items: center; gap: 4px 5px; flex-wrap: wrap; margin-bottom: 7px; }
+    .scene-champ { background: rgba(0,0,0,.25); border: 1px solid var(--bordure-chrome, #3e434c); border-radius: 14px; padding: 2px 7px; min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+    .scene-champ-nom { min-width: 64px; }
+    .scene-oeil { opacity: .5; }
+    .scene-oeil.actif { opacity: 1; background: #3B1F5C; border-color: #7a5ab0; color: #fff; }
+    #scene-liste { display: flex; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--bordure-chrome, #3e434c); padding-top: 7px; }
+    #scene-lutins { display: contents; }
+    .scene-lutin-carte { width: 60px; height: 62px; border-radius: 8px; background: rgba(0,0,0,.2); border: 1px solid var(--bordure-chrome, #3e434c);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: inherit; cursor: pointer; padding: 2px; }
+    .scene-lutin-carte:hover { border-color: #888; }
+    .scene-lutin-carte.choisi { border: 2px solid var(--accent, #ff5501); }
+    .scene-plus { border-style: dashed; font-size: 22px; }
+    .scene-ajout { position: relative; }
+    #scene-menu-lutins { position: absolute; bottom: 66px; left: 0; z-index: 30; background: var(--fond-menu, #2b2f36); border: 1px solid #4a505a;
+      border-radius: 8px; padding: 4px; min-width: 130px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+    #scene-menu-lutins button { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; color: inherit; padding: 5px 8px; border-radius: 5px; cursor: pointer; font-size: 12px; text-align: left; }
+    #scene-menu-lutins button:hover { background: rgba(255,255,255,.08); }
+    #scene-menu-lutins p { margin: 6px 8px; font-size: 12px; }
+    #scene-fond-carte { background: var(--fond-panneau, #262a30); border: 1px solid transparent; border-radius: 8px; padding: 8px 4px; font-size: 12px;
+      color: var(--texte-chrome, #e6e8eb); display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+    #scene-fond-carte:hover { border-color: #888; }
+    #scene-fond-vignette { width: 64px; height: 48px; border-radius: 4px; border: 1px solid #4a505a; }
+    #scene-fond-nom { font-size: 11px; opacity: .85; }
+    :root[data-theme="light"] #scene-fiche, :root[data-theme="light"] #scene-fond-carte { background: #eef0f4; color: #1f2328; }
+    :root[data-theme="light"] .scene-champ { background: #fff; }
+    :root[data-theme="light"] .scene-oeil.actif { background: #3B1F5C; color: #fff; }
+    :root[data-theme="light"] .scene-lutin-carte { background: #fff; }
+    :root[data-theme="light"] #scene-menu-lutins { background: #fff; color: #1f2328; }
+    :root[data-contrast="high"] .scene-champ, :root[data-contrast="high"] .scene-lutin-carte { border-color: currentColor; }
     /* Affichage : simulation seule, tableau seul, ou les deux (bandeau.js) */
     #simulator-container.vue-tableau #simulateur-console { display: none; }
     #simulator-container.vue-simulation #simulateur-panneaux { display: none; }
@@ -2896,6 +2986,8 @@
             <button type="button" data-vue="simulation">Simulation seule</button>
             <button type="button" data-vue="tableau">Périphériques seuls</button>
             <button type="button" data-vue="deux">Simulation et périphériques</button>
+            <button type="button" data-vue="scene">Scène (lutins)</button>
+            <button type="button" data-vue="tout">Simulation, périphériques et scène</button>
           </div>
         </div>
         <div id="sim-carte" class="tb-dropdown menu-deroulant sim-menu" hidden>
@@ -2925,6 +3017,36 @@
         <button type="button" id="sim-agrandir" class="sim-btn" aria-controls="montage-panneau" title="Agrandir la simulation"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg><span class="sim-lib">Agrandir</span></button>
       </div>
       <div id="simulateur-console">
+      <!-- Scène à lutins (scene.js, déc. 2026, maquette B validée) : vue « Scène » du menu Affichage. La micro:bit reste
+           visible en vignette ; ses boutons A et B sont transmis à la carte du simulateur. -->
+      <div id="scene-cadre" tabindex="0" aria-label="Scène : cliquez sur un lutin ; avec la scène sélectionnée, le clavier envoie les touches au programme">
+        <div id="scene-ecran">
+          <svg id="scene-svg" viewBox="0 0 480 360" role="img" aria-label="Scène"></svg>
+          <div id="scene-mb" title="micro:bit simulée : boutons A et B cliquables">
+            <svg viewBox="0 0 70 52" width="58" height="43" aria-hidden="true"><rect x="1" y="1" width="68" height="50" rx="6" fill="#111" stroke="#666"/><rect x="0" y="41" width="70" height="10" rx="2" fill="#c9a227"/><g id="scene-mb-leds"></g></svg>
+            <button type="button" id="scene-mb-a" class="scene-mb-btn" aria-label="Bouton A de la micro:bit">A</button>
+            <button type="button" id="scene-mb-b" class="scene-mb-btn" aria-label="Bouton B de la micro:bit">B</button>
+          </div>
+        </div>
+        <div id="scene-bas">
+          <div id="scene-fiche">
+            <div class="scene-ligne"><span>Lutin</span><span class="scene-champ scene-champ-nom" id="scene-f-nom">TS-Bot</span>
+              <span>x</span><span class="scene-champ" id="scene-f-x">0</span><span>y</span><span class="scene-champ" id="scene-f-y">0</span></div>
+            <div class="scene-ligne"><span>Montré</span><span class="scene-champ scene-oeil" id="scene-f-montre" title="Montré">◉</span><span class="scene-champ scene-oeil" id="scene-f-cache" title="Caché">◌</span>
+              <span>Taille</span><span class="scene-champ" id="scene-f-taille">100</span><span>Direction</span><span class="scene-champ" id="scene-f-direction">90</span></div>
+            <div id="scene-liste">
+              <div id="scene-lutins"></div>
+              <div class="scene-ajout">
+                <button type="button" id="scene-ajouter" class="scene-lutin-carte scene-plus" title="Ajouter un lutin sur la scène" aria-label="Ajouter un lutin">+</button>
+                <div id="scene-menu-lutins" hidden></div>
+              </div>
+            </div>
+          </div>
+          <button type="button" id="scene-fond-carte" title="Arrière-plan de départ : cliquer pour en changer (le programme le change avec « basculer sur l'arrière-plan »)">
+            <span>Scène</span><span id="scene-fond-vignette"></span><span id="scene-fond-nom">Prairie</span>
+          </button>
+        </div>
+      </div>
       <!-- Montage dans la colonne (montage.js) : remplace la carte seule des qu'un bloc d'extension est pose -->
       <div id="montage-colonne" hidden>
         <div class="montage-colonne-zone" id="montage-colonne-zone"></div>
@@ -3837,6 +3959,7 @@
   <script src="kitronik-3d.js"></script>
   <script src="piste-echelle.js"></script>
   <script src="piste-3d.js"></script>
+  <script src="scene.js"></script>
   <script type="module" src="un.js"></script>
   <script type="module" src="ia.js"></script>
   <script type="module" src="ia-son-immediat.js"></script>
@@ -4967,6 +5090,10 @@
             window.EB_iotPlan.reinitialiser()
         except Exception:
             pass
+        try:
+            window.EB_scene.reinitialiser()
+        except Exception:
+            pass
         _grove_bouton_avant.clear()
         _SERVO_ETAT_SIMU.clear()
         # Les pilotes Grove pilotent de vraies broches : on les retire et ce sont
@@ -4975,7 +5102,7 @@
         # Python pur sans materiel — c'est lui qui doit tourner, avec le faux uart.
         # De meme "boutons" (lorsque A+B est presse : front montant lu sur button_a / button_b simules).
         code_nettoye = re.sub(r"# >>> pilote (\S+).*?# <<< pilote \S+",
-                              lambda m: m.group(0) if m.group(1) in ("ia", "stopbit", "boutons") else "", code, flags=re.S)
+                              lambda m: m.group(0) if m.group(1) in ("ia", "stopbit", "boutons", "scene") else "", code, flags=re.S)
         # replace() sans compte remplace TOUTES les occurrences en Python : un
         # programme a deux boucles infinies ne fige donc plus l'onglet.
         for ligne in ["from microbit import *", "import audio", "import music",
@@ -5076,7 +5203,12 @@
             '_servo_etat': _servo_etat, '_servo_impulsion': _servo_impulsion,
             '_servo_angle': _servo_angle, '_servo_arreter': _servo_arreter,
             '_servo_continu': _servo_continu, '_servo_intervalle': _servo_intervalle,
-            '_servo_arret_neutre': _servo_arret_neutre
+            '_servo_arret_neutre': _servo_arret_neutre,
+            # Scène à lutins (scene.js) : le pilote « scene » est garde ; ces trois fonctions remplacent ses versions
+            # vides de la carte (elle n'a pas d'écran).
+            '_scene_ecran': lambda op, *args: window.simu_scene(str(op), '\x1f'.join([str(a) for a in args])),
+            '_scene_evenements': lambda: str(window.simu_sceneEvenements()),
+            '_scene_touche': lambda nom: bool(window.simu_sceneTouche(str(nom)))
         }
 
         # Le dispatcher radio est defini ICI, et non au niveau du module : il

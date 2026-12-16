@@ -823,6 +823,22 @@ bouton ⚙ est invisible tant que ce raccourci n'a pas ete utilise. Ce n'est pas
 une vraie protection (l'app est 100% cliente, sans compte ni serveur) : ca
 evite juste qu'un eleve tombe dessus par hasard.
 
+Cartes reservees de la fenetre Extensions (dec. 2026) : elles ne dependent plus
+de ce raccourci mais d'un code d'acces. Dans la fenetre Extensions, cliquer sur
+"J'ai un code…", taper le code puis Entree (ou "Valider") :
+  - kitronik : cartes STOP:bit, LAMP:bit et ACCESS:bit ;
+  - ts42     : kits Technologie Services (Pergola, Portail, Porte d'entree).
+  - scene    : carte Scene (categorie Scene et vues "Scene (lutins)" et "Simulation, peripheriques
+               et scene" du menu Affichage de la simulation, absentes sans elle) ;
+  - exos     : carte Exercices pas a pas (entree du menu Fichier > Apprendre, absente sans elle) ;
+  - robots   : cartes Maqueen Plus, Maqueen Lite, Kitrobot v2 et LiDAR (categorie Robots,
+               absente tant qu'aucune n'est ajoutee).
+  - tout     : toutes les cartes reservees ci-dessus d'un coup.
+Majuscules indifferentes ; les codes se cumulent. Les cartes debloquees
+restent proposees sur ce poste (cle easybloc_ts_extensions_debloquees) ;
+"Masquer les cartes reservees" les cache de nouveau. Meme limite que le
+raccourci : les codes sont lisibles dans la page.
+
 Le panneau a quatre onglets :
 
 - CATEGORIES : glisser pour reordonner, l'oeil masque une categorie aux
@@ -1451,7 +1467,7 @@ Blocs en contraste eleve : clair = fond blanc, bord noir 3 px, texte noir ; somb
 
 Bandeau du haut : fond ORANGE (clair #ff5501 = charte Technologie Services, sombre #d94700 un peu plus profond), filet bas orange fonce #b33a00 ; en contraste eleve il reste noir. Variables --bandeau / --bandeau-sombre / --accent-fonce (index.html).
 
-Logo (barre d'outils et fenetre d'aide des blocs) et mention « RAJ Editions » retires de index.html ; le numero de version est affiche en derniere ligne du menu Aide (« Version V2.0E »). logo.png n'est plus utilise par la page (il reste dans app.spec, sans effet). Les proprietes du fichier .exe (version_info.txt, CompanyName) gardent « RAJ Editions » : a changer separement si besoin.
+Logo (barre d'outils et fenetre d'aide des blocs) et mention de l'ancien editeur retires de index.html ; le numero de version est affiche en derniere ligne du menu Aide (« Version V2.0E »). logo.png n'est plus utilise par la page (il reste dans app.spec, sans effet). La mention de l'ancien editeur a aussi ete retiree des proprietes du fichier .exe (version_info.txt, dec. 2026).
 
 31. EXERCICES PAS A PAS ET MODE EVALUATION (copie d'essai)
 Fichiers : exercices.js (moteur, charge apres bandeau.js) et exercices.json (68 exercices en 12 niveaux depuis nov. 2026 : premiers pas, temps, boutons, decider, capteurs, Grove, cartes d'extension, aller plus loin, puis un niveau par robot, propres au Mode classe : 9 Maqueen Plus, 10 Maqueen Lite, 11 Kitrobot v2, 12 LiDAR, 6 exercices chacun ; ces quatre series s'ouvrent toutes apres l'exercice 8.4 et se deverrouillent independamment (champ « apres » du niveau) ; modifiable a la main : voir le champ « aide_enseignant »).
@@ -2631,3 +2647,41 @@ portail en simulation, montage, scenes Table et Jardin.
     - Cables : gaine sombre + trait colore par sous-reseau (reseauDuLien(), via segment()), WiFi en pointilles ronds ;
       legende « Cables par reseau » placee sous les appareils. Lien sans adresse connue : gris.
     - reseau.css : .rv-lien-gaine, .rv-legende-*, nom en currentColor ; langue-en.js : « Câbles par réseau ».
+
+78. SCENE A LUTINS, COMME SCRATCH (dec. 2026, demande de l'utilisateur : « le même type d'interaction qu'avec
+    Scratch » ; maquette B validee : vue « Scène » du menu Affichage)
+    - scene.js (nouveau) : scene 480 x 360 (x -240..240, y -180..180, direction 90 = droite), 6 lutins originaux a deux
+      costumes (TS-Bot, Balle, Étoile, Fusée, Poisson, Papillon), 5 arriere-plans (Prairie, Espace, Océan, Ville, Uni),
+      bulles « dire » / « penser », vignette micro:bit (LED recopiees, boutons A et B transmis a la carte), fiche du lutin
+      choisi (x, y, montre, taille, direction), liste des lutins (+ pour en ajouter), carte de l'arriere-plan (clic : suivant).
+      Sur la scene : clic sur un lutin = il devient le lutin choisi (valeur par defaut des blocs de la palette) et
+      l'evenement « quand le lutin est cliqué » part ; touches du clavier quand la scene a le focus.
+    - un.js : categorie « Scène » (Mouvement, Apparence, Événements de la scène, Capteurs de la scène), 23 blocs. Pilote
+      Python « scene » (classe _Lutin : etat, rebond, contacts) : garde par le simulateur, sans effet visible sur la carte
+      (_scene_ecran vide). Gestionnaires on_scene_clic_<lutin>, on_scene_touche_<touche>, on_scene_contact_<lutin>_<autre>
+      appeles par _scene_traiter() (entree de GESTIONNAIRES). File du simulateur : action { type: 'scene' } (glisser et
+      « dire pendant » font attendre la file).
+    - index.html : HTML et CSS de la vue (#scene-cadre), substituts _scene_ecran / _scene_evenements / _scene_touche ;
+      bandeau.js : vue « scene » ; app.spec : scene.js embarque ; langue-en.js : libelles anglais.
+    - TS-Bot (avatar Technologie Services, SVG v3 fournis par l'utilisateur, sans le fond rond) : lutin par defaut ;
+      costume 1 = neutre, costume 2 = mi-pas de « marche-droite ». Style de rotation « gauche-droite » (maquette B) : il
+      se retourne en miroir quand sa direction est negative, sans jamais tourner la tete en bas.
+    - Costumes de TS-Bot (dec. 2026, demande de l'utilisateur : tous les costumes du zip TS-Bot v3) : 22 costumes,
+      les 11 etats en theme clair (1 neutre, 2 marche a droite, 3 marche a gauche, 4 course a droite, 5 course a gauche,
+      6 saut, 7 connectee, 8 reflexion, 9 succes, 10 erreur, 11 veille) puis les memes en theme sombre (12 a 22).
+      Generes depuis les SVG fixes du zip (fond rond et ombre au sol retires) : tableau TSBOT_COSTUMES de scene.js.
+      Les autres lutins gardent deux costumes. Bloc « basculer sur » : menu des costumes du lutin choisi dans le bloc
+      (noms pour TS-Bot) ; « le costume suivant » parcourt tous les costumes puis revient au premier (pilote :
+      nb_costumes, 4e valeur de _SCENE_DEPART).
+    - Vitesse comme Scratch (dec. 2026, demande de l'utilisateur) : dans le simulateur, un tour de boucle qui dessine sur
+      la scene dure au moins 1/30 s (simu_lancerTours, DUREE_IMAGE_SCENE). « avancer de 4 pas » dans « répéter
+      indéfiniment » : environ 120 pixels par seconde, comme Scratch. Programmes sans bloc « Scène » : non ralentis.
+    - Analyse du bouton « Réinitialiser » : pas de defaut (6 relances sur 6, programme arrete ou en cours) ; les echecs vus
+      venaient des essais (apercu masque, clic avant la mise a jour du code par Blockly).
+    - Lutins deplaces a la souris (dec. 2026, demande de l'utilisateur) : clic bref = « quand le lutin est cliqué » ;
+      au-dela de 4 pixels, glisser. La position lachee devient la position de depart (memorisee par le navigateur, cle
+      easybloc_scene_departs, reprise dans _SCENE_DEPART du code Python) ; programme en cours : evenement « deplace_… »
+      lu par _scene_traiter(), qui met a jour x et y du lutin.
+    - Vue « Simulation, périphériques et scène » (data-vue="tout", maquette B choisie) : carte ou montage en haut, scene
+      dessous sans vignette, puis les boutons et le tableau des peripheriques. Colonne etroite : la carte de
+      l'arriere-plan passe sous la fiche du lutin.

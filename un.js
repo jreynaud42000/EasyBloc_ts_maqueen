@@ -3945,6 +3945,365 @@ try {
 
 
     // ======================================================================
+    // SCENE A LUTINS (dec. 2026, demande de l'utilisateur : « le même type d'interaction qu'avec Scratch », maquette B)
+    // ======================================================================
+    // Les lutins et les arriere-plans sont dessines par scene.js (vue « Scène » du menu Affichage). Ces blocs produisent
+    // un pilote Python « scene » qui tient l'etat des lutins et appelle _scene_ecran(...) : sans effet sur la carte (elle
+    // n'a pas d'ecran), dessin dans le simulateur (index.html remplace _scene_ecran). Evenements de la scene (clic sur un
+    // lutin, touche du clavier, contact) : gestionnaires on_scene_..., appeles par _scene_traiter() a chaque tour.
+    const COULEUR_SCENE = '#2563EB';
+    const SCENE = () => window.EB_scene || { LUTINS: [{ id: 'TSBot', nom: 'TS-Bot', x: 0, y: 0, r: 45 }], FONDS: [{ id: 'Prairie', nom: 'Prairie' }], TOUCHES: [['espace', ' ']], idTouche: k => k, lutinChoisi: () => 'TSBot' };
+    const menuLutin = () => new Blockly.FieldDropdown(() => SCENE().LUTINS.map(l => [l.nom, l.id]));
+    const menuAutre = (bord) => new Blockly.FieldDropdown(() => (bord ? [['le bord', 'bord']] : []).concat(SCENE().LUTINS.map(l => [l.nom, l.id])));
+    const menuTouche = () => new Blockly.FieldDropdown(() => SCENE().TOUCHES.map(([nom, k]) => [nom, SCENE().idTouche(k)]));
+    /** Bloc d'instruction de la scene : « [lutin] texte… », lutin choisi sur la scene par defaut. */
+    function blocScene(type, construire, tooltip, opts) {
+        opts = opts || {};
+        Blockly.Blocks[type] = { init: function() {
+            construire.call(this);
+            if (this.getField('LUTIN')) { const choisi = SCENE().lutinChoisi(); if (SCENE().LUTINS.some(l => l.id === choisi)) this.setFieldValue(choisi, 'LUTIN'); }
+            this.setInputsInline(true);
+            if (opts.sortie) this.setOutput(true, opts.sortie);
+            else if (!opts.chapeau) { this.setPreviousStatement(true, null); this.setNextStatement(true, null); }
+            this.setColour(COULEUR_SCENE);
+            this.setTooltip(tooltip + (opts.chapeau ? '' : ' Simulateur seulement : la carte n\'a pas d\'écran, ce bloc n\'y fait rien de visible.'));
+        }};
+    }
+    function piloteScene() {
+        importerMicrobit();
+        const depart = SCENE().LUTINS.map(l => "'" + l.id + "': (" + l.x + ', ' + l.y + ', ' + l.r + ', ' + l.costumes.length + ')').join(', ');
+        pilote('scene', [
+            '# Scène à lutins : elle n\'existe que dans le simulateur EasyBloc (la carte n\'a pas d\'écran).',
+            '# Sur la carte, ces lignes tiennent seulement les positions à jour, sans rien afficher.',
+            'import math',
+            'import random',
+            'try:',
+            '    _scene_ecran',
+            'except NameError:',
+            '    def _scene_ecran(*args): pass',
+            '    def _scene_evenements(): return \'\'',
+            '    def _scene_touche(nom): return False',
+            '_SCENE_DEPART = {' + depart + '}',
+            '',
+            'def _scene_angle(d):',
+            '    return (d + 179) % 360 - 179',
+            '',
+            'class _Lutin:',
+            '    def __init__(self, nom):',
+            '        d = _SCENE_DEPART.get(nom, (0, 0, 30, 2))',
+            '        self.nom = nom',
+            '        self.x = d[0]',
+            '        self.y = d[1]',
+            '        self.r = d[2]',
+            '        self.nb_costumes = d[3]',
+            '        self.direction = 90',
+            '        self.taille = 100',
+            '        self.costume = 1',
+            '        self.visible = True',
+            '    def dessiner(self, duree=0):',
+            '        _scene_ecran(\'etat\', self.nom, self.x, self.y, self.direction, self.taille, self.costume, self.visible, duree)',
+            '    def rayon(self):',
+            '        return self.r * self.taille / 100',
+            '    def borner(self):',
+            '        self.x = max(-240, min(240, self.x))',
+            '        self.y = max(-180, min(180, self.y))',
+            '    def avancer(self, n):',
+            '        a = math.radians(self.direction)',
+            '        self.x += n * math.sin(a)',
+            '        self.y += n * math.cos(a)',
+            '        self.borner()',
+            '        self.dessiner()',
+            '    def tourner(self, d):',
+            '        self.direction = _scene_angle(self.direction + d)',
+            '        self.dessiner()',
+            '    def aller(self, x, y, duree=0):',
+            '        self.x = x',
+            '        self.y = y',
+            '        self.borner()',
+            '        self.dessiner(int(duree * 1000))',
+            '    def aller_vers(self, cible):',
+            '        if cible == \'_aleatoire\':',
+            '            self.aller(random.randint(-240, 240), random.randint(-180, 180))',
+            '        elif cible == \'_centre\':',
+            '            self.aller(0, 0)',
+            '        else:',
+            '            o = _scene_lutin(cible)',
+            '            self.aller(o.x, o.y)',
+            '    def orienter(self, d):',
+            '        self.direction = _scene_angle(d)',
+            '        self.dessiner()',
+            '    def orienter_vers(self, autre):',
+            '        o = _scene_lutin(autre)',
+            '        if o is not self:',
+            '            self.orienter(math.degrees(math.atan2(o.x - self.x, o.y - self.y)))',
+            '    def rebondir(self):',
+            '        r = self.rayon()',
+            '        a = math.radians(self.direction)',
+            '        dx = math.sin(a)',
+            '        dy = math.cos(a)',
+            '        change = False',
+            '        if (self.x - r < -240 and dx < 0) or (self.x + r > 240 and dx > 0):',
+            '            dx = -dx',
+            '            change = True',
+            '        if (self.y - r < -180 and dy < 0) or (self.y + r > 180 and dy > 0):',
+            '            dy = -dy',
+            '            change = True',
+            '        if change:',
+            '            self.direction = _scene_angle(math.degrees(math.atan2(dx, dy)))',
+            '            self.x = max(-240 + r, min(240 - r, self.x))',
+            '            self.y = max(-180 + r, min(180 - r, self.y))',
+            '            self.dessiner()',
+            '    def dire(self, texte, mode, duree=0):',
+            '        _scene_ecran(\'dire\', self.nom, texte, mode, int(duree * 1000))',
+            '    def changer_costume(self, c):',
+            '        self.costume = self.costume % self.nb_costumes + 1 if c == 0 else max(1, min(self.nb_costumes, c))',
+            '        self.dessiner()',
+            '    def regler_taille(self, t):',
+            '        self.taille = max(10, min(300, t))',
+            '        self.dessiner()',
+            '    def montrer(self, v):',
+            '        self.visible = v',
+            '        self.dessiner()',
+            '    def touche_bord(self):',
+            '        r = self.rayon()',
+            '        return self.visible and (abs(self.x) + r >= 240 or abs(self.y) + r >= 180)',
+            '    def touche(self, autre):',
+            '        if autre == \'bord\':',
+            '            return self.touche_bord()',
+            '        o = _scene_lutin(autre)',
+            '        if o is self or not (self.visible and o.visible):',
+            '            return False',
+            '        s = (self.rayon() + o.rayon()) * 0.85',
+            '        return (self.x - o.x) ** 2 + (self.y - o.y) ** 2 < s * s',
+            '',
+            '_scene_lutins = {}',
+            'def _scene_lutin(nom):',
+            '    if nom not in _scene_lutins:',
+            '        _scene_lutins[nom] = _Lutin(nom)',
+            '    return _scene_lutins[nom]',
+            '',
+            'def _scene_fond(nom):',
+            '    _scene_ecran(\'fond\', nom)',
+            '',
+            '# Evenements de la scene, lus a chaque tour : clics et touches (simulateur), contacts (fronts montants).',
+            '_scene_contacts = {}',
+            'def _scene_traiter():',
+            '    g = globals()',
+            '    for ev in str(_scene_evenements()).split(\'|\'):',
+            '        if ev.startswith(\'deplace_\'):',
+            '            n, x, y = ev[8:].split(\'_\')',
+            '            l = _scene_lutin(n)',
+            '            l.x = int(x)',
+            '            l.y = int(y)',
+            '            continue',
+            '        f = g.get(\'on_scene_\' + ev) if ev else None',
+            '        if f:',
+            '            f()',
+            '    for nom in [n for n in g if n.startswith(\'on_scene_contact_\')]:',
+            '        a, b = nom[17:].split(\'_\', 1)',
+            '        c = _scene_lutin(a).touche(b)',
+            '        if c and not _scene_contacts.get(nom):',
+            '            g[nom]()',
+            '        _scene_contacts[nom] = c',
+        ]);
+    }
+    const lutinPy = block => "_scene_lutin('" + block.getFieldValue('LUTIN') + "')";
+    const nombreScene = (block, nom, defaut) => P.valueToCode(block, nom, P.ORDER_NONE) || defaut;
+
+    // --- Mouvement
+    blocScene('scene_avancer', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('N').setCheck('Number').appendField('avancer de');
+        this.appendDummyInput().appendField('pas');
+    }, 'Avance le lutin dans sa direction (90 = vers la droite, 0 = vers le haut).');
+    P.forBlock['scene_avancer'] = b => { piloteScene(); return lutinPy(b) + '.avancer(' + nombreScene(b, 'N', '10') + ')\n'; };
+
+    blocScene('scene_tourner', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('tourner')
+            .appendField(new Blockly.FieldDropdown([['↻ à droite', '1'], ['↺ à gauche', '-1']]), 'SENS');
+        this.appendValueInput('N').setCheck('Number').appendField('de');
+        this.appendDummyInput().appendField('degrés');
+    }, 'Fait tourner le lutin sur lui-même.');
+    P.forBlock['scene_tourner'] = b => {
+        piloteScene();
+        const n = nombreScene(b, 'N', '15');
+        return lutinPy(b) + '.tourner(' + (b.getFieldValue('SENS') === '-1' ? '-(' + n + ')' : n) + ')\n';
+    };
+
+    blocScene('scene_aller_xy', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('X').setCheck('Number').appendField('aller à x :');
+        this.appendValueInput('Y').setCheck('Number').appendField('y :');
+    }, 'Place le lutin au point (x ; y) : x de -240 à 240, y de -180 à 180, le centre de la scène est (0 ; 0).');
+    P.forBlock['scene_aller_xy'] = b => { piloteScene(); return lutinPy(b) + '.aller(' + nombreScene(b, 'X', '0') + ', ' + nombreScene(b, 'Y', '0') + ')\n'; };
+
+    blocScene('scene_aller_vers', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('aller à')
+            .appendField(new Blockly.FieldDropdown(() => [['position aléatoire', '_aleatoire'], ['centre de la scène', '_centre']]
+                .concat(SCENE().LUTINS.map(l => [l.nom, l.id]))), 'CIBLE');
+    }, 'Place le lutin au hasard sur la scène, au centre, ou sur un autre lutin.');
+    P.forBlock['scene_aller_vers'] = b => { piloteScene(); return lutinPy(b) + ".aller_vers('" + b.getFieldValue('CIBLE') + "')\n"; };
+
+    blocScene('scene_glisser', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('S').setCheck('Number').appendField('glisser en');
+        this.appendValueInput('X').setCheck('Number').appendField('s à x :');
+        this.appendValueInput('Y').setCheck('Number').appendField('y :');
+    }, 'Déplace le lutin en douceur jusqu\'au point (x ; y), en autant de secondes.');
+    P.forBlock['scene_glisser'] = b => {
+        piloteScene();
+        return lutinPy(b) + '.aller(' + nombreScene(b, 'X', '0') + ', ' + nombreScene(b, 'Y', '0') + ', ' + nombreScene(b, 'S', '1') + ')\n';
+    };
+
+    blocScene('scene_orienter', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('D').setCheck('Number').appendField("s'orienter à");
+    }, 'Direction du lutin en degrés : 90 = droite, -90 = gauche, 0 = haut, 180 = bas.');
+    P.forBlock['scene_orienter'] = b => { piloteScene(); return lutinPy(b) + '.orienter(' + nombreScene(b, 'D', '90') + ')\n'; };
+
+    blocScene('scene_orienter_vers', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField("s'orienter vers").appendField(menuAutre(false), 'AUTRE');
+    }, 'Tourne le lutin vers un autre lutin.');
+    P.forBlock['scene_orienter_vers'] = b => { piloteScene(); return lutinPy(b) + ".orienter_vers('" + b.getFieldValue('AUTRE') + "')\n"; };
+
+    blocScene('scene_ajouter_xy', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('N').setCheck('Number').appendField('ajouter');
+        this.appendDummyInput().appendField('à').appendField(new Blockly.FieldDropdown([['x', 'x'], ['y', 'y']]), 'AXE');
+    }, 'Déplace le lutin horizontalement (x) ou verticalement (y). Un nombre négatif va à gauche ou vers le bas.');
+    P.forBlock['scene_ajouter_xy'] = b => {
+        piloteScene();
+        const l = lutinPy(b), n = nombreScene(b, 'N', '10');
+        return b.getFieldValue('AXE') === 'x' ? l + '.aller(' + l + '.x + ' + n + ', ' + l + '.y)\n' : l + '.aller(' + l + '.x, ' + l + '.y + ' + n + ')\n';
+    };
+
+    blocScene('scene_mettre_xy', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('mettre')
+            .appendField(new Blockly.FieldDropdown([['x', 'x'], ['y', 'y']]), 'AXE');
+        this.appendValueInput('N').setCheck('Number').appendField('à');
+    }, 'Change seulement x ou seulement y.');
+    P.forBlock['scene_mettre_xy'] = b => {
+        piloteScene();
+        const l = lutinPy(b), n = nombreScene(b, 'N', '0');
+        return b.getFieldValue('AXE') === 'x' ? l + '.aller(' + n + ', ' + l + '.y)\n' : l + '.aller(' + l + '.x, ' + n + ')\n';
+    };
+
+    blocScene('scene_rebondir', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('rebondir si le bord est atteint');
+    }, 'Si le lutin touche un bord de la scène, il repart dans l\'autre sens. À mettre dans « répéter indéfiniment » après « avancer ».');
+    P.forBlock['scene_rebondir'] = b => { piloteScene(); return lutinPy(b) + '.rebondir()\n'; };
+
+    blocScene('scene_valeur', function() {
+        this.appendDummyInput().appendField(new Blockly.FieldDropdown([['abscisse x', 'x'], ['ordonnée y', 'y'], ['direction', 'direction'], ['taille', 'taille']]), 'VALEUR')
+            .appendField('de').appendField(menuLutin(), 'LUTIN');
+    }, 'Position, direction ou taille (en %) du lutin.', { sortie: 'Number' });
+    P.forBlock['scene_valeur'] = b => { piloteScene(); return ['round(' + lutinPy(b) + '.' + b.getFieldValue('VALEUR') + ')', P.ORDER_FUNCTION_CALL]; };
+
+    // --- Apparence
+    const menuDire = () => new Blockly.FieldDropdown([['dire', 'dire'], ['penser', 'penser']]);
+    blocScene('scene_dire', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField(menuDire(), 'MODE');
+        this.appendValueInput('TEXTE');
+    }, 'Affiche une bulle au-dessus du lutin, jusqu\'à la prochaine bulle. Un texte vide efface la bulle.');
+    P.forBlock['scene_dire'] = b => { piloteScene(); return lutinPy(b) + '.dire(str(' + (P.valueToCode(b, 'TEXTE', P.ORDER_NONE) || "''") + "), '" + b.getFieldValue('MODE') + "')\n"; };
+
+    blocScene('scene_dire_duree', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField(menuDire(), 'MODE');
+        this.appendValueInput('TEXTE');
+        this.appendValueInput('S').setCheck('Number').appendField('pendant');
+        this.appendDummyInput().appendField('secondes');
+    }, 'Affiche une bulle au-dessus du lutin pendant quelques secondes ; le programme attend la fin.');
+    P.forBlock['scene_dire_duree'] = b => {
+        piloteScene();
+        return lutinPy(b) + '.dire(str(' + (P.valueToCode(b, 'TEXTE', P.ORDER_NONE) || "''") + "), '" + b.getFieldValue('MODE') + "', " + nombreScene(b, 'S', '2') + ')\n';
+    };
+
+    // Costumes du lutin choisi dans le bloc (déc. 2026) : deux pour la plupart des lutins, 22 nommés pour TS-Bot.
+    const optionsCostumes = idLutin => {
+        const l = SCENE().LUTINS.find(x => x.id === idLutin) || SCENE().LUTINS[0];
+        return [['le costume suivant', '0']].concat((l.costumes || [0, 0]).map((c, i) =>
+            [l.nomsCostumes ? 'le costume ' + (i + 1) + ' : ' + l.nomsCostumes[i] : 'le costume ' + (i + 1), String(i + 1)]));
+    };
+    blocScene('scene_costume', function() {
+        const bloc = this;
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('basculer sur')
+            .appendField(new Blockly.FieldDropdown(function() {
+                const b = (this && this.getSourceBlock && this.getSourceBlock()) || bloc;
+                return optionsCostumes(b && b.getFieldValue('LUTIN'));
+            }), 'COSTUME');
+        // Lutin changé : un costume qu'il n'a pas (n° 15 pour la Balle) revient au « costume suivant ».
+        this.getField('LUTIN').setValidator(function(id) {
+            const l = SCENE().LUTINS.find(x => x.id === id);
+            if (l && Number(bloc.getFieldValue('COSTUME')) > l.costumes.length) setTimeout(() => bloc.setFieldValue('0', 'COSTUME'));
+            return id;
+        });
+    }, 'Change le dessin du lutin. TS-Bot a 22 costumes (neutre, marche, course, saut, émotions, en clair et en sombre) ; les autres lutins en ont deux. « Le costume suivant » passe au costume d\'après, puis revient au premier : les alterner donne l\'impression qu\'il marche, nage ou vole.');
+    P.forBlock['scene_costume'] = b => { piloteScene(); return lutinPy(b) + '.changer_costume(' + b.getFieldValue('COSTUME') + ')\n'; };
+
+    blocScene('scene_fond', function() {
+        this.appendDummyInput().appendField("basculer sur l'arrière-plan")
+            .appendField(new Blockly.FieldDropdown(() => SCENE().FONDS.map(f => [f.nom, f.id])), 'FOND');
+    }, 'Change le décor de la scène.');
+    P.forBlock['scene_fond'] = b => { piloteScene(); return "_scene_fond('" + b.getFieldValue('FOND') + "')\n"; };
+
+    blocScene('scene_taille_ajouter', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('N').setCheck('Number').appendField('ajouter');
+        this.appendDummyInput().appendField('à la taille');
+    }, 'Agrandit (nombre positif) ou rapetisse (négatif) le lutin. Taille de 10 à 300 %.');
+    P.forBlock['scene_taille_ajouter'] = b => { piloteScene(); const l = lutinPy(b); return l + '.regler_taille(' + l + '.taille + ' + nombreScene(b, 'N', '10') + ')\n'; };
+
+    blocScene('scene_taille_mettre', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('N').setCheck('Number').appendField('mettre la taille à');
+        this.appendDummyInput().appendField('%');
+    }, 'Taille du lutin en pour cent : 100 = taille normale, de 10 à 300.');
+    P.forBlock['scene_taille_mettre'] = b => { piloteScene(); return lutinPy(b) + '.regler_taille(' + nombreScene(b, 'N', '100') + ')\n'; };
+
+    blocScene('scene_montrer', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN')
+            .appendField(new Blockly.FieldDropdown([['montrer', 'True'], ['cacher', 'False']]), 'ACTION');
+    }, 'Fait apparaître ou disparaître le lutin. Un lutin caché ne touche rien.');
+    P.forBlock['scene_montrer'] = b => { piloteScene(); return lutinPy(b) + '.montrer(' + b.getFieldValue('ACTION') + ')\n'; };
+
+    // --- Evenements (chapeaux, comme « lorsque le bouton A est pressé »)
+    function chapeauScene(type, construire, tooltip, nomGestionnaire) {
+        blocScene(type, function() { construire.call(this); this.appendStatementInput('DO').setCheck(null); }, tooltip, { chapeau: true });
+        P.forBlock[type] = b => { piloteScene(); return declarerGestionnaire(nomGestionnaire(b), P.statementToCode(b, 'DO')); };
+    }
+    chapeauScene('scene_quand_clic', function() {
+        this.appendDummyInput().appendField('quand le lutin').appendField(menuLutin(), 'LUTIN').appendField('est cliqué');
+    }, 'Se déclenche à chaque clic sur ce lutin, dans la scène du simulateur.', b => 'on_scene_clic_' + b.getFieldValue('LUTIN'));
+    chapeauScene('scene_quand_touche', function() {
+        this.appendDummyInput().appendField('quand la touche').appendField(menuTouche(), 'TOUCHE').appendField('est pressée');
+    }, 'Se déclenche quand on appuie sur cette touche du clavier. Cliquez d\'abord sur la scène pour qu\'elle reçoive le clavier.',
+    b => 'on_scene_touche_' + b.getFieldValue('TOUCHE'));
+    chapeauScene('scene_quand_contact', function() {
+        this.appendDummyInput().appendField('quand le lutin').appendField(menuLutin(), 'LUTIN').appendField('touche').appendField(menuAutre(true), 'AUTRE');
+    }, 'Se déclenche une fois au moment où le lutin touche le bord de la scène ou un autre lutin.',
+    b => 'on_scene_contact_' + b.getFieldValue('LUTIN') + '_' + b.getFieldValue('AUTRE'));
+
+    // --- Capteurs
+    blocScene('scene_touche_bool', function() {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('touche').appendField(menuAutre(true), 'AUTRE').appendField('?');
+    }, 'Vrai si le lutin touche le bord de la scène ou l\'autre lutin.', { sortie: 'Boolean' });
+    P.forBlock['scene_touche_bool'] = b => { piloteScene(); return [lutinPy(b) + ".touche('" + b.getFieldValue('AUTRE') + "')", P.ORDER_FUNCTION_CALL]; };
+
+    blocScene('scene_touche_pressee', function() {
+        this.appendDummyInput().appendField('touche').appendField(menuTouche(), 'TOUCHE').appendField('pressée ?');
+    }, 'Vrai tant que cette touche du clavier est enfoncée (la scène doit avoir été cliquée).', { sortie: 'Boolean' });
+    P.forBlock['scene_touche_pressee'] = b => { piloteScene(); return ["_scene_touche('" + b.getFieldValue('TOUCHE') + "')", P.ORDER_FUNCTION_CALL]; };
+
+    // Lutins utilises par le programme : ce sont eux que la scene montre (scene.js).
+    window.sceneLutinsDuProgramme = function(ws) {
+        const ids = [];
+        ws.getAllBlocks(false).filter(b => b.type.startsWith('scene_') && !b.isInsertionMarker())
+            .forEach(b => ['LUTIN', 'AUTRE', 'CIBLE'].forEach(c => { const v = b.getField(c) && b.getFieldValue(c); if (v) ids.push(v); }));
+        return ids;
+    };
+
+
+    // ======================================================================
     // NUMERO D'EXEMPLAIRE DES CARTES KITRONIK ET DES KITS (dec. 2026, demande de l'utilisateur : jusqu'a 3 exemplaires)
     // ======================================================================
     // Chaque bloc de ces modules recoit un menu « numero » (1 a 3 ; champ FEU pour la STOP:bit, NUM pour les autres),
@@ -7305,6 +7664,11 @@ try {
         'Graphique': '#9B0046',   // couleur de la R4 WiFi (harmonisation dec. 2026 ; avant : #8E1B3A)
         'Kitronik': '#6B7280',
         'Technologie Services': '#C2410C',   // kits Technologie Services (dec. 2026)
+        'Scène': '#2563EB',                   // scene a lutins (scene.js, dec. 2026)
+        'Mouvement': '#2563EB',
+        'Apparence': '#2563EB',
+        'Événements de la scène': '#2563EB',
+        'Capteurs de la scène': '#2563EB',
         'Pergola': '#C2410C',
         'Portail': '#C2410C',
         "Porte d'entrée": '#C2410C',
@@ -7346,7 +7710,7 @@ try {
     // Servos (demandes de l'utilisateur, nov. 2026).
     // Kitronik, Robots et Technologie Services : en dernier, apres IA, par ordre alphabetique (demande de l'utilisateur,
     // dec. 2026 ; regroupement et tri faits dans reordonnerToolbox).
-    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos / Moteurs C.C.', 'Cartes d\'extension', 'Grove',
+    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos / Moteurs C.C.', 'Cartes d\'extension', 'Grove', 'Scène',
                               'Variables', 'Maths', 'Texte', 'Fonctions', 'Listes', 'Graphique', 'IA'];
     const CATEGORIES_FIN = ['Kitronik', 'Robots', 'Technologie Services'];
     const NOMS_ROBOTS = ['Maqueen Plus', 'Maqueen Lite', 'Kitrobot v2', 'LiDAR'];   // regroupes dans « Robots »
@@ -8057,6 +8421,57 @@ try {
             ]
           },
           {
+            // Scene a lutins (scene.js, dec. 2026) : vue « Scène » du menu Affichage du simulateur.
+            "kind": "category", "name": "Scène", "colour": "#2563EB",
+            "contents": [
+            {
+              "kind": "category", "name": "Mouvement", "colour": "#2563EB",
+              "contents": [
+                { "kind": "label", "text": "Les lutins sont sur la scène : menu Affichage > Scène (lutins)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "scene_avancer", "inputs": { "N": { "shadow": { "type": "math_number", "fields": { "NUM": "10" } } } } },
+                { "kind": "block", "type": "scene_tourner", "inputs": { "N": { "shadow": { "type": "math_number", "fields": { "NUM": "15" } } } } },
+                { "kind": "block", "type": "scene_aller_vers" },
+                { "kind": "block", "type": "scene_aller_xy", "inputs": { "X": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "Y": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+                { "kind": "block", "type": "scene_glisser", "inputs": { "S": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } }, "X": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "Y": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+                { "kind": "block", "type": "scene_orienter", "inputs": { "D": { "shadow": { "type": "math_number", "fields": { "NUM": "90" } } } } },
+                { "kind": "block", "type": "scene_orienter_vers" },
+                { "kind": "block", "type": "scene_ajouter_xy", "inputs": { "N": { "shadow": { "type": "math_number", "fields": { "NUM": "10" } } } } },
+                { "kind": "block", "type": "scene_mettre_xy", "inputs": { "N": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+                { "kind": "block", "type": "scene_rebondir" },
+                { "kind": "block", "type": "scene_valeur" }
+              ]
+            },
+            {
+              "kind": "category", "name": "Apparence", "colour": "#2563EB",
+              "contents": [
+                { "kind": "block", "type": "scene_dire_duree", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } }, "S": { "shadow": { "type": "math_number", "fields": { "NUM": "2" } } } } },
+                { "kind": "block", "type": "scene_dire", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } },
+                { "kind": "block", "type": "scene_costume" },
+                { "kind": "block", "type": "scene_fond" },
+                { "kind": "block", "type": "scene_taille_ajouter", "inputs": { "N": { "shadow": { "type": "math_number", "fields": { "NUM": "10" } } } } },
+                { "kind": "block", "type": "scene_taille_mettre", "inputs": { "N": { "shadow": { "type": "math_number", "fields": { "NUM": "100" } } } } },
+                { "kind": "block", "type": "scene_montrer" }
+              ]
+            },
+            {
+              "kind": "category", "name": "Événements de la scène", "colour": "#2563EB",
+              "contents": [
+                { "kind": "block", "type": "scene_quand_clic" },
+                { "kind": "block", "type": "scene_quand_touche" },
+                { "kind": "block", "type": "scene_quand_contact" }
+              ]
+            },
+            {
+              "kind": "category", "name": "Capteurs de la scène", "colour": "#2563EB",
+              "contents": [
+                { "kind": "block", "type": "scene_touche_bool" },
+                { "kind": "block", "type": "scene_touche_pressee" },
+                { "kind": "block", "type": "scene_valeur" }
+              ]
+            }
+            ]
+          },
+          {
             // 37 blocs dans un seul tiroir demandaient plus de deux ecrans de
             // defilement : les derniers etaient introuvables en pratique. Un
             // sous-menu par module, chacun tenant d'un coup d'oeil.
@@ -8520,6 +8935,16 @@ try {
 
     const TOOLBOX_ORIGINAL = cloneProfond(window.workspace.options.languageTree.contents);
 
+    // Scene a lutins (scene.js) : la scene montre les lutins des blocs « Scène » du programme.
+    let minuteurScene = null;
+    const majScene = () => { if (window.EB_scene) window.EB_scene.majLutinsUtilises(window.sceneLutinsDuProgramme(window.workspace)); };
+    window.workspace.addChangeListener(e => {
+        if (e.isUiEvent) return;
+        clearTimeout(minuteurScene);
+        minuteurScene = setTimeout(majScene, 150);
+    });
+    majScene();
+
     // Sous-menus masques la premiere fois que l'admin les rencontre (avant
     // toute config sauvegardee pour ce parent). Rien aujourd'hui — le DHT11 et
     // le DHT22 vivent dans « Environnement » (Grove), visibles comme le
@@ -8611,23 +9036,49 @@ try {
     // « parDefaut: false » : extension de materiel, absente de la colonne tant que l'utilisateur ne l'a pas ajoutee
     // (comme dans MakeCode). Son ajout est retenu sous une seconde cle (CLE_EXTENSIONS_AJOUTEES).
     const EXTENSIONS = [
-        // adminSeulement (dec. 2026) : carte proposee seulement en mode administrateur (Ctrl+Alt+Maj+A).
-        { nom: 'STOP:bit', desc: 'Feu tricolore Kitronik STOP:bit : rouge (P0), orange (P1) et vert (P2).', parDefaut: false, adminSeulement: true },
-        { nom: 'LAMP:bit', desc: 'Lampadaire Kitronik LAMP:bit : lampe (P0) et capteur de lumière (P1).', parDefaut: false, adminSeulement: true },
-        { nom: 'ACCESS:bit', desc: 'Barrière Kitronik ACCESS:bit : servomoteur (P0) et buzzer (P1).', parDefaut: false, adminSeulement: true },
-        { nom: 'Pergola', desc: 'Kit pergola micro:bit Technologie Services : lames orientables (servomoteur P2), éclairage à 10 LED (P1) et capteur de pluie (P0).', parDefaut: false, adminSeulement: true },
-        { nom: 'Portail', desc: 'Kit portail à bras articulé Technologie Services : un servomoteur (P0) ouvre et ferme le vantail par un pignon, un secteur denté et une biellette.', parDefaut: false, adminSeulement: true },
-        { nom: "Porte d'entrée", desc: "Kit système domotique porte d'entrée Technologie Services : la boussole de la micro:bit sent l'aimant de la porte, un détecteur de mouvement (P1) voit les passages.", parDefaut: false, adminSeulement: true },
+        // reserve (dec. 2026, demande de l'utilisateur) : carte proposee seulement apres le code d'acces de son groupe, tape
+        // dans la fenetre Extensions (« J'ai un code… ») : « kitronik » pour les cartes Kitronik, « ts42 » pour les kits
+        // Technologie Services. Remplace le mode administrateur (Ctrl+Alt+Maj+A) pour ces cartes.
+        { nom: 'STOP:bit', desc: 'Feu tricolore Kitronik STOP:bit : rouge (P0), orange (P1) et vert (P2).', parDefaut: false, reserve: 'kitronik' },
+        { nom: 'LAMP:bit', desc: 'Lampadaire Kitronik LAMP:bit : lampe (P0) et capteur de lumière (P1).', parDefaut: false, reserve: 'kitronik' },
+        { nom: 'ACCESS:bit', desc: 'Barrière Kitronik ACCESS:bit : servomoteur (P0) et buzzer (P1).', parDefaut: false, reserve: 'kitronik' },
+        { nom: 'Pergola', desc: 'Kit pergola micro:bit Technologie Services : lames orientables (servomoteur P2), éclairage à 10 LED (P1) et capteur de pluie (P0).', parDefaut: false, reserve: 'ts' },
+        { nom: 'Portail', desc: 'Kit portail à bras articulé Technologie Services : un servomoteur (P0) ouvre et ferme le vantail par un pignon, un secteur denté et une biellette.', parDefaut: false, reserve: 'ts' },
+        { nom: "Porte d'entrée", desc: "Kit système domotique porte d'entrée Technologie Services : la boussole de la micro:bit sent l'aimant de la porte, un détecteur de mouvement (P1) voit les passages.", parDefaut: false, reserve: 'ts' },
         { nom: 'IoT:bit', desc: 'Carte ELECFREAKS IoT:bit : WiFi, ThingSpeak et MQTT, buzzer (P0) et horloge.', parDefaut: false },
-        // Robots (dec. 2026, demande de l'utilisateur) : actives au depart ; tiroirs de la categorie « Robots », qui disparait
+        // Robots (dec. 2026, demande de l'utilisateur) : cartes reservees au code « robots » (ou « tout »), absentes
+        // de la colonne tant qu'elles ne sont pas ajoutees ; tiroirs de la categorie « Robots », qui disparait
         // quand les quatre sont retires (comme « Kitronik »). Puce a la couleur de « Robots ».
-        { nom: 'Maqueen Plus', desc: 'Robot DFRobot Maqueen Plus V3 : moteurs, capteurs de ligne, phares et LED, ultrason, suiveur de ligne, PID et télécommande infrarouge.', puce: 'Robots' },
-        { nom: 'Maqueen Lite', desc: 'Robot DFRobot Maqueen Lite : moteurs, distance (ultrason), capteurs de ligne, LED et servomoteurs.', puce: 'Robots' },
-        { nom: 'Kitrobot v2', desc: 'Robot Kitrobot v2 : déplacement, détection (distance, ligne), buzzer et LED RGB.', puce: 'Robots' },
-        { nom: 'LiDAR', desc: 'Capteur LiDAR : distances tout autour du robot, évitement d\'obstacle.', puce: 'Robots' },
+        { nom: 'Maqueen Plus', desc: 'Robot DFRobot Maqueen Plus V3 : moteurs, capteurs de ligne, phares et LED, ultrason, suiveur de ligne, PID et télécommande infrarouge.', puce: 'Robots', parDefaut: false, reserve: 'robots' },
+        { nom: 'Maqueen Lite', desc: 'Robot DFRobot Maqueen Lite : moteurs, distance (ultrason), capteurs de ligne, LED et servomoteurs.', puce: 'Robots', parDefaut: false, reserve: 'robots' },
+        { nom: 'Kitrobot v2', desc: 'Robot Kitrobot v2 : déplacement, détection (distance, ligne), buzzer et LED RGB.', puce: 'Robots', parDefaut: false, reserve: 'robots' },
+        { nom: 'LiDAR', desc: 'Capteur LiDAR : distances tout autour du robot, évitement d\'obstacle.', puce: 'Robots', parDefaut: false, reserve: 'robots' },
+        // Codes « scene » et « exos » (dec. 2026, demande de l'utilisateur), sur le modele des cartes Kitronik. Scene : la
+        // categorie et les vues « Scene » du menu Affichage de la simulation. Exercices pas a pas : une fonctionnalite, pas une
+        // categorie (fonction: true) : l'entree du menu Fichier > Apprendre. Voir majFonctionnalites().
+        { nom: 'Scène', desc: 'Scène à lutins comme Scratch, avec TS-Bot : catégorie Scène et vues « Scène » de la simulation.', parDefaut: false, reserve: 'scene' },
+        { nom: 'Exercices pas à pas', desc: 'Exercices progressifs avec indices et étoiles : entrée du menu Fichier > Apprendre.', parDefaut: false, reserve: 'exos',
+          fonction: true, couleur: '#BD4500' },
     ];
     const CLE_EXTENSIONS = 'easybloc_ts_extensions_retirees';
     const CLE_EXTENSIONS_AJOUTEES = 'easybloc_ts_extensions_ajoutees';
+    // Codes d'acces des cartes reservees (dec. 2026). Comme l'ancien raccourci, ils evitent seulement qu'un eleve tombe
+    // sur ces cartes par hasard : l'application n'a ni serveur ni compte, le code reste lisible dans la page.
+    const CODES_EXTENSIONS = { kitronik: 'kitronik', ts42: 'ts', scene: 'scene', exos: 'exos', robots: 'robots' };
+    const CODE_TOUT = 'tout';   // debloque tous les groupes ci-dessus
+    const NOMS_GROUPES_RESERVES = { kitronik: 'Cartes Kitronik disponibles', ts: 'Kits Technologie Services disponibles',
+                                    scene: 'Scène disponible', exos: 'Exercices pas à pas disponibles',
+                                    robots: 'Robots disponibles' };
+    const CLE_EXTENSIONS_DEBLOQUEES = 'easybloc_ts_extensions_debloquees';
+    const groupesDebloques = new Set();
+    try {
+        const lu = JSON.parse(localStorage.getItem(CLE_EXTENSIONS_DEBLOQUEES) || '[]');
+        if (Array.isArray(lu)) lu.forEach(g => { if (Object.values(CODES_EXTENSIONS).includes(g)) groupesDebloques.add(g); });
+    } catch (erreur) { /* stockage illisible : rien de debloque */ }
+    function memoriserDeblocage() {
+        try { localStorage.setItem(CLE_EXTENSIONS_DEBLOQUEES, JSON.stringify([...groupesDebloques])); }
+        catch (erreur) { /* stockage indisponible : le deblocage vaut pour la session */ }
+    }
     const extensionsRetirees = new Set();
     const parDefaut = nom => { const e = EXTENSIONS.find(x => x.nom === nom); return !e || e.parDefaut !== false; };
     EXTENSIONS.forEach(e => { if (e.parDefaut === false) extensionsRetirees.add(e.nom); });
@@ -8685,10 +9136,12 @@ try {
         if (!voileExtensions) return;
         voileExtensions.querySelectorAll('.ext-carte').forEach(carte => {
             const active = !extensionsRetirees.has(carte.dataset.nom);
+            const fonction = carte.dataset.fonction === '1';
             carte.setAttribute('aria-pressed', String(active));
             carte.querySelector('.ext-etat').textContent = active ? window.tr('✓ Activée') : window.tr('+ Ajouter');
-            carte.title = active ? window.tr('Cliquez pour retirer cette catégorie de la colonne')
-                                 : window.tr('Cliquez pour ajouter cette catégorie à la colonne');
+            carte.title = fonction
+                ? (active ? window.tr('Cliquez pour retirer cette fonctionnalité du menu') : window.tr('Cliquez pour ajouter cette fonctionnalité au menu'))
+                : (active ? window.tr('Cliquez pour retirer cette catégorie de la colonne') : window.tr('Cliquez pour ajouter cette catégorie à la colonne'));
         });
     }
     function fermerFenetreExtensions() {
@@ -8700,8 +9153,69 @@ try {
         if (b) b.focus();
     }
     function clavierExtensions(e) { if (e.key === 'Escape') { e.stopPropagation(); fermerFenetreExtensions(); } }
-    function ouvrirFenetreExtensions() {
+    // Pied de la fenetre Extensions (maquette B choisie par l'utilisateur, dec. 2026) : lien discret « J'ai un code… »,
+    // qui laisse la place au champ « Code d'acces » ; une fois une carte reservee debloquee, « Masquer les cartes reservees ».
+    function installerCodeExtensions(pied, fermer, message) {
+        const zone = document.createElement('div');
+        zone.className = 'ext-code';
+        pied.insertBefore(zone, fermer);
+        const lien = (texte, action) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'ext-lien'; b.textContent = window.tr(texte);
+            b.addEventListener('click', action);
+            return b;
+        };
+        function etatRepos() {
+            zone.textContent = '';
+            if (message) {
+                const ok = document.createElement('span');
+                ok.className = 'ext-code-ok'; ok.setAttribute('role', 'status'); ok.textContent = '✓ ' + window.tr(message);
+                zone.appendChild(ok);
+                message = null;
+            }
+            zone.appendChild(lien('J\'ai un code…', etatSaisie));
+            if (groupesDebloques.size) zone.appendChild(lien('Masquer les cartes réservées', () => {
+                groupesDebloques.clear(); memoriserDeblocage();
+                fermerFenetreExtensions(); ouvrirFenetreExtensions();
+            }));
+        }
+        function etatSaisie() {
+            zone.textContent = '';
+            const etiquette = document.createElement('label');
+            etiquette.className = 'ext-code-etiquette'; etiquette.htmlFor = 'ext-code-champ'; etiquette.textContent = window.tr('Code d\'accès');
+            const champ = document.createElement('input');
+            champ.type = 'password'; champ.id = 'ext-code-champ'; champ.className = 'ext-code-champ';
+            champ.autocomplete = 'off'; champ.spellcheck = false; champ.setAttribute('aria-describedby', 'ext-code-erreur');
+            const valider = document.createElement('button');
+            valider.type = 'button'; valider.className = 'fen-btn'; valider.textContent = window.tr('Valider');
+            const erreur = document.createElement('span');
+            erreur.id = 'ext-code-erreur'; erreur.className = 'ext-code-erreur'; erreur.setAttribute('role', 'alert');
+            const essayer = () => {
+                const saisi = champ.value.trim().toLowerCase();
+                // Code « tout » (dec. 2026, demande de l'utilisateur) : toutes les cartes reservees d'un coup.
+                if (saisi === CODE_TOUT) {
+                    Object.values(CODES_EXTENSIONS).forEach(g => groupesDebloques.add(g)); memoriserDeblocage();
+                    fermerFenetreExtensions(); ouvrirFenetreExtensions('Toutes les extensions disponibles');
+                    return;
+                }
+                const groupe = CODES_EXTENSIONS[saisi];
+                if (!groupe) { erreur.textContent = window.tr('Code inconnu'); champ.select(); return; }
+                groupesDebloques.add(groupe); memoriserDeblocage();
+                fermerFenetreExtensions(); ouvrirFenetreExtensions(NOMS_GROUPES_RESERVES[groupe]);
+            };
+            valider.addEventListener('click', essayer);
+            champ.addEventListener('keydown', e => {
+                if (e.key === 'Enter') { e.preventDefault(); essayer(); }
+            });
+            champ.addEventListener('input', () => { erreur.textContent = ''; });
+            zone.append(etiquette, champ, valider, erreur);
+            champ.focus();
+        }
+        etatRepos();
+    }
+    function ouvrirFenetreExtensions(messageCode) {
         if (voileExtensions) return;
+        if (typeof messageCode !== 'string') messageCode = null;   // clic sur le bouton : l'evenement recu n'est pas un message
         voileExtensions = document.createElement('div');
         voileExtensions.className = 'fen-voile';
         voileExtensions.id = 'extensions-voile';
@@ -8709,10 +9223,9 @@ try {
         boite.className = 'fen-boite ext-boite';
         boite.setAttribute('role', 'dialog'); boite.setAttribute('aria-modal', 'true'); boite.setAttribute('aria-labelledby', 'extensions-titre');
         boite.innerHTML = '<h3 class="fen-titre" id="extensions-titre"></h3><div class="fen-corps"><p></p><div class="ext-grille"></div>' +
-            '<p class="ext-note"></p></div><div class="fen-pied"><button type="button" class="fen-btn principal"></button></div>';
+            '<p class="ext-note"></p></div><div class="fen-pied ext-pied"><button type="button" class="fen-btn principal"></button></div>';
         boite.querySelector('h3').textContent = window.tr('Extensions');
-        const admin = !!(window.modeAdminActif && window.modeAdminActif());
-        const proposees = EXTENSIONS.filter(ext => admin || !ext.adminSeulement);
+        const proposees = EXTENSIONS.filter(ext => !ext.reserve || groupesDebloques.has(ext.reserve));
         boite.querySelector('.fen-corps > p').textContent = proposees.length
             ? window.tr('Choisissez les catégories de blocs à afficher dans la colonne de gauche. Cliquez sur une carte pour l\'ajouter ou la retirer.')
             : window.tr('Aucune extension pour l\'instant. De nouvelles fonctionnalités seront proposées ici.');
@@ -8727,10 +9240,11 @@ try {
             carte.type = 'button';
             carte.className = 'ext-carte';
             carte.dataset.nom = ext.nom;
+            if (ext.fonction) carte.dataset.fonction = '1';
             const nomAffiche = (configAdmin.categories.labels && configAdmin.categories.labels[ext.nom]) || window.tr(ext.nom);
             carte.innerHTML = '<span class="ext-nom"><span class="ext-puce" aria-hidden="true"></span><span></span></span>' +
                 '<span class="ext-desc"></span><span class="ext-etat"></span>';
-            carte.querySelector('.ext-puce').style.background = PALETTE_CATEGORIES[ext.nom] || PALETTE_CATEGORIES[ext.puce] || '#888';
+            carte.querySelector('.ext-puce').style.background = PALETTE_CATEGORIES[ext.nom] || PALETTE_CATEGORIES[ext.puce] || ext.couleur || '#888';
             carte.querySelector('.ext-nom > span:last-child').textContent = nomAffiche;
             carte.querySelector('.ext-desc').textContent = window.tr(ext.desc);
             carte.addEventListener('click', () => {
@@ -8744,6 +9258,7 @@ try {
         const fermer = boite.querySelector('.principal');
         fermer.textContent = window.tr('Fermer');
         fermer.addEventListener('click', fermerFenetreExtensions);
+        installerCodeExtensions(boite.querySelector('.ext-pied'), fermer, messageCode);
         voileExtensions.addEventListener('click', e => { if (e.target === voileExtensions) fermerFenetreExtensions(); });
         voileExtensions.appendChild(boite);
         document.body.appendChild(voileExtensions);
@@ -8792,6 +9307,23 @@ try {
     function appliquerToolbox() {
         window.workspace.updateToolbox({ kind: 'categoryToolbox', contents: construireToolbox() });
         Blockly.svgResize(window.workspace);
+        majFonctionnalites();
+    }
+
+    // Ce que les cartes « Scene » et « Exercices pas a pas » montrent hors de la colonne des categories (dec. 2026) :
+    // l'entree du menu Fichier > Apprendre, et les vues « Scene » du menu Affichage de la simulation. Vue « Scene » choisie
+    // alors que la carte est retiree : retour a « Simulation et peripheriques » (choix memorise inchange).
+    function majFonctionnalites() {
+        const montrer = (el, oui) => { if (el) el.style.display = oui ? '' : 'none'; };
+        montrer(document.getElementById('ex-menu-btn'), !extensionsRetirees.has('Exercices pas à pas'));
+        const scene = !extensionsRetirees.has('Scène');
+        document.querySelectorAll('#sim-affichage [data-vue="scene"], #sim-affichage [data-vue="tout"]').forEach(b => montrer(b, scene));
+        const simu = document.getElementById('simulator-container');
+        if (!scene && simu && (simu.classList.contains('vue-scene') || simu.classList.contains('vue-tout'))) {
+            if (typeof window.appliquerVueSimu === 'function') window.appliquerVueSimu('deux');
+            else { simu.classList.remove('vue-scene', 'vue-tout'); }
+            window.dispatchEvent(new Event('resize'));
+        }
     }
 
     // Toujours reconstruite au demarrage, meme sans config sauvegardee : des
@@ -12759,6 +13291,8 @@ try {
         // La radio n'a pas d'interruption : on releve la boite aux lettres a
         // chaque tour, et le pilote appelle le gestionnaire qui convient.
         ['def on_radio_',             '_radio_traiter()'],
+        // Scene a lutins : clics, touches et contacts, lus a chaque tour (pilote « scene »).
+        ['def on_scene_',             '_scene_traiter()'],
         // IA : meme principe (lecture de l'USB a chaque tour). Declenche des qu'un
         // bloc IA est utilise, pas seulement un gestionnaire : « l'IA reconnait »
         // et « derniere classe » ont aussi besoin que l'etat soit tenu a jour.
@@ -12982,6 +13516,8 @@ try {
     }
     window.workspace.addChangeListener(updatePythonCode);
     updatePythonCode();
+    // Scene a lutins : un lutin deplace a la souris change sa position de depart, donc le pilote Python (scene.js).
+    window.regenererCodePython = updatePythonCode;
 
     // ------------------------------------------
     // ANNULER / REFAIRE
@@ -17517,6 +18053,13 @@ try {
             // l'ordre du programme vis-à-vis des affichages et des pauses.
             suiteApres(jouerNotes(action.notes));
         }
+        else if (action.type === 'scene') {
+            // Scene a lutins (scene.js) : la file reprend quand le dessin (ou le glissement, la bulle minutee) est fini.
+            const jeton = jetonSimulation;
+            sceneDansTour = true;   // tour cale sur une image (simu_lancerTours)
+            if (!window.EB_scene) window.simu_playQueue();
+            else window.EB_scene.jouer(action, () => { if (jeton === jetonSimulation) window.simu_playQueue(); });
+        }
         else if (action.type === 'rubanDef') {
             dessinerRuban(action.nombre);
             window.simu_playQueue();
@@ -17731,6 +18274,8 @@ try {
     // d'erreur), simu_finDesTours() s'exécute une fois les tours épuisés.
     // C'est ici, côté JS, que le rythme réel (vider la file avec de vrais
     // délais avant d'enchaîner) est imposé.
+    const DUREE_IMAGE_SCENE = 1000 / 30;
+    let sceneDansTour = false;
     window.simu_lancerTours = function(nRestants) {
         if (nRestants <= 0) {
             if (typeof window.simu_finDesTours === 'function') window.simu_finDesTours();
@@ -17759,11 +18304,21 @@ try {
             return;
         }
         window.simuEnCours = true;
+        const debutTour = performance.now();
+        sceneDansTour = false;
         const succes = typeof window.simu_tourSuivant === 'function' ? window.simu_tourSuivant() : false;
         if (succes === false) { window.simuEnCours = false; return; }   // l'erreur est déjà affichée côté Brython
         const jeton = jetonSimulation;
         window._simuApresVidageFile = () => {
-            if (jeton === jetonSimulation) window.simu_lancerTours(nRestants - 1);
+            if (jeton !== jetonSimulation) return;
+            // Scene a lutins (dec. 2026, demande de l'utilisateur) : comme Scratch, un tour de boucle qui a dessine sur
+            // la scene dure au moins une image (1/30 s). Sans cela, « avancer de 4 pas » dans « répéter indéfiniment »
+            // traversait la scene en moins d'une seconde. Les programmes sans bloc « Scène » ne sont pas ralentis.
+            const reste = sceneDansTour ? DUREE_IMAGE_SCENE - (performance.now() - debutTour) : 0;
+            if (reste > 1) {
+                pauseDansPassage = true;   // le temps de l'image remplace les 20 ms implicites de fin de passage
+                setTimeout(() => { if (jeton === jetonSimulation) window.simu_lancerTours(nRestants - 1); }, reste);
+            } else window.simu_lancerTours(nRestants - 1);
         };
         window.simu_playQueue();
     };
@@ -17882,6 +18437,7 @@ try {
      */
     window.simu_reinitialiser = function() {
         effacerConsole('sim');
+        if (window.EB_scene) window.EB_scene.reinitialiser();
         window.simu_uartFile = [];
         window.simuQueue = [];
         jetonSimulation++;
