@@ -80,9 +80,45 @@ window.FICHES = [
     ],
     savoir: [
       'Seules les broches **P0, P1 et P2** savent lire une valeur entre 0 et 1023.',
-      'Dans le simulateur, tournez le bouton dessiné dans le montage, ou le curseur « Potentiomètre » du tableau « Périphériques ».',
+      'Dans le simulateur, tournez le bouton dessiné dans le montage, ou réglez le potentiomètre dans « Réglages des capteurs », sous le simulateur : bouton, curseur, ou valeur tapée au clavier (0 à 1023).',
+      'Avec plusieurs potentiomètres, chacun a **son propre réglage**, repéré par sa broche (P0, P1…).',
     ],
     legende: 'L\'angle du potentiomètre branché sur P0 s\'affiche sur la matrice de LED, puis la mesure recommence.',
+  },
+  {
+    t: 'grove_coeur_bpm',
+    titre: 'fréquence cardiaque sur … (battements/min)',
+    sert: 'Mesure le **rythme du cœur** avec le **capteur cardiaque Grove** à pince d\'oreille, et le renvoie en **battements par minute**.',
+    valeur: 'nombre',
+    util: [
+      'Choisissez la broche où le capteur est branché.',
+      'Fixez la pince sur le **lobe de l\'oreille**, puis restez immobile pendant la mesure.',
+    ],
+    savoir: [
+      'La mesure compte **5 battements** : elle dure environ **4 secondes**, et le programme **attend** pendant ce temps.',
+      'Si aucun battement n\'arrive pendant **2 secondes** (pince mal placée), le bloc renvoie **0**.',
+      'C\'est un capteur pour apprendre : il ne remplace pas un appareil médical.',
+      'Dans le simulateur, réglez le rythme avec le curseur « Capteur cardiaque » de « Réglages des capteurs », sous le simulateur ; décochez « pince sur l\'oreille » pour simuler une pince mal placée.',
+    ],
+    legende: 'Le rythme du cœur mesuré par le capteur branché sur P0 défile sur la matrice de LED, puis la mesure recommence.',
+    exemple: [LOOP(DEFILE(B('grove_coeur_bpm', { BROCHE: 'pin0' })))],
+  },
+  {
+    t: 'grove_coeur_battement',
+    titre: 'battement détecté sur …',
+    sert: 'Renvoie **vrai** pendant la courte impulsion que le **capteur cardiaque Grove** envoie à **chaque battement** du cœur, **faux** le reste du temps.',
+    valeur: 'logique',
+    util: [
+      'Choisissez la broche où le capteur est branché.',
+      'Mettez ce bloc dans un bloc « si », dans une boucle **sans longue attente**, pour ne manquer aucun battement.',
+    ],
+    savoir: [
+      'L\'impulsion est **très courte** : une attente dans la boucle peut faire manquer des battements.',
+      'Pour obtenir directement le rythme en battements par minute, utilisez le bloc « fréquence cardiaque sur … ».',
+      'Dans le simulateur, les battements suivent le rythme réglé avec le curseur « Capteur cardiaque » de « Réglages des capteurs », sous le simulateur.',
+    ],
+    legende: 'Le cœur s\'allume sur la matrice de LED à chaque battement détecté par le capteur branché sur P0, et s\'éteint entre deux battements.',
+    exemple: [LOOP(SI(B('grove_coeur_battement', { BROCHE: 'pin0' }), S(ICONE('HEART')), S(B('effacer_ecran'))))],
   },
   {
     t: 'grove_pir',
@@ -96,7 +132,7 @@ window.FICHES = [
     savoir: [
       'Il sent la **chaleur d\'un corps qui bouge** : un objet froid qui bouge ne le déclenche pas.',
       'Après un mouvement, il reste à **vrai** quelques secondes.',
-      'Dans le simulateur, cliquez sur la lentille blanche du détecteur dans le montage, ou cochez « mouvement détecté » dans le tableau « Périphériques ».',
+      'Dans le simulateur, cliquez sur la lentille blanche du détecteur dans le montage, ou cochez « mouvement détecté » dans « Réglages des capteurs », sous le simulateur.',
     ],
     legende: 'Le buzzer branché sur P1 bipe quand le détecteur de mouvement branché sur P0 voit bouger.',
   },
@@ -2280,6 +2316,39 @@ window.FICHES = [
     legende: 'Le moteur du canal 1 tourne à la vitesse 50 pendant deux secondes, puis s\'arrête.',
   },
   {
+    t: 'mcc_moteur',
+    titre: 'moteur C.C. … sur … sens … vitesse … %',
+    sert: 'Fait tourner un **moteur à courant continu** (par exemple un motoréducteur jaune) branché sur la carte choisie, dans le **sens** choisi et à la **vitesse** voulue.',
+    util: [
+      'Choisissez la carte qui commande le moteur : **DFR0548**, **Motor:bit** ou **pilote I2C Grove**.',
+      'Choisissez le moteur : **M1 à M4** sur la DFR0548, **M1 ou M2** sur les deux autres cartes.',
+      'Choisissez le sens (**horaire** ou **antihoraire**), puis la vitesse en **%**, de **0 à 100**.',
+    ],
+    savoir: [
+      'Le moteur **continue de tourner** jusqu\'à un autre ordre : arrêtez-le avec le bloc « arrêter le moteur C.C. ».',
+      'Une vitesse hors de 0 à 100 est ramenée à 0 ou à 100.',
+      'Le sens réel dépend du branchement des deux fils du moteur : s\'il tourne à l\'envers, inversez ses fils ou choisissez l\'autre sens.',
+      'Les moteurs ont besoin de l\'**alimentation** de la carte (piles ou batterie) : la micro:bit seule ne suffit pas.',
+    ],
+    legende: 'Le moteur M1 de la carte DFR0548 tourne à mi-vitesse dans le sens horaire pendant deux secondes, puis s\'arrête.',
+    exemple: [START(B('mcc_moteur', { CARTE: 'dfr', MOTEUR: '1', SENS: '1' }, { VITESSE: N(50) }), ATT(2), B('mcc_arreter', { CARTE: 'dfr', MOTEUR: '1' }))],
+  },
+  {
+    t: 'mcc_arreter',
+    titre: 'arrêter le moteur C.C. … sur …',
+    sert: '**Arrête** un moteur à courant continu de la carte choisie, ou **tous** ses moteurs.',
+    util: [
+      'Choisissez la carte : **DFR0548**, **Motor:bit** ou **pilote I2C Grove**.',
+      'Choisissez le moteur à arrêter, ou **tous** sur la DFR0548 (**les deux** sur les autres cartes).',
+    ],
+    savoir: [
+      'Sans ce bloc, un moteur lancé par le bloc « moteur C.C. » **continue de tourner**, même quand le programme n\'a plus rien à faire.',
+      'Une vitesse de **0 %** dans le bloc « moteur C.C. » arrête aussi le moteur.',
+    ],
+    legende: 'Le moteur M1 de la carte DFR0548 tourne à mi-vitesse dans le sens horaire pendant deux secondes, puis s\'arrête.',
+    exempleDe: 'mcc_moteur',
+  },
+  {
     t: 'grove_moteur_action',
     titre: '… le moteur canal …',
     sert: '**Arrête** ou **freine** le moteur du canal choisi du pilote de moteurs Grove, ou **efface son défaut** après une surcharge.',
@@ -2377,6 +2446,22 @@ window.FICHES = [
     legende: 'Le nombre 1234 s\'affiche sur l\'afficheur à 4 chiffres.',
   },
   {
+    t: 'grove_4d_pendant',
+    titre: 'afficher le nombre … pendant … puis effacer',
+    sert: 'Affiche un **nombre entier** sur l\'afficheur à 4 chiffres, **attend** le temps choisi, puis **efface** l\'afficheur.',
+    util: [
+      'Écrivez le nombre, ou mettez-y un bloc qui renvoie un nombre (une mesure, un compteur…).',
+      'Écrivez la durée, puis choisissez l\'unité : **seconde.s** ou **milliseconde.s**.',
+    ],
+    savoir: [
+      'Le programme **attend** pendant tout l\'affichage : les blocs placés dessous ne s\'exécutent qu\'après l\'effacement.',
+      'Les **4 chiffres** sont toujours écrits : 42 s\'affiche **0042**.',
+      'Il fait la même chose que le bloc « afficher le nombre … », suivi d\'une attente, puis du bloc « effacer l\'afficheur ».',
+    ],
+    legende: 'Le nombre 1234 s\'affiche pendant deux secondes, puis l\'afficheur s\'efface.',
+    exemple: [START(B('grove_4d_pendant', { UNITE: 's' }, { VALEUR: N(1234), TEMPS: N(2) }))],
+  },
+  {
     t: 'grove_4d_chiffre',
     titre: 'afficher le chiffre … à la position …',
     sert: 'Affiche **un seul chiffre** à la position choisie de l\'afficheur à 4 chiffres, sans toucher aux autres.',
@@ -2458,6 +2543,23 @@ window.FICHES = [
     legende: '« Bonjour » s\'affiche en haut à gauche pendant deux secondes, puis l\'écran s\'efface.',
   },
   {
+    t: 'grove_lcd_pendant',
+    titre: 'LCD : afficher … en x … y … pendant … puis effacer',
+    sert: 'Écrit un **texte** ou un **nombre** sur l\'écran LCD 16x2, **attend** le temps choisi, puis **efface tout l\'écran**.',
+    util: [
+      'Écrivez le texte, ou mettez-y un bloc qui renvoie une valeur.',
+      'Choisissez la position : **x** de **0 à 15** (colonne), **y** **0** (ligne du haut) ou **1** (ligne du bas).',
+      'Écrivez la durée, puis choisissez l\'unité : **seconde.s** ou **milliseconde.s**.',
+    ],
+    savoir: [
+      'Le programme **attend** pendant tout l\'affichage : les blocs placés dessous ne s\'exécutent qu\'après l\'effacement.',
+      'C\'est **tout l\'écran** qui s\'efface à la fin, pas seulement ce texte.',
+      'Évitez les **lettres accentuées** : l\'écran ne les connaît pas et affiche un autre signe à la place.',
+    ],
+    legende: '« Bonjour » s\'affiche en haut à gauche pendant deux secondes, puis l\'écran s\'efface.',
+    exemple: [START(B('grove_lcd_pendant', { UNITE: 's' }, { TEXTE: T('Bonjour'), X: N(0), Y: N(0), TEMPS: N(2) }))],
+  },
+  {
     t: 'grove_lcd_effacer',
     titre: 'LCD : effacer',
     sert: '**Efface tout le texte** de l\'écran LCD 16x2.',
@@ -2514,6 +2616,24 @@ window.FICHES = [
       'Évitez les **lettres accentuées** : l\'écran ne les connaît pas et affiche un autre signe à la place.',
     ],
     legende: 'Le fond passe au bleu, « Bonjour » s\'affiche, puis le rétroéclairage s\'éteint deux secondes plus tard.',
+  },
+  {
+    t: 'grove_lcdrgb_pendant',
+    titre: 'LCD RGB : afficher … en x … y … pendant … puis effacer',
+    sert: 'Écrit un **texte** ou un **nombre** sur l\'écran LCD RGB, **attend** le temps choisi, puis **efface tout l\'écran**.',
+    util: [
+      'Écrivez le texte, ou mettez-y un bloc qui renvoie une valeur.',
+      'Choisissez la position : **x** de **0 à 15** (colonne), **y** **0** (ligne du haut) ou **1** (ligne du bas).',
+      'Écrivez la durée, puis choisissez l\'unité : **seconde.s** ou **milliseconde.s**.',
+    ],
+    savoir: [
+      'Le programme **attend** pendant tout l\'affichage : les blocs placés dessous ne s\'exécutent qu\'après l\'effacement.',
+      'C\'est **tout l\'écran** qui s\'efface à la fin, pas seulement ce texte.',
+      'Évitez les **lettres accentuées** : l\'écran ne les connaît pas et affiche un autre signe à la place.',
+      'Le **rétroéclairage** garde sa couleur : seul le texte s\'efface.',
+    ],
+    legende: '« Bonjour » s\'affiche en haut à gauche pendant deux secondes, puis l\'écran s\'efface.',
+    exemple: [START(B('grove_lcdrgb_pendant', { UNITE: 's' }, { TEXTE: T('Bonjour'), X: N(0), Y: N(0), TEMPS: N(2) }))],
   },
   {
     t: 'grove_lcdrgb_effacer',
@@ -2614,6 +2734,23 @@ window.FICHES = [
     legende: 'L\'écran OLED affiche deux lignes, attend deux secondes, puis s\'efface.',
   },
   {
+    t: 'grove_oled_pendant',
+    titre: 'OLED : afficher … en colonne … ligne … pendant … puis effacer',
+    sert: 'Écrit un **texte** ou un **nombre** sur l\'écran OLED, **attend** le temps choisi, puis **efface tout l\'écran**.',
+    util: [
+      'Écrivez le texte, ou mettez-y un bloc qui renvoie une valeur.',
+      'Choisissez la **colonne**, de **0 à 20**, et la **ligne**, de **0 à 7** (0 = en haut).',
+      'Écrivez la durée, puis choisissez l\'unité : **seconde.s** ou **milliseconde.s**.',
+    ],
+    savoir: [
+      'Le programme **attend** pendant tout l\'affichage : les blocs placés dessous ne s\'exécutent qu\'après l\'effacement.',
+      'C\'est **tout l\'écran** qui s\'efface à la fin, pas seulement ce texte.',
+      'Les lettres accentuées sont remplacées par la lettre simple (é devient e) ; les autres signes inconnus deviennent « ? ».',
+    ],
+    legende: '« Bonjour » s\'affiche en haut à gauche pendant deux secondes, puis l\'écran s\'efface.',
+    exemple: [START(B('grove_oled_pendant', { UNITE: 's' }, { TEXTE: T('Bonjour'), X: N(0), Y: N(0), TEMPS: N(2) }))],
+  },
+  {
     t: 'grove_oled_effacer',
     titre: 'OLED : effacer l\'écran',
     sert: '**Efface tout** l\'écran OLED.',
@@ -2638,7 +2775,7 @@ window.FICHES = [
     savoir: [
       'Le capteur Grove à ultrasons n\'utilise **qu\'une broche** : celle choisie dans le bloc.',
       'Il renvoie **0** quand l\'écho ne revient pas à temps (obstacle trop loin, ou surface qui absorbe le son).',
-      'Dans le simulateur, réglez la distance avec le curseur du tableau « Périphériques ».',
+      'Dans le simulateur, réglez la distance avec le curseur de « Réglages des capteurs », sous le simulateur.',
     ],
     legende: 'La distance mesurée par le capteur branché sur P0 s\'affiche chaque seconde.',
   },
@@ -2668,7 +2805,7 @@ window.FICHES = [
     savoir: [
       'Le joystick se branche sur des entrées analogiques : **P0, P1 ou P2**.',
       'Un appui sur le manche fait tomber l\'axe X presque à 0.',
-      'Dans le simulateur, poussez le manche dessiné dans le montage, ou utilisez les curseurs du tableau « Périphériques ».',
+      'Dans le simulateur, poussez le manche dessiné dans le montage, ou utilisez les curseurs de « Réglages des capteurs », sous le simulateur.',
     ],
     legende: 'La valeur de l\'axe X (broche P0) s\'affiche chaque seconde.',
   },
@@ -2742,7 +2879,7 @@ window.FICHES = [
     ],
     savoir: [
       'C\'est une mesure **relative** : elle sert à comparer (plus clair, plus sombre), pas à mesurer la lumière en lux.',
-      'Dans le simulateur, réglez la lumière avec le curseur « Lumière » du tableau « Périphériques ».',
+      'Dans le simulateur, réglez la lumière avec le curseur « Lumière » de « Réglages des capteurs », sous le simulateur.',
     ],
     legende: 'La lumière mesurée sur P1, en pourcentage, s\'affiche chaque seconde.',
   },
@@ -2812,7 +2949,7 @@ window.FICHES = [
     ],
     savoir: [
       'Le résultat peut être un nombre à virgule.',
-      'Dans le simulateur, réglez les valeurs avec les curseurs du tableau « Périphériques ».',
+      'Dans le simulateur, réglez les valeurs avec les curseurs de « Réglages des capteurs », sous le simulateur.',
     ],
     legende: 'La température mesurée par le capteur s\'affiche chaque seconde.',
   },
@@ -2895,7 +3032,7 @@ window.FICHES = [
     ],
     savoir: [
       'Le CO₂ se mesure en **ppm** (parties par million) : l\'air extérieur en contient environ 400 ppm ; plus la valeur monte dans une salle, plus il faut aérer.',
-      'Dans le simulateur, réglez les valeurs avec les curseurs du tableau « Périphériques ».',
+      'Dans le simulateur, réglez les valeurs avec les curseurs de « Réglages des capteurs », sous le simulateur.',
     ],
     legende: 'Le CO₂ mesuré par le SCD30 s\'affiche chaque seconde.',
   },
@@ -2922,7 +3059,7 @@ window.FICHES = [
     ],
     savoir: [
       'Le CO₂ se mesure en **ppm** (parties par million) : l\'air extérieur en contient environ 400 ppm ; plus la valeur monte dans une salle, plus il faut aérer.',
-      'Dans le simulateur, réglez les valeurs avec les curseurs du tableau « Périphériques ».',
+      'Dans le simulateur, réglez les valeurs avec les curseurs de « Réglages des capteurs », sous le simulateur.',
     ],
     legende: 'Le CO₂ mesuré par le SCD41 s\'affiche chaque seconde.',
   },
@@ -2937,7 +3074,7 @@ window.FICHES = [
     savoir: [
       'Au niveau de la mer, la pression de l\'air est d\'environ **1013 hPa** ; elle baisse quand on monte.',
       'L\'altitude est **calculée** à partir de la pression, en prenant 1013,25 hPa au niveau de la mer : elle varie aussi avec la météo.',
-      'Le capteur se branche sur un port **I2C**. ' + 'Dans le simulateur, réglez les valeurs avec les curseurs du tableau « Périphériques ».',
+      'Le capteur se branche sur un port **I2C**. ' + 'Dans le simulateur, réglez les valeurs avec les curseurs de « Réglages des capteurs », sous le simulateur.',
     ],
     legende: 'La pression de l\'air mesurée par le BMP280 s\'affiche chaque seconde.',
   },
@@ -2952,7 +3089,7 @@ window.FICHES = [
     savoir: [
       'Les **COV** sont des composés organiques volatils (solvants, parfums, colles…) ; l\'**eCO₂** est une estimation du CO₂ calculée par le capteur, pas une vraie mesure de CO₂.',
       'Pendant les **15 premières secondes**, le capteur chauffe : il renvoie 400 ppm et 0 ppb.',
-      'Le capteur se branche sur un port **I2C**. ' + 'Dans le simulateur, réglez les valeurs avec les curseurs du tableau « Périphériques ».',
+      'Le capteur se branche sur un port **I2C**. ' + 'Dans le simulateur, réglez les valeurs avec les curseurs de « Réglages des capteurs », sous le simulateur.',
     ],
     legende: 'Un visage triste s\'affiche quand les COV dépassent 500 ppb, un visage content sinon.',
   },

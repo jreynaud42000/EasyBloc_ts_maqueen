@@ -41,9 +41,39 @@ window.FICHES_EN = {
     ],
     savoir: [
       'Only pins **P0, P1 and P2** can read a value between 0 and 1023.',
-      'In the simulator, turn the knob drawn in the wiring, or the ‘Potentiometer’ slider in the ‘Peripherals’ table.',
+      'In the simulator, turn the knob drawn in the wiring, or set the potentiometer in ‘Sensor settings’, below the simulator: knob, slider, or value typed on the keyboard (0 to 1023).',
+      'With several potentiometers, each one has **its own setting**, marked with its pin (P0, P1…).',
     ],
     legende: 'The angle of the potentiometer plugged into P0 is shown on the LED matrix, then the measurement starts again.',
+  },
+  grove_coeur_bpm: {
+    titre: 'heart rate on … (beats/min)',
+    sert: 'Measures the **heart rate** with the **Grove ear-clip heart rate sensor**, and returns it in **beats per minute**.',
+    util: [
+      'Choose the pin the sensor is plugged into.',
+      'Clip the sensor to the **ear lobe**, then keep still during the measurement.',
+    ],
+    savoir: [
+      'The measurement counts **5 beats**: it lasts about **4 seconds**, and the program **waits** during that time.',
+      'If no beat comes for **2 seconds** (clip badly placed), the block returns **0**.',
+      'It is a sensor for learning: it does not replace a medical device.',
+      'In the simulator, set the rate with the ‘Heart rate sensor’ slider in ‘Sensor settings’, below the simulator; untick ‘clip on the ear’ to simulate a badly placed clip.',
+    ],
+    legende: 'The heart rate measured by the sensor on P0 scrolls on the LED matrix, then the measurement starts again.',
+  },
+  grove_coeur_battement: {
+    titre: 'heartbeat detected on …',
+    sert: 'Returns **true** during the short pulse the **Grove heart rate sensor** sends at **each heartbeat**, **false** the rest of the time.',
+    util: [
+      'Choose the pin the sensor is plugged into.',
+      'Put this block in an ‘if’ block, inside a loop **without a long wait**, so that no beat is missed.',
+    ],
+    savoir: [
+      'The pulse is **very short**: a wait in the loop can make you miss beats.',
+      'To get the rate directly in beats per minute, use the ‘heart rate on …’ block.',
+      'In the simulator, the beats follow the rate set with the ‘Heart rate sensor’ slider in ‘Sensor settings’, below the simulator.',
+    ],
+    legende: 'The heart lights up on the LED matrix at each beat detected by the sensor on P0, and goes off between two beats.',
   },
   grove_pir: {
     titre: 'motion detected on …',
@@ -55,7 +85,7 @@ window.FICHES_EN = {
     savoir: [
       'It senses the **heat of a moving body**: a cold object that moves does not trigger it.',
       'After a movement, it stays **true** for a few seconds.',
-      'In the simulator, click the white lens of the detector in the wiring, or tick ‘motion detected’ in the ‘Peripherals’ table.',
+      'In the simulator, click the white lens of the detector in the wiring, or tick ‘motion detected’ in ‘Sensor settings’, below the simulator.',
     ],
     legende: 'The buzzer plugged into P1 beeps when the motion detector plugged into P0 sees something move.',
   },
@@ -2003,6 +2033,35 @@ window.FICHES_EN = {
     ],
     legende: 'The channel 1 motor turns at speed 50 for two seconds, then stops.',
   },
+  mcc_moteur: {
+    titre: 'DC motor … on … direction … speed … %',
+    sert: 'Turns a **DC motor** (for example a yellow geared motor) plugged into the chosen board, in the chosen **direction** and at the wanted **speed**.',
+    util: [
+      'Choose the board that drives the motor: **DFR0548**, **Motor:bit** or **Grove I2C driver**.',
+      'Choose the motor: **M1 to M4** on the DFR0548, **M1 or M2** on the two other boards.',
+      'Choose the direction (**clockwise** or **anticlockwise**), then the speed in **%**, from **0 to 100**.',
+    ],
+    savoir: [
+      'The motor **keeps turning** until another order: stop it with the ‘stop the DC motor’ block.',
+      'A speed outside 0 to 100 is brought back to 0 or 100.',
+      'The real direction depends on how the two motor wires are plugged: if it turns the wrong way, swap its wires or choose the other direction.',
+      'Motors need the board\'s **power supply** (batteries): the micro:bit alone is not enough.',
+    ],
+    legende: 'Motor M1 of the DFR0548 board turns clockwise at half speed for two seconds, then stops.',
+  },
+  mcc_arreter: {
+    titre: 'stop the DC motor … on …',
+    sert: '**Stops** one DC motor of the chosen board, or **all** its motors.',
+    util: [
+      'Choose the board: **DFR0548**, **Motor:bit** or **Grove I2C driver**.',
+      'Choose the motor to stop, or **all** on the DFR0548 (**both** on the other boards).',
+    ],
+    savoir: [
+      'Without this block, a motor started by the ‘DC motor’ block **keeps turning**, even when the program has nothing left to do.',
+      'A speed of **0 %** in the ‘DC motor’ block also stops the motor.',
+    ],
+    legende: 'Motor M1 of the DFR0548 board turns clockwise at half speed for two seconds, then stops.',
+  },
   grove_moteur_action: {
     titre: '… motor channel …',
     sert: '**Stops** or **brakes** the motor on the chosen channel of the Grove motor driver, or **clears its fault** after an overload.',
@@ -2092,6 +2151,20 @@ window.FICHES_EN = {
     ],
     legende: 'The number 1234 shows on the 4-digit display.',
   },
+  grove_4d_pendant: {
+    titre: 'show the number … for … then clear',
+    sert: 'Shows a **whole number** on the 4-digit display, **waits** for the chosen time, then **clears** the display.',
+    util: [
+      'Type the number, or put in a block that returns a number (a measurement, a counter…).',
+      'Type the duration, then choose the unit: **second(s)** or **millisecond(s)**.',
+    ],
+    savoir: [
+      'The program **waits** during the whole display: the blocks below only run after the screen is cleared.',
+      'The **4 digits** are always written: 42 shows as **0042**.',
+      'It does the same as the ‘show the number …’ block, followed by a wait, then the ‘clear the display’ block.',
+    ],
+    legende: 'The number 1234 shows for two seconds, then the display clears.',
+  },
   grove_4d_chiffre: {
     titre: 'show the digit … at position …',
     sert: 'Shows **one digit** at the chosen position of the 4-digit display, without touching the others.',
@@ -2164,6 +2237,21 @@ window.FICHES_EN = {
     ],
     legende: '‘Hello’ shows at the top left for two seconds, then the screen clears.',
   },
+  grove_lcd_pendant: {
+    titre: 'LCD: show … at x … y … for … then clear',
+    sert: 'Writes a **text** or a **number** on the 16x2 LCD screen, **waits** for the chosen time, then **clears the whole screen**.',
+    util: [
+      'Type the text, or put in a block that returns a value.',
+      'Choose the position: **x** from **0 to 15** (column), **y** **0** (top line) or **1** (bottom line).',
+      'Type the duration, then choose the unit: **second(s)** or **millisecond(s)**.',
+    ],
+    savoir: [
+      'The program **waits** during the whole display: the blocks below only run after the screen is cleared.',
+      'The **whole screen** is cleared at the end, not just this text.',
+      'Avoid **accented letters**: the screen does not know them and shows another sign instead.',
+    ],
+    legende: '‘Hello’ shows at the top left for two seconds, then the screen clears.',
+  },
   grove_lcd_effacer: {
     titre: 'LCD: clear',
     sert: '**Clears all the text** of the 16x2 LCD screen.',
@@ -2212,6 +2300,22 @@ window.FICHES_EN = {
       'Avoid **accented letters**: the screen does not know them and shows another sign instead.',
     ],
     legende: 'The background turns blue, ‘Hello’ shows, then the backlight turns off two seconds later.',
+  },
+  grove_lcdrgb_pendant: {
+    titre: 'RGB LCD: show … at x … y … for … then clear',
+    sert: 'Writes a **text** or a **number** on the RGB LCD screen, **waits** for the chosen time, then **clears the whole screen**.',
+    util: [
+      'Type the text, or put in a block that returns a value.',
+      'Choose the position: **x** from **0 to 15** (column), **y** **0** (top line) or **1** (bottom line).',
+      'Type the duration, then choose the unit: **second(s)** or **millisecond(s)**.',
+    ],
+    savoir: [
+      'The program **waits** during the whole display: the blocks below only run after the screen is cleared.',
+      'The **whole screen** is cleared at the end, not just this text.',
+      'Avoid **accented letters**: the screen does not know them and shows another sign instead.',
+      'The **backlight** keeps its colour: only the text is cleared.',
+    ],
+    legende: '‘Hello’ shows at the top left for two seconds, then the screen clears.',
   },
   grove_lcdrgb_effacer: {
     titre: 'RGB LCD: clear',
@@ -2297,6 +2401,21 @@ window.FICHES_EN = {
     ],
     legende: 'The OLED screen shows two lines, waits two seconds, then clears.',
   },
+  grove_oled_pendant: {
+    titre: 'OLED: show … at column … line … for … then clear',
+    sert: 'Writes a **text** or a **number** on the OLED screen, **waits** for the chosen time, then **clears the whole screen**.',
+    util: [
+      'Type the text, or put in a block that returns a value.',
+      'Choose the **column**, from **0 to 20**, and the **line**, from **0 to 7** (0 = top).',
+      'Type the duration, then choose the unit: **second(s)** or **millisecond(s)**.',
+    ],
+    savoir: [
+      'The program **waits** during the whole display: the blocks below only run after the screen is cleared.',
+      'The **whole screen** is cleared at the end, not just this text.',
+      'Accented letters are replaced by the plain letter (é becomes e); other unknown signs become ‘?’.',
+    ],
+    legende: '‘Hello’ shows at the top left for two seconds, then the screen clears.',
+  },
   grove_oled_effacer: {
     titre: 'OLED: clear the screen',
     sert: '**Clears** the whole OLED screen.',
@@ -2319,7 +2438,7 @@ window.FICHES_EN = {
     savoir: [
       'The Grove ultrasonic sensor uses **only one pin**: the one chosen in the block.',
       'It returns **0** when the echo does not come back in time (obstacle too far, or a surface that absorbs sound).',
-      'In the simulator, set the distance with the slider of the ‘Peripherals’ table.',
+      'In the simulator, set the distance with the slider in ‘Sensor settings’, below the simulator.',
     ],
     legende: 'The distance measured by the sensor plugged into P0 shows every second.',
   },
@@ -2345,7 +2464,7 @@ window.FICHES_EN = {
     savoir: [
       'The joystick plugs into analogue inputs: **P0, P1 or P2**.',
       'Pressing the stick makes the X axis drop almost to 0.',
-      'In the simulator, push the stick drawn in the wiring, or use the sliders of the ‘Peripherals’ table.',
+      'In the simulator, push the stick drawn in the wiring, or use the sliders in ‘Sensor settings’, below the simulator.',
     ],
     legende: 'The value of the X axis (pin P0) shows every second.',
   },
@@ -2410,7 +2529,7 @@ window.FICHES_EN = {
     ],
     savoir: [
       'It is a **relative** measurement: it is used to compare (lighter, darker), not to measure light in lux.',
-      'In the simulator, set the light with the ‘Light’ slider of the ‘Peripherals’ table.',
+      'In the simulator, set the light with the ‘Light’ slider in ‘Sensor settings’, below the simulator.',
     ],
     legende: 'The light measured on P1, as a percentage, shows every second.',
   },
@@ -2472,7 +2591,7 @@ window.FICHES_EN = {
     ],
     savoir: [
       'The result can be a decimal number.',
-      'In the simulator, set the values with the sliders of the ‘Peripherals’ table.',
+      'In the simulator, set the values with the sliders in ‘Sensor settings’, below the simulator.',
     ],
     legende: 'The temperature measured by the sensor shows every second.',
   },
@@ -2546,7 +2665,7 @@ window.FICHES_EN = {
     ],
     savoir: [
       'CO₂ is measured in **ppm** (parts per million): outdoor air contains about 400 ppm; the higher the value in a room, the more it needs airing.',
-      'In the simulator, set the values with the sliders of the ‘Peripherals’ table.',
+      'In the simulator, set the values with the sliders in ‘Sensor settings’, below the simulator.',
     ],
     legende: 'The CO₂ measured by the SCD30 shows every second.',
   },
@@ -2570,7 +2689,7 @@ window.FICHES_EN = {
     ],
     savoir: [
       'CO₂ is measured in **ppm** (parts per million): outdoor air contains about 400 ppm; the higher the value in a room, the more it needs airing.',
-      'In the simulator, set the values with the sliders of the ‘Peripherals’ table.',
+      'In the simulator, set the values with the sliders in ‘Sensor settings’, below the simulator.',
     ],
     legende: 'The CO₂ measured by the SCD41 shows every second.',
   },
@@ -2583,7 +2702,7 @@ window.FICHES_EN = {
     savoir: [
       'At sea level, the air pressure is about **1013 hPa**; it goes down as you go up.',
       'The altitude is **calculated** from the pressure, taking 1013.25 hPa at sea level: it also changes with the weather.',
-      'The sensor plugs into an **I2C** port. ' + 'In the simulator, set the values with the sliders of the ‘Peripherals’ table.',
+      'The sensor plugs into an **I2C** port. ' + 'In the simulator, set the values with the sliders in ‘Sensor settings’, below the simulator.',
     ],
     legende: 'The air pressure measured by the BMP280 shows every second.',
   },
@@ -2596,7 +2715,7 @@ window.FICHES_EN = {
     savoir: [
       '**VOC** are volatile organic compounds (solvents, perfumes, glues…); **eCO₂** is an estimate of CO₂ calculated by the sensor, not a real CO₂ measurement.',
       'During the **first 15 seconds**, the sensor warms up: it returns 400 ppm and 0 ppb.',
-      'The sensor plugs into an **I2C** port. ' + 'In the simulator, set the values with the sliders of the ‘Peripherals’ table.',
+      'The sensor plugs into an **I2C** port. ' + 'In the simulator, set the values with the sliders in ‘Sensor settings’, below the simulator.',
     ],
     legende: 'A sad face shows when the VOC go above 500 ppb, a happy face otherwise.',
   },
