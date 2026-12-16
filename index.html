@@ -1546,6 +1546,14 @@
         font: 13px var(--font); white-space: nowrap; cursor: pointer; }
     .sim-btn:hover { background: rgba(127,127,127,.15); }
     .sim-btn:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
+    /* Bouton Reseau sans la carte IoT:bit (dec. 2026) : attenue mais cliquable (le clic explique quoi faire). */
+    .sim-btn.sim-btn-inactif { opacity: .55; border-style: dashed; }
+    .sim-btn.sim-btn-inactif:hover { opacity: .8; }
+    .reseau-iot-corps { flex-direction: row; align-items: flex-start; gap: 12px; line-height: 1.5; }
+    .reseau-iot-icone { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center;
+        justify-content: center; background: #efe6f7; color: var(--couleur-bandeau); }
+    :root:not([data-theme="light"]) .reseau-iot-icone { background: #3d2c4d; color: #e2c7f7; }
+    :root[data-contrast="high"] .reseau-iot-icone { background: transparent; color: inherit; border: 2px solid currentColor; }
     #sim-agrandir { margin-left: auto; }
     .sim-menu[hidden] { display: none; }
     .sim-menu .tb-dropdown-menu { min-width: 170px; }

@@ -1012,12 +1012,66 @@
   // Plan retenu sur ce PC (à part pour chaque carte du multi-éditeur : clés préfixées par index.html).
   try { const t = localStorage.getItem(CLE_PLAN); if (t) { charger(JSON.parse(t)); modifie = 1; } } catch (e) { /* plan vide */ }
 
-  // Boutons : menu Fichier (toujours) ; barre de la simulation (seulement avec l'extension IoT:bit).
-  const boutonMenu = $('reseau-menu-btn'); if (boutonMenu) boutonMenu.addEventListener('click', ouvrir);
+  // Acces reserve a la carte IoT:bit (dec. 2026, demande de l'utilisateur, maquette A) : sans elle, le bouton de la barre
+  // de la simulation (attenue) et l'entree du menu Fichier affichent une petite fenetre qui propose d'ouvrir la fenetre
+  // Extensions, au lieu d'ouvrir la vue. Carte retiree pendant que la vue est ouverte ou reduite : la vue se ferme.
+  // (Avant : bouton cense etre masque, mais « .sim-btn { display: inline-flex } » l'emportait sur l'attribut hidden.)
+  const iotActive = () => !window.extensionActive || window.extensionActive('IoT:bit');
+  let voileIoT = null, ouvreurIoT = null;
+  function fermerMessageIoT() {
+    if (!voileIoT) return;
+    voileIoT.remove(); voileIoT = null;
+    document.removeEventListener('keydown', clavierIoT, true);
+    if (ouvreurIoT && ouvreurIoT.focus && document.contains(ouvreurIoT)) ouvreurIoT.focus();
+  }
+  function clavierIoT(e) {
+    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); fermerMessageIoT(); }
+    else if (e.key === 'Tab') {   // le focus reste dans la petite fenetre
+      const b = [...voileIoT.querySelectorAll('button')]; const i = b.indexOf(document.activeElement);
+      e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();
+    }
+  }
+  function prevenirIoT() {
+    if (voileIoT) return;
+    ouvreurIoT = document.activeElement;
+    voileIoT = document.createElement('div');
+    voileIoT.className = 'fen-voile'; voileIoT.id = 'reseau-iot-voile';
+    voileIoT.innerHTML = '<div class="fen-boite" role="alertdialog" aria-modal="true" aria-labelledby="reseau-iot-titre" aria-describedby="reseau-iot-texte">' +
+      '<h3 class="fen-titre" id="reseau-iot-titre"></h3><div class="fen-corps reseau-iot-corps"><span class="reseau-iot-icone" aria-hidden="true">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-2.5h14V17"/></svg>' +
+      '</span><p id="reseau-iot-texte"></p></div><div class="fen-pied"><button type="button" class="fen-btn"></button>' +
+      '<button type="button" class="fen-btn principal"></button></div></div>';
+    voileIoT.querySelector('h3').textContent = T('Réseau');
+    voileIoT.querySelector('p').textContent = T('La simulation de réseau utilise la carte IoT:bit. Activez la carte « IoT:bit » dans la fenêtre Extensions pour y accéder.');
+    const [btFermer, btExt] = voileIoT.querySelectorAll('.fen-pied button');
+    btFermer.textContent = T('Fermer'); btExt.textContent = T('Ouvrir les extensions');
+    btFermer.addEventListener('click', fermerMessageIoT);
+    btExt.addEventListener('click', () => {
+      ouvreurIoT = null; fermerMessageIoT();
+      if (window.ouvrirFenetreExtensions) window.ouvrirFenetreExtensions();
+    });
+    voileIoT.addEventListener('click', e => { if (e.target === voileIoT) fermerMessageIoT(); });
+    document.body.appendChild(voileIoT);
+    document.addEventListener('keydown', clavierIoT, true);
+    btExt.focus();
+  }
+  const ouvrirSiIoT = () => { if (iotActive()) ouvrir(); else prevenirIoT(); };
+  window.EB_reseauVue.prevenirIoT = prevenirIoT;
+
+  // Boutons : menu Fichier (toujours present) et barre de la simulation, tous deux soumis a la carte IoT:bit.
+  const boutonMenu = $('reseau-menu-btn'); if (boutonMenu) boutonMenu.addEventListener('click', ouvrirSiIoT);
   const bouton = $('btn-reseau');
   if (bouton) {
-    bouton.addEventListener('click', ouvrir);
-    const majBouton = () => { bouton.hidden = !(window.extensionActive && window.extensionActive('IoT:bit')); };
+    bouton.hidden = false;
+    bouton.addEventListener('click', ouvrirSiIoT);
+    const titreBouton = bouton.title;
+    const majBouton = () => {
+      const actif = iotActive();
+      bouton.classList.toggle('sim-btn-inactif', !actif);
+      bouton.setAttribute('aria-disabled', String(!actif));
+      bouton.title = actif ? T(titreBouton) : T('Réseau : activez d\'abord la carte « IoT:bit » (Fichier > Extensions)');
+      if (!actif && (!vue.hidden || !pastille.hidden)) fermer();
+    };
     majBouton(); setInterval(majBouton, 1000);
   }
 })();

@@ -9269,6 +9269,7 @@ try {
     const btnExtensions = document.getElementById('extensions-btn');
     if (btnExtensions) btnExtensions.addEventListener('click', ouvrirFenetreExtensions);
     window.extensionsTest = { EXTENSIONS, extensionsRetirees, EXTENSION_DU_BLOC, ouvrirFenetreExtensions, reactiverExtensionsUtilisees };
+    window.ouvrirFenetreExtensions = () => ouvrirFenetreExtensions();   // reseau-vue.js : « Ouvrir les extensions » (dec. 2026)
 
     function construireToolbox() {
         const dispo = new Map(TOOLBOX_ORIGINAL.map(c => [c.name, c]));
