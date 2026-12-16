@@ -62,7 +62,8 @@ function ouvrirCategorie(nom) {
     if (!boite || !boite.getToolboxItems) return;
     const item = boite.getToolboxItems().find(i => i.getName && (i.getName() === nom || i.getName() === trad(nom)));
     if (!item) return;
-    boite.setSelectedItem(item);
+    // Deja ouverte (zone vide : Boucles s'ouvre seule) : la reselectionner la refermerait.
+    if (boite.getSelectedItem && boite.getSelectedItem() !== item) boite.setSelectedItem(item);
     aRefermer.push(() => { try { boite.clearSelection(); } catch (e) { /* rien */ } });
 }
 // Menu deroulant du bandeau ouvert derriere la bulle (classe « visible »), referme en quittant l'etape. Ouvert juste
@@ -612,6 +613,168 @@ const ETAPES_CLIC_DROIT = [
 ];
 
 // Parcours en cours (general ou IA) : choisi au demarrage.
+// ---------- « Mon premier programme » (menu Aide ; maquette B validee, dec. 2026) ----------
+// Une MISSION, pas une visite : l'eleve construit lui-meme le programme (faire defiler son prenom, puis un coeur qui
+// clignote). La page reste utilisable (pas de voile, cadre eclaire sans assombrir) ; chaque etape a :
+//   verifier()  : vrai quand l'action demandee est faite -> « ✓ Bravo » et bouton Suivant mis en avant
+//   montrer()   : bouton « Montre-moi » : la visite fait l'action a la place de l'eleve (pose le bloc...)
+//   bravo       : texte affiche quand c'est fait
+// « Suivant » reste toujours utilisable, pour ne jamais bloquer un eleve.
+const ws = () => window.workspace;
+const premierDe = type => (ws() ? ws().getBlocksByType(type, false).find(b => !b.isInsertionMarker()) : null) || null;
+const auDemarrage = () => premierDe('au_demarrage');
+const boucleInfinie = () => premierDe('boucle_infinie');
+const contient = (parent, type, test) => !!parent && parent.getDescendants(false).some(b => b !== parent && b.type === type && (!test || test(b)));
+const compter = (parent, type) => (parent ? parent.getDescendants(false).filter(b => b.type === type).length : 0);
+const defiler = () => { const d = auDemarrage(); return d ? d.getDescendants(false).find(b => b.type === 'faire_defiler') || null : null; };
+const blocTexteDefiler = () => { const f = defiler(); const t = f && f.getInputTargetBlock('VALEUR'); return t && t.type === 'text' ? t : null; };
+const TEXTE_DEFAUT = 'Bonjour !';
+const prenomEcrit = () => { const t = blocTexteDefiler(); const v = t ? String(t.getFieldValue('TEXT') || '').trim() : ''; return !!v && v !== TEXTE_DEFAUT; };
+/** Ajoute une pile de blocs (JSON) a la fin de l'entree DO de `parent`. */
+function ajouterDans(parent, def) {
+    const w = ws();
+    if (!w || !parent) return null;
+    const b = Blockly.serialization.blocks.append(def, w, { recordUndo: true });
+    let c = parent.getInput('DO').connection;
+    while (c.targetBlock()) { let d = c.targetBlock(); while (d.getNextBlock()) d = d.getNextBlock(); c = d.nextConnection; }
+    c.connect(b.previousConnection);
+    return b;
+}
+function poserDemarrage() {
+    if (auDemarrage()) return auDemarrage();
+    const b = Blockly.serialization.blocks.append({ type: 'au_demarrage', x: 40, y: 40 }, ws(), { recordUndo: true });
+    return b;
+}
+const attendre = (s, suite) => ({ type: 'attendre_temps', fields: { UNITE: 's' },
+    inputs: { TEMPS: { shadow: { type: 'math_number', fields: { NUM: s } } } }, next: suite ? { block: suite } : undefined });
+const simuLancee = () => !!window.simuEnCours;
+function lancerSimulation(relancer) {
+    const b = bouton('tb-lancer');
+    if (!b) return;
+    if (simuLancee()) { if (!relancer) return; b.click(); setTimeout(() => b.click(), 400); }
+    else b.click();
+}
+
+const ETAPES_MISSION = [
+    {
+        titre: 'Mon premier programme',
+        texte: 'Vous allez écrire votre premier programme : faire défiler votre prénom sur la carte, puis faire clignoter un ' +
+            'cœur. Vous faites chaque geste vous-même ; la visite vérifie et vous félicite. Si vous bloquez, le bouton ' +
+            '« Montre-moi » fait l\'action à votre place. Le bouton « Suivant » reste toujours possible.',
+    },
+    {
+        titre: 'À vous : le bloc « au démarrage »',
+        texte: 'Ouvrez la catégorie « Boucles » et glissez le bloc « au démarrage » dans la zone de programmation. Ce qu\'on ' +
+            'met dedans s\'exécute une seule fois, quand la carte démarre.',
+        bravo: 'Bravo, le bloc « au démarrage » est posé !',
+        cible: () => categorie('Boucles'),
+        avant: () => ouvrirCategorie('Boucles'),
+        verifier: () => !!auDemarrage(),
+        montrer: () => poserDemarrage(),
+    },
+    {
+        titre: 'À vous : faire défiler un texte',
+        texte: 'Dans la catégorie « Matrice LED », glissez le bloc « matrice LED : faire défiler » à l\'intérieur de « au ' +
+            'démarrage ». Il s\'emboîte quand on le lâche près de l\'encoche.',
+        bravo: 'Bravo, le bloc est bien placé !',
+        cible: () => categorie('Matrice LED'),
+        avant: () => ouvrirCategorie('Matrice LED'),
+        verifier: () => !!defiler(),
+        montrer: () => {
+            const d = poserDemarrage();
+            if (!defiler()) ajouterDans(d, { type: 'faire_defiler', inputs: { VALEUR: { shadow: { type: 'text', fields: { TEXT: TEXTE_DEFAUT } } } } });
+        },
+    },
+    {
+        titre: 'À vous : écrire votre prénom',
+        texte: 'Cliquez sur le texte « Bonjour ! » du bloc et remplacez-le par votre prénom, puis cliquez à côté pour valider.',
+        bravo: 'Bravo, votre prénom est écrit !',
+        cible: () => { const t = blocTexteDefiler(); return t && t.getSvgRoot() ? t.getSvgRoot() : $('#blocklyDiv'); },
+        verifier: prenomEcrit,
+        montrer: () => {
+            const t = blocTexteDefiler();
+            if (!t) { ETAPES_MISSION[2].montrer(); return; }
+            const champ = t.getField('TEXT');
+            try { champ.showEditor(); } catch (e) { champ.setValue(trad('Camille')); }
+        },
+    },
+    {
+        titre: 'À vous : lancer la simulation',
+        texte: 'Cliquez sur « Lancer la simulation » : votre prénom défile sur la carte micro:bit du simulateur.',
+        bravo: 'Bravo, regardez votre prénom défiler sur la carte !',
+        cible: '#tb-lancer',
+        avant: () => ouvrir('btn-vue-simu'),
+        verifier: ctx => simuLancee() || ctx.lance,
+        montrer: () => lancerSimulation(false),
+    },
+    {
+        titre: 'À vous : répéter indéfiniment',
+        texte: 'Pour qu\'une action recommence sans fin, on utilise une boucle. Dans « Boucles », glissez « répéter ' +
+            'indéfiniment » juste sous le bloc « au démarrage ».',
+        bravo: 'Bravo, la boucle est en place !',
+        cible: () => categorie('Boucles'),
+        avant: () => ouvrirCategorie('Boucles'),
+        verifier: () => !!boucleInfinie() && boucleInfinie().isEnabled(),
+        montrer: () => {
+            if (boucleInfinie()) return;
+            const d = poserDemarrage();
+            const b = Blockly.serialization.blocks.append({ type: 'boucle_infinie' }, ws(), { recordUndo: true });
+            let bas = d; while (bas.getNextBlock()) bas = bas.getNextBlock();
+            if (bas.nextConnection) bas.nextConnection.connect(b.previousConnection);
+        },
+    },
+    {
+        titre: 'À vous : afficher un cœur',
+        texte: 'Dans « Matrice LED », glissez « matrice LED : afficher le motif cœur » dans la boucle. Ajoutez dessous ' +
+            '« attendre » (catégorie Temps) et réglez 0.5 seconde : le cœur reste affiché une demi-seconde.',
+        bravo: 'Bravo, le cœur s\'affichera une demi-seconde !',
+        cible: () => categorie('Matrice LED'),
+        avant: () => ouvrirCategorie('Matrice LED'),
+        verifier: () => contient(boucleInfinie(), 'afficher_icone', b => b.getFieldValue('ICONE') === 'HEART')
+            && contient(boucleInfinie(), 'attendre_temps'),
+        montrer: () => {
+            if (!boucleInfinie()) ETAPES_MISSION[5].montrer();
+            const b = boucleInfinie();
+            if (!contient(b, 'afficher_icone')) ajouterDans(b, { type: 'afficher_icone', fields: { ICONE: 'HEART' }, next: { block: attendre(0.5) } });
+            else if (!contient(b, 'attendre_temps')) ajouterDans(b, attendre(0.5));
+        },
+    },
+    {
+        titre: 'À vous : effacer pour clignoter',
+        texte: 'Pour que le cœur clignote, il faut aussi l\'éteindre. Ajoutez dans la boucle « matrice LED : effacer la ' +
+            'matrice », puis un deuxième « attendre 0.5 seconde ».',
+        bravo: 'Bravo, votre boucle allume puis éteint le cœur !',
+        cible: () => categorie('Matrice LED'),
+        avant: () => ouvrirCategorie('Matrice LED'),
+        verifier: () => contient(boucleInfinie(), 'effacer_ecran') && compter(boucleInfinie(), 'attendre_temps') >= 2,
+        montrer: () => {
+            if (!ETAPES_MISSION[6].verifier()) ETAPES_MISSION[6].montrer();
+            const b = boucleInfinie();
+            if (!contient(b, 'effacer_ecran')) ajouterDans(b, { type: 'effacer_ecran', next: { block: attendre(0.5) } });
+            else if (compter(b, 'attendre_temps') < 2) ajouterDans(b, attendre(0.5));
+        },
+    },
+    {
+        titre: 'À vous : relancer la simulation',
+        texte: 'Relancez la simulation (« Arrêter » puis « Lancer la simulation ») : le prénom défile une fois, puis le cœur ' +
+            'clignote sans s\'arrêter.',
+        bravo: 'Bravo, votre cœur clignote !',
+        cible: '#tb-lancer',
+        avant: () => ouvrir('btn-vue-simu'),
+        verifier: ctx => ctx.lance,
+        montrer: () => lancerSimulation(true),
+    },
+    {
+        titre: 'Bravo, programme terminé !',
+        texte: 'Vous avez écrit votre premier programme. Pour le garder, utilisez le menu Fichier puis « Télécharger .hex » : ce ' +
+            'fichier se recharge plus tard et se copie aussi sur une vraie carte micro:bit (visite « Transférer sur la ' +
+            'carte » du menu Aide). Essayez ' +
+            'aussi de changer le motif ou la durée des pauses !',
+    },
+];
+ETAPES_MISSION.titreVisite = 'Mon premier programme';
+ETAPES_MISSION.mission = true;
+
 let ETAPES = ETAPES_GENERAL;
 
 // ---------- decor : menu du clic droit simule ----------
@@ -709,6 +872,7 @@ function creer() {
         const action = b.dataset.action;
         if (action === 'quitter') arreter();
         else if (action === 'precedent') aller(indice - 1, -1);
+        else if (action === 'montrer') { try { ETAPES[indice].montrer(); } catch (err) { /* rien */ } setTimeout(majEtat, 120); }
         else if (action === 'suivant') { if (indice >= ETAPES.length - 1) arreter(); else aller(indice + 1, 1); }
     });
 }
@@ -782,12 +946,14 @@ function contenu(i) {
     const etape = ETAPES[i], n = ETAPES.length;
     const points = ETAPES.map((_, k) => '<span class="tuto-point' + (k < i ? ' fait' : k === i ? ' ici' : '') + '"></span>').join('');
     bulle.innerHTML =
-        '<div class="tuto-etape">' + echapper(trad('Visite guidée')) + ' · ' + (i + 1) + ' / ' + n + '</div>' +
+        '<div class="tuto-etape">' + echapper(trad(ETAPES.titreVisite || 'Visite guidée')) + ' · ' + (i + 1) + ' / ' + n + '</div>' +
         '<h2 id="tuto-titre"></h2>' +
         '<p id="tuto-texte"></p>' +
+        (etape.verifier ? '<p class="tuto-etat" id="tuto-etat" role="status"></p>' : '') +
         '<div class="tuto-points" aria-hidden="true">' + points + '</div>' +
         '<div class="tuto-boutons">' +
         (i > 0 ? '<button type="button" data-action="precedent">◀ ' + echapper(trad('Précédent')) + '</button>' : '') +
+        (etape.montrer ? '<button type="button" data-action="montrer">' + echapper(trad('Montre-moi')) + '</button>' : '') +
         '<span class="espace"></span>' +
         '<button type="button" class="lien" data-action="quitter">' + echapper(trad('Quitter')) + '</button>' +
         '<button type="button" class="principal" data-action="suivant">' +
@@ -796,6 +962,35 @@ function contenu(i) {
     $('#tuto-titre', bulle).textContent = etape.titre;
     $('#tuto-texte', bulle).textContent = etape.texte;
     if (window.traduirePage) window.traduirePage(bulle);
+    etatFait = null;
+    majEtat();
+}
+
+// Mission : etat de l'etape (« A vous de jouer » / « ✓ Bravo »), relu par surveiller().
+let etatFait = null, ctxEtape = { lance: false, simuAvant: false };
+// Un programme court (prenom qui defile) finit avant le prochain coup d'oeil de surveiller() : on retient donc aussi
+// le clic qui LANCE la simulation (phase de capture : lu avant que bandeau.js ne la demarre).
+document.addEventListener('click', e => {
+    if (actif && ETAPES.mission && !simuLancee() && e.target.closest && e.target.closest('#tb-lancer, #run-sim')) ctxEtape.lance = true;
+}, true);
+function majEtat() {
+    const etape = ETAPES[indice];
+    const zoneEtat = bulle && $('#tuto-etat', bulle);
+    if (!etape || !etape.verifier || !zoneEtat) return;
+    const now = simuLancee();
+    if (now && !ctxEtape.simuAvant) ctxEtape.lance = true;   // simulation (re)lancee pendant l'etape
+    ctxEtape.simuAvant = now;
+    let fait = false;
+    try { fait = !!etape.verifier(ctxEtape); } catch (e) { fait = false; }
+    if (fait === etatFait) return;
+    etatFait = fait;
+    zoneEtat.classList.toggle('fait', fait);
+    zoneEtat.textContent = fait ? '✓ ' + trad(etape.bravo || 'Bravo, c\'est fait !') : trad('À vous de jouer…');
+    const suivant = $('button.principal', bulle);
+    if (suivant) { suivant.classList.toggle('pret', fait); if (fait && !saisieEnCours()) suivant.focus(); }   // ne pas couper une saisie
+    const montrer = $('button[data-action="montrer"]', bulle);
+    if (montrer) montrer.hidden = fait;
+    placer();
 }
 
 function aller(i, direction) {
@@ -804,6 +999,7 @@ function aller(i, direction) {
     refermerEtape();
     indice = i;
     retirerDecor();
+    ctxEtape = { lance: false, simuAvant: simuLancee() };
     const etape = ETAPES[i];
     try { if (etape.avant) etape.avant(); } catch (erreur) { /* l'etape s'affiche quand meme */ }
     contenu(i);
@@ -827,6 +1023,7 @@ function aller(i, direction) {
 
 function surveiller() {
     if (!actif) return;
+    majEtat();
     placer();
 }
 
@@ -834,10 +1031,13 @@ function demarrer(parcours) {
     if (actif) return;
     ETAPES = parcours || ETAPES_GENERAL;
     if (!voile) creer();
+    // Mission : la page reste utilisable (pas de voile), le cadre eclaire n'assombrit presque pas.
+    document.body.classList.toggle('tuto-mission', !!ETAPES.mission);
     etatDepart = ['btn-vue-console', 'btn-vue-simu', 'btn-vue-code'].map(id => [id, panneauOuvert(id)]);
     actif = true;
     document.body.classList.add('tuto-actif');
-    voile.style.display = bulle.style.display = 'block';
+    voile.style.display = ETAPES.mission ? 'none' : 'block';
+    bulle.style.display = 'block';
     minuteur = setInterval(surveiller, 400);
     aller(0, 1);
 }
@@ -854,7 +1054,7 @@ function arreter() {
         const b = bouton(id);
         if (b && !ouvertAvant && !b.classList.contains('inactif')) b.click();
     });
-    document.body.classList.remove('tuto-actif');
+    document.body.classList.remove('tuto-actif', 'tuto-mission');
     voile.style.display = spot.style.display = bulle.style.display = 'none';
 }
 
@@ -867,12 +1067,30 @@ const btnMenuClicDroit = bouton('tuto-clicdroit-menu-btn');
 if (btnMenuClicDroit) btnMenuClicDroit.addEventListener('click', () => { arreter(); demarrer(ETAPES_CLIC_DROIT); });
 const btnMenuTransfert = bouton('tuto-transfert-menu-btn');
 if (btnMenuTransfert) btnMenuTransfert.addEventListener('click', () => { arreter(); demarrer(ETAPES_TRANSFERT); });
+// « Mon premier programme » : commence sur une zone vide (avec accord si des blocs y sont ; Ctrl+Z les rend).
+const btnMenuMission = bouton('tb-mission');
+if (btnMenuMission) {
+    btnMenuMission.disabled = false;
+    btnMenuMission.removeAttribute('title');
+    btnMenuMission.addEventListener('click', () => {
+        arreter();
+        const w = ws();
+        if (w && w.getAllBlocks(false).length) {
+            if (!confirm(trad('La visite « Mon premier programme » commence sur une zone vide : les blocs actuels seront retirés (Ctrl+Z pour les retrouver). Continuer ?'))) return;
+            if (window.simuEnCours) { const l = bouton('tb-lancer'); if (l) l.click(); }
+            w.clear();
+        }
+        demarrer(ETAPES_MISSION);
+    });
+}
 const btnMenuIA = bouton('tuto-ia-menu-btn');
 if (btnMenuIA) btnMenuIA.addEventListener('click', () => { arreter(); demarrer(ETAPES_IA); });
 window.addEventListener('resize', () => { placer(); if (actif) appliquerDecor(ETAPES[indice]); });
 // Clavier pendant une visite : fleches pour avancer et reculer.
+// Pendant une mission, l'eleve se sert du clavier (prenom, nombres) : les fleches ne changent pas d'etape.
+const saisieEnCours = () => { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); };
 document.addEventListener('keydown', e => {
-    if (!actif) return;
+    if (!actif || ETAPES.mission) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); if (indice < ETAPES.length - 1) aller(indice + 1, 1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); aller(indice - 1, -1); }
 }, true);
@@ -881,6 +1099,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !actif) return;
     if (menuContextuel() || ficheOuverte()) return;
+    if (ETAPES.mission && (saisieEnCours() || document.querySelector('.blocklyWidgetDiv:not(:empty), .blocklyDropDownDiv[style*="display: block"]'))) return;
     arreter();
 }, true);
 
@@ -955,4 +1174,4 @@ function afficherAccueil() {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && accueil) fermerAccueil(); });
 setTimeout(afficherAccueil, 1200);
 
-window.tutoTest = { cibleDe, demarrer, arreter, aller, ETAPES_GENERAL, ETAPES_IA, ETAPES_CONSOLE, ETAPES_CLIC_DROIT, ETAPES_TRANSFERT, etapes: () => ETAPES, etat: () => ({ actif, indice, accueil: !!accueil }), categorie, afficherAccueil, fermerAccueil, CLE_ACCUEIL };
+window.tutoTest = { cibleDe, demarrer, arreter, aller, ETAPES_GENERAL, ETAPES_IA, ETAPES_CONSOLE, ETAPES_CLIC_DROIT, ETAPES_TRANSFERT, ETAPES_MISSION, etapes: () => ETAPES, etat: () => ({ actif, indice, accueil: !!accueil }), categorie, afficherAccueil, fermerAccueil, CLE_ACCUEIL };

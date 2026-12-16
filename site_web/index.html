@@ -957,6 +957,20 @@
     #tuto-bulle button.principal:hover { background: #52096A; }
     #tuto-bulle button.lien { border: none; background: none; color: #868e96; padding: 8px 4px; text-decoration: underline; }
     #tuto-bulle button:focus-visible { outline: 3px solid #ffd43b; outline-offset: 2px; }
+    /* Mission « Mon premier programme » (tuto.js, maquette B, dec. 2026) : la page reste utilisable, le cadre eclaire
+       assombrit a peine ; etat de l'etape (a faire / fait) et bouton Suivant mis en avant quand c'est fait. */
+    body.tuto-mission #tuto-spot.tuto-trou { box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.12); }
+    body.tuto-mission #tuto-bulle.tuto-bulle { width: 460px; }   /* place pour « Montre-moi » sur la ligne des boutons */
+    #tuto-bulle .tuto-etat { margin: 8px 0 0; padding: 7px 10px; border-radius: 8px; font-size: 14px;
+        background: #f1f3f5; color: #495057; }
+    #tuto-bulle .tuto-etat.fait { background: #d3f9d8; color: #1b5e20; font-weight: 600; }
+    :root:not([data-theme="light"]) #tuto-bulle .tuto-etat { background: #2b3140; color: #ced4da; }
+    :root:not([data-theme="light"]) #tuto-bulle .tuto-etat.fait { background: #183d2a; color: #8ce99a; }
+    #tuto-bulle button.principal.pret { box-shadow: 0 0 0 3px rgba(202, 125, 227, .45); }
+    @media (prefers-reduced-motion: no-preference) {
+        #tuto-bulle button.principal.pret { animation: tuto-pret 1.4s ease-in-out 2; }
+        @keyframes tuto-pret { 50% { transform: scale(1.06); } }
+    }
     :root:not([data-theme="light"]) #tuto-bulle.tuto-bulle { background: #1f2430; color: #e9ecef; }
     :root:not([data-theme="light"]) #tuto-bulle h2 { color: #f8f9fa; }
     :root:not([data-theme="light"]) #tuto-bulle .tuto-etape { color: #CA7DE3; }
@@ -2809,7 +2823,8 @@
       <div id="menu-aide-panneau" class="tb-dropdown-menu menu-panneau">
         <button id="tuto-menu-btn">Visite guidée</button>
         <button id="tuto-ia-menu-btn">Visite guidée IA</button>
-        <button id="tb-mission" disabled title="Non disponible dans cette version">Mon premier programme</button>
+        <!-- Mission guidee « Mon premier programme » (tuto.js : ETAPES_MISSION, dec. 2026) -->
+        <button id="tb-mission">Mon premier programme</button>
         <button id="tuto-clicdroit-menu-btn">Visite guidée clic droit</button>
         <button id="tuto-console-menu-btn">Visite guidée Console</button>
         <!-- Visite « Transferer sur la carte » (nov. 2026, tuto.js : ETAPES_TRANSFERT) -->
