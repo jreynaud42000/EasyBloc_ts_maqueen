@@ -28,7 +28,10 @@ Un seul dossier, servi par son propre serveur Python (`app.py`, voir ci-dessous)
 | `tuto.js` | Visites guidées (menu Aide) : bulle, surbrillance, étapes qui attendent une action réelle |
 | `bandeau.js` | Colle du bandeau : libellés Afficher/Masquer, voyant, sélecteur de carte, pastilles, recherche de blocs (§22, §23) |
 | `montage.js` | Vue montage : carte d'extension (Grove v2.0, BitMaker V2 ou Motor:bit au choix, DFR0548 ou Motor:bit imposée par leurs blocs), modules et câbles d'après les blocs ; déplace `#microbit-board`, ne le copie pas (readme §44) |
+| `modules-dessins.js` | Dessins SVG des modules du montage et position de leur prise (`connecteur`) (§32) |
 | `exercices.js` + `exercices.json` | Exercices pas à pas, progression, mode évaluation ; les exercices sont des données (§25) |
+| `aide/` (`aide/en/` en anglais) | Une fiche HTML par bloc, ouverte par clic droit > « Expliquer ce bloc » ; `style-aide.css`, logo (§31) |
+| `outils/fiches/` | Fabrication des fiches : textes (`fiches-data.js`, `fiches-data-en.js`), générateur, serveur d'écriture — **non livré** (§31) |
 | `site_web/` | Copie prête à héberger en site statique (§26) — à régénérer après chaque modification |
 | `firmware.hex` | Image MicroPython officielle (fournie par l'utilisateur) |
 | `app.py` | Serveur local : sert le dossier et **interdit la mise en cache** |
@@ -3458,4 +3461,88 @@ hors localhost) masque `#seance-enseignant-btn` et fait refuser `fenetreEnseigna
 enseignant facultatif : empreinte SHA-256 (`crypto.subtle`, repli djb2 hors contexte sécurisé) dans `code_enseignant_v1`,
 déverrouillage 30 min dans `sessionStorage`, 5 essais puis 60 s d'attente.
 
-Fournis le code complet des fichiers du §1 (et les modules des §22 à §30), prêt à être posé dans un dossier.
+## 31. Fiches d'aide « Expliquer ce bloc » (`aide/`, `outils/fiches/`)
+
+Clic droit sur un bloc > « Expliquer ce bloc » : `ouvrirFicheBloc` (un.js) cherche `aide/<type>.html` (`aide/en/<type>.html`
+en anglais) et l'affiche dans une fenêtre intégrée ; sans fiche, on retombe sur l'aide courte (`ouvrirAideBloc`, `AIDE_BLOCS`).
+Le nom du fichier est **le type du bloc**, rien d'autre. Chaque fiche a la même structure : bandeau de la couleur du bloc (titre
+= texte du bloc, « … » à la place des cases, et type), « À quoi ça sert ? », ce que renvoie un bloc rond, « Comment l'utiliser ? »
+et « À savoir » repliés (`<details class="aide-repli">`), puis un **exemple** dessiné en SVG en ligne, sa légende et le bouton
+« Essayer ce programme », qui charge le JSON de `<script id="programme-exemple">` par `window.parent.essayerExemple`.
+
+**Les fiches ne s'écrivent pas à la main** : elles sont produites à partir des textes de `outils/fiches/fiches-data.js`
+(`window.FICHES`, une entrée par bloc : `t`, `titre`, `sert`, `valeur`, `util`, `savoir`, `legende`, `exemple` ou `exempleDe` ;
+`**mot**` en gras ; programmes d'exemple écrits avec les outils `B`, `S`, `N`, `T`, `START`, `LOOP`, `SI`…) et de
+`fiches-data-en.js` (`window.FICHES_EN[type]`, mêmes champs traduits ; `window.EXEMPLES_EN` traduit les textes tapés dans les
+exemples). Méthode :
+1. lancer `python outils/fiches/serveur-fiches.py 8041` (il sert le dossier et accepte `POST /_generer-aide`, qui n'écrit que
+   des `.html` dans `aide/`, en n'écoutant que sur 127.0.0.1) ;
+2. ouvrir l'éditeur sur ce port, charger `fiches-data.js`, `fiches-data-en.js` puis `generer-fiches.js`, et lancer
+   `await genererFiches(['type1', …])` (sans liste : toutes) ;
+3. pour l'anglais : `localStorage['easybloc.langue'] = 'en'`, recharger, recharger les trois scripts, relancer ; remettre `fr`.
+Le générateur pose l'exemple dans la zone de blocs, fige les styles calculés dans le SVG, puis écrit la page. Il renvoie
+`{ok, ko, sansTraduction, aTraduire}` : `aTraduire` liste les textes d'exemple absents d'`EXEMPLES_EN`.
+
+**PIÈGE nº 82 — corriger le texte, pas la page** : le pied de page dit « Modifiable : éditez ce fichier HTML », mais une
+retouche faite dans `aide/*.html` est **effacée** à la prochaine génération de la fiche. Toute correction durable se fait
+dans `fiches-data.js` et `fiches-data-en.js`. Une fiche régénérée change aussi les identifiants internes des blocs de
+l'exemple et du SVG (sans effet) : pour vérifier qu'aucun texte n'a été perdu, comparer les pages **sans** le SVG ni le JSON.
+
+**PIÈGE nº 83 — titres anglais** : le titre d'une fiche anglaise doit reprendre le texte **réel** du bloc en anglais
+(`langue-en.js`), par exemple « stop the DC motor … on … », et non une traduction libre.
+
+Règles de rédaction : mots simples, pour des collégiens ; dire ce que le bloc **renvoie** ; citer un autre bloc entre
+guillemets ; ne donner la plage ou la précision d'un capteur que si la documentation du module exact les donne ; dire où se
+règle la valeur dans le simulateur (« Réglages des capteurs », sous le simulateur, ou le module dessiné dans le montage).
+Contrôle : chaque bloc de la boîte à outils (`workspace.options.languageTree`) doit avoir sa fiche dans les deux langues.
+Après génération : recopier les pages dans `site_web/aide/` (et dans les autres éditeurs qui partagent ces blocs).
+
+## 32. Montage et colonne du simulateur : réglages fins (déc. 2026)
+
+- **Trois redimensionnements au double-clic** :
+  - barre rouge entre les blocs et le simulateur : largeur juste suffisante pour voir tout le montage à sa taille normale
+    (`window.montageLargeurIdeale`), zone de blocs d'au moins 260 px, puis `window.montageRecentrer` ;
+  - barre sous la vue du montage : la vue prend toute la hauteur libre de la colonne ; il reste au plus 120 px aux
+    réglages des capteurs, s'il y en a ;
+  - poignée d'angle de la vue : retour à la taille d'origine. La taille réglée à la poignée est mémorisée.
+- **Seuls les réglages défilent** : `#simulateur-panneaux` (réglages des capteurs et périphériques) a son propre ascenseur ;
+  la barre, le montage et « Secouer la carte » restent fixes. Sans aucun réglage visible, la zone n'a plus de hauteur
+  minimale (`#simulateur-panneaux:not(:has(> :not(.replie):not([hidden])))` : `min-height: 0`, `padding-bottom: 0`).
+- **Un potentiomètre par broche** : `window.potentiometres` (`valeur`, `regler`, `texte`, `majCartes`). Une carte de réglage
+  par broche utilisée, avec une pastille P0, P8… dès qu'il y en a deux. La simulation lit la valeur de la broche du bloc.
+  Chaque potentiomètre du montage se règle séparément, à la souris ou aux flèches, et sa valeur se tape au clavier
+  (`.pot-saisie`, 0 à 1023, ramenée à la butée) : le bouton, le curseur et le montage suivent.
+- **Message de câblage automatique** : affiché 2 s (`DUREE_NOTICE`), et prolongé tant que la souris est dessus ou qu'un
+  de ses boutons a le focus.
+- **Écran OLED** dessiné retourné de 180° (prise à droite, fils GND VCC SDA SCL de haut en bas), car le vrai module n'écrit
+  à l'endroit que dans ce sens ; l'image de l'écran reste à l'endroit (`modules-dessins.js`, `connecteur.sens: 'droite'`).
+- **Bras du servomoteur** : 360° par seconde. À 90° par seconde, un programme qui alterne 0° et 180° chaque seconde
+  laissait le bras à mi-course.
+- **Réouverture d'un `.hex` ou d'un `.py`** : les écrans LCD 1602 et LCD RGB et l'afficheur 4 chiffres redeviennent des
+  blocs. Leurs reconnaissances sont placées **avant** celle du buzzer Grove, plus générale.
+
+## 33. Moteurs à courant continu : blocs communs
+
+`mcc_moteur` (« moteur C.C. … sur … sens … vitesse … % ») et `mcc_arreter` remplacent les doublons par carte dans la boîte
+à outils. Ils comprennent un menu de carte (`MENU_CARTES_MCC` : DFR0548, Motor:bit, pilote I2C Grove) et un menu de moteur
+qui dépend de la carte (`menuMoteursMcc` : M1 à M4 sur la DFR0548, M1 et M2 ailleurs, plus « tous » / « les deux » pour
+l'arrêt). `verifierCarteMcc` ramène M3 ou M4 à M1 si la carte change. La vitesse est en % et convertie à l'échelle de la
+carte (`vitesseMcc` : 255 ou 63). Les anciens blocs par carte (`dfr_moteur`, `motorbit_moteur`, `grove_moteur_vitesse`…)
+restent définis pour relire les anciens programmes. `typeEquivalentMcc` fait voir un bloc commun comme le bloc de sa carte
+au montage et au panneau. Les exercices 7.1, 7.3 et 7.4 sont écrits avec les blocs communs. Le menu Aide propose aussi la
+mission guidée « Mon premier programme ».
+
+## 34. Extensions réservées, Réseau, Scène
+
+- **Codes d'accès** : un lien discret « J'ai un code… » en bas de la fenêtre Extensions débloque des groupes de cartes
+  (`CODES_EXTENSIONS` : `kitronik`, `ts42` pour les kits Technologie Services, `scene`, `exos` ; `tout` débloque tous les
+  groupes). Les cartes débloquées restent proposées sur le poste ; « Masquer les cartes réservées » les cache de nouveau.
+  Sans la carte Scène, il n'y a ni catégorie Scène ni vue « Scène » ; sans la carte Exercices, pas de « Fichier > Apprendre ».
+- **Réseau** : sans la carte IoT:bit, le bouton « Réseau » du simulateur est atténué. Ce bouton et « Fichier > Simulation
+  de réseau » ouvrent une petite fenêtre qui propose la fenêtre Extensions. Si la carte est retirée, la vue Réseau se ferme.
+  **PIÈGE nº 84** : le style `.sim-btn` l'emporte sur l'attribut `hidden` ; un bouton « masqué » restait donc visible.
+- **Scène à lutins** (readme §78) : sa taille se règle comme le cadre du montage (barre, poignée, Maj = pas de 80 px,
+  double-clic = taille d'origine ; 4:3, de 240 px à la largeur de la colonne ; taille mémorisée). TS-Bot a 22 costumes
+  (11 états, en thème clair puis sombre). « basculer sur » propose les costumes du lutin choisi.
+
+Fournis le code complet des fichiers du §1 (et les modules des §22 à §34), prêt à être posé dans un dossier.

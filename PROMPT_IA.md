@@ -2,8 +2,9 @@
 
 > À donner tel quel à un assistant de programmation, avec le dossier du projet, pour **recréer, maintenir ou faire
 > évoluer** la partie intelligence artificielle. Il complète `PROMPT_RECREATION.md` (§27) et `readme.txt` (§32).
-> État décrit : octobre 2026, version V2.0E de la copie `easybloc_ts_adacraft_vilain` (après l'ajout des sons
-> immédiats, des vignettes et de la reconstruction des blocs IA).
+> État décrit : décembre 2026, version V1.0E des éditeurs micro:bit et Maqueen, dont l'IA est identique (fenêtre IA à onglets, modèle `.ebia`, mode miroir,
+> bouton « Envoyer à la carte », blocs « allumer / éteindre la caméra / le micro », Teachable Machine réservé à
+> l'administrateur). Première rédaction : octobre 2026, copie `easybloc_ts_adacraft_vilain`.
 
 ---
 
@@ -38,12 +39,12 @@ Contraintes à respecter :
 
 | Fichier | Rôle |
 | --- | --- |
-| `ia.js` (~400 lignes, module) | **Noyau** : modèles Teachable Machine (vision et son : **chargement seulement**), seuil, envoi des lignes, renvoi périodique, caméra partagée. Expose `window.iaNoyau` et `window.iaClassesConnues`. |
+| `ia.js` (~610 lignes, module) | **Noyau** : modèles Teachable Machine (vision et son : **chargement seulement**), seuil, envoi des lignes, renvoi périodique, caméra partagée, onglets de la fenêtre, bouton « Envoyer à la carte », mode miroir. Expose `window.iaNoyau`, `window.iaClassesConnues`, `window.iaOnglet`, `window.iaEnvoiCarte`, `window.iaMiroir`. |
 | `ia-son-immediat.js` (~270 lignes, module, chargé **avant** `ia-immediat.js`) | Micro des **sons immédiats** : découpage en sons, empreinte MFCC, distance DTW, dessin du timbre. Expose `window.iaSonImmediat`. |
-| `ia-immediat.js` (~930 lignes, module, chargé **après** `ia.js`) | **Apprentissage immédiat** (MediaPipe ou micro + k plus proches voisins), **vignettes** et **QR codes** (ZXing). Expose `window.iaImmediat`. |
-| `un.js` | Pilote MicroPython `ia`, les 7 blocs IA et leurs générateurs, leur **reconstruction** à l'import d'un `.py` (`reconstruireGestionnaire`, `reconstruireExpressionIA`), le champ `ChampClasseIA`, la catégorie « IA » de la boîte à outils, l'aide des blocs (`AIDE_BLOCS`), l'aide du panneau (`TEXTE_AIDE_IA`) et l'annexe d'apprentissage du `.py` (téléchargement et import). |
-| `index.html` | Panneau `#ia-panneau` (en bas, bouton « IA » du bandeau), ses 4 colonnes et leurs styles (`.ia-*`). |
-| `tuto.js` | Visite guidée IA (`ETAPES_IA`, 15 étapes numérotées, menu Aide). |
+| `ia-immediat.js` (~1 460 lignes, module, chargé **après** `ia.js`) | **Apprentissage immédiat** (MediaPipe ou micro + k plus proches voisins), **vignettes** et photos, export / import du modèle (`.ebia`), **QR codes** (ZXing), commandes venues du programme. Expose `window.iaImmediat` et `window.iaCommandeProgramme`. |
+| `un.js` | Pilote MicroPython `ia`, les 9 blocs IA et leurs générateurs, leur **reconstruction** à l'import d'un `.py` (`reconstruireGestionnaire`, `reconstruireExpressionIA`), le champ `ChampClasseIA`, la catégorie « IA » de la boîte à outils, l'aide des blocs (`AIDE_BLOCS`), l'aide du panneau (`TEXTE_AIDE_IA`) et l'annexe d'apprentissage du `.py` (téléchargement et import), le bouton « Envoyer à la carte » en haut de la catégorie IA et la lecture des lignes `#IA|…` de la console (`commandeIA`). |
+| `index.html` | Fenêtre `#ia-panneau` (bouton « IA » du bandeau), ses 4 onglets, son pied et leurs styles (`.ia-*`, vert olive de la catégorie IA : `--ia-or: #607610`). |
+| `tuto.js` | Visite guidée IA (`ETAPES_IA`, 18 étapes, menu Aide), dont « Exporter et importer un modèle ». |
 | `app.py` | Serveur local : annonce `.mjs` en `text/javascript` et `.wasm` en `application/wasm`. |
 | `app.spec` | Exe PyInstaller : `ia.js`, `ia-son-immediat.js`, `ia-immediat.js` et `lib` dans `datas`. |
 | `lib/tm/` (1,2 Mo) | TensorFlow.js 1.3.1, `teachablemachine-image`, `speech-commands` (chargement des modèles Teachable Machine ; les réseaux de base `base/` ont été retirés avec l'entraînement). |
@@ -53,15 +54,32 @@ Contraintes à respecter :
 
 ---
 
-## 2. Le panneau IA (4 colonnes, dans cet ordre)
+## 2. La fenêtre IA (4 onglets, dans cet ordre)
 
-En-tête : **seuil de confiance** (`#ia-seuil`, de 30 à 99, 80 par défaut ; en dessous, aucune classe n'est
-retenue), case **« Envoyer à la carte »** (`#ia-vers-carte`), bouton **?** (aide) et bouton **✕**.
+Fenêtre modale (`#ia-fenetre`, `role="dialog"`). **En-tête** : titre qui suit l'onglet et le type choisi (« Entraîner
+l'IA à reconnaître des objets ou des images »…), bouton **?** (aide) et bouton **✕** (la reconnaissance en cours
+continue). **Onglets** (`#ia-onglets`, `role="tablist"`, flèches gauche / droite) : « IA », « Teachable Machine
+(caméra) », « Teachable Machine (micro) », « QR code » ; `panneau.dataset.onglet` et `window.iaOnglet(o)`. Un point sur
+l'onglet signale une reconnaissance en marche. **Pied** (`#ia-pied`) : « Tout effacer », « Exporter le modèle »,
+« Importer un modèle », **seuil de confiance** (`#ia-seuil`, de 30 à 99, 80 par défaut ; en dessous, aucune classe
+n'est retenue), bouton **« Envoyer à la carte »** et « Terminé ».
 
-1. **⚡ Apprentissage immédiat (caméra ou micro)** — `data-genre="immediat"`, `ia-immediat.js`
-   - « Reconnaître : » objets et images / gestes de la main / positions des bras (caméra, genre `vision`) / **sons et
+- **Seuil** : le groupe `#ia-seuil-groupe` est déplacé sous les barres de l'onglet affiché (`placerSeuil`, sur
+  changement de `data-onglet`). Un **trait** marque le seuil sur chaque barre (variable CSS `--ia-seuil`) : une classe
+  est reconnue quand sa barre dépasse le trait.
+- **« Envoyer à la carte »** : un bouton à deux états (`#ia-envoi-carte`, `aria-pressed` ; contour à l'arrêt, plein et
+  « Envoi à la carte en cours » pendant l'envoi). La case cachée `#ia-vers-carte` reste la référence lue par l'envoi. Le
+  même bouton figure en haut de la catégorie IA (bouton de flyout `EB_ENVOI_CARTE`, classe `actif`). Les deux suivent
+  l'évènement `ia-envoi-carte`.
+- **Teachable Machine réservé à l'administrateur** : la case « Afficher les onglets « Modèle Teachable Machine » »
+  (onglet IA) et ces deux onglets ne sont proposés qu'en mode administrateur (`window.modeAdminActif()`, évènement
+  `easybloc-admin`). Un onglet caché reste visible tant qu'il est choisi (visite guidée) ou qu'une reconnaissance y
+  tourne.
+
+1. **IA : apprentissage immédiat (caméra ou micro)** — `data-genre="immediat"`, `ia-immediat.js`
+   - « Reconnaître : » objets ou images / signes de la main / positions des bras (caméra, genre `vision`) / **sons ou
      mots** (micro, genre `son`).
-   - « 📷 Caméra » (ou « 🎤 Micro », avec une jauge de volume), puis le bouton **« Maintenir »** de chaque classe : des
+   - « Allumer la caméra » (ou le micro, avec une jauge de volume), puis le bouton **« Maintenir »** de chaque classe : des
      exemples sont ajoutés en rafale (un toutes les 120 ms ; pour les sons, chaque son détecté pendant l'appui).
      **🖼** ajoute des exemples depuis des images (.png, .jpg, .webp ; pas pour les sons).
    - **Vignettes** sous chaque classe : photo (objets, en mémoire seulement), squelette (gestes, positions), dessin du
@@ -69,22 +87,26 @@ retenue), case **« Envoyer à la carte »** (`#ia-vers-carte`), bouton **?** (a
    - Au plus 8 classes et 150 exemples par classe. Renommer une classe met à jour les blocs qui l'utilisent.
    - « ▶ Démarrer » dès que 2 classes ont des exemples. Il n'y a **aucun entraînement** : chaque exemple compte
      aussitôt.
-   - Aperçu de la caméra en miroir, avec le **squelette** dessiné pour les gestes et les positions.
-   - « 💾 Exporter » et « 📂 Importer » un fichier `.json` ; l'apprentissage est aussi rangé dans le `.py` (§6).
+   - Aperçu de la caméra avec le **squelette** dessiné pour les gestes et les positions. Case **« Mode miroir »**
+     (`.ia-miroir`, cochée par défaut, mémorisée dans `ia_miroir_v1`, absente pour les sons) : décochée, l'aperçu, le
+     squelette et les vignettes des nouvelles photos ne sont plus retournés. **Elle ne change pas ce que l'IA apprend
+     ou reconnaît** (classe `sans-miroir` sur le panneau).
+   - « Exporter le modèle » et « Importer un modèle » (pied) : fichier `.ebia` (§6) ; l'apprentissage est aussi rangé
+     dans le `.py`.
 2. **📷 Vision : modèle Teachable Machine (caméra)** — `data-genre="vision"`, `ia.js`
    - **Chargement seulement** : une adresse `https://teachablemachine.withgoogle.com/models/…/`, ou les 3 fichiers
      (`model.json`, `metadata.json`, `weights.bin`) choisis d'un coup, ce qui fonctionne sans Internet.
    - Une note renvoie vers « Apprentissage immédiat » pour créer ses propres classes.
 3. **🎤 Son : modèle Teachable Machine (micro)** — `data-genre="son"`, `ia.js`
    - **Chargement seulement**, comme la vision. Une note renvoie vers « Apprentissage immédiat » (sons et mots).
-4. **🔳 QR codes et codes-barres (caméra)** — `data-genre="qr"`, `ia-immediat.js`
+4. **QR codes et codes-barres (caméra)** — `data-genre="qr"`, `ia-immediat.js`
    - « ▶ Lire les codes » reconnaît QR, EAN-13/8, UPC-A/E, Code 128/39 et Data Matrix.
    - « ✚ Créer un QR code à imprimer » produit une image, à télécharger en PNG.
 
-**Un seul moteur par genre à la fois** : démarrer l'Apprentissage immédiat arrête la colonne Vision (ou Son, pour
+**Un seul moteur par genre à la fois** : démarrer l'Apprentissage immédiat arrête l'onglet Vision (ou Son, pour
 les sons), et inversement. La caméra est **partagée** entre les usages grâce à des *raisons* (`reco`, `imm-capture`, `imm-reco`,
-`imm-qr`) : elle ne s'éteint que lorsque plus aucune raison ne la demande. L'aperçu `#ia-video` de la colonne Vision
-n'apparaît que pour la raison `reco` ; les colonnes Apprentissage immédiat et QR ont leur propre aperçu
+`imm-qr`) : elle ne s'éteint que lorsque plus aucune raison ne la demande. L'aperçu `#ia-video` de l'onglet Vision
+n'apparaît que pour la raison `reco` ; les onglets IA (immédiat) et QR ont leur propre aperçu
 (`.ia-imm-cadre`).
 
 ---
@@ -98,8 +120,13 @@ n'apparaît que pour la raison `reco` ; les colonnes Apprentissage immédiat et 
   rapide, gère aussi les gestes et les positions, et s'enregistre dans le `.py`. Le code de capture et
   d'entraînement vision a été **retiré** d'`ia.js`.
 - Puis les **sons immédiats** (MFCC + DTW) ont remplacé l'entraînement du son, retiré à son tour avec `lib/tm/base` :
-  **toute création de classes passe par l'apprentissage immédiat**, les colonnes Vision et Son ne font que charger.
-- Ordre des colonnes demandé par l'utilisateur : Immédiat, Vision, Son, QR.
+  **toute création de classes passe par l'apprentissage immédiat**, les onglets Vision et Son ne font que charger.
+- Ordre des onglets demandé par l'utilisateur : IA (immédiat), Vision, Son, QR.
+- Déc. 2026 : modèles Teachable Machine **réservés à l'administrateur** ; « Envoyer à la carte » devenu un bouton visible
+  aussi dans la catégorie IA ; seuil placé **sous les barres** avec un trait de repère (maquette A) ; mode miroir au
+  choix ; couleur de la fenêtre alignée sur le vert olive de la catégorie IA.
+- Nov. 2026 : modèle exporté en `.ebia` (binaire dans un zip), et non plus en `.json` ni en `.zip` + `modele.json`
+  (demande : « ne plus produire de fichier de type JSON »).
 
 ---
 
@@ -118,7 +145,7 @@ IA:<genre>:<classe ou texte>:<confiance 0-100>\n
 - Pour `qr`, le texte est envoyé **tel quel**, après passage par `texteCarte()` : sans accents, ASCII imprimable,
   60 caractères au plus. Il peut contenir des « : », que le pilote recolle.
 - **Destinations** : le simulateur reçoit toujours la ligne (`window.simu_uartPousser`) ; la vraie carte la reçoit
-  si « Envoyer à la carte » est coché (`window.ecrireSerie`, port série de la console, 115 200 bauds).
+  si « Envoyer à la carte » est actif (`window.ecrireSerie`, port série de la console, 115 200 bauds).
 - **Envoi** : une ligne à chaque **changement** de classe ; une ligne si la confiance varie d'au moins 10 points, au
   plus une fois toutes les 500 ms ; puis **renvoi du dernier résultat toutes les 500 ms**, même inchangé
   (`RAPPEL_MS`). Le renvoi s'arrête avec `liberer(genre)`, qui envoie `IA:<genre>::0`.
@@ -136,6 +163,14 @@ IA:<genre>:<classe ou texte>:<confiance 0-100>\n
   1 500 ms est remise à `""`. Cela couvre le navigateur fermé, le câble débranché ou une ligne perdue.
 - Une ligne illisible est ignorée (`try/except`) : elle ne peut pas provoquer de faux déclenchement.
 
+### Sens inverse : le programme commande la caméra et le micro
+
+Les blocs `ia_camera` et `ia_micro` écrivent `print("#IA|camera|1")` (ou `micro`, `0` pour éteindre) sur la sortie
+(simulateur ou câble USB). La console masque ces lignes (`console-masquee`, et hors du graphique), puis `commandeIA`
+(un.js) appelle `window.iaCommandeProgramme(capteur, allumer)` (ia-immediat.js). Celle-ci lance ou arrête la
+reconnaissance comme « ▶ Démarrer », et renvoie un message affiché dans la console si c'est impossible (mauvais type
+choisi, pas assez d'exemples…). Avec la vraie carte, la console doit être connectée.
+
 ---
 
 ## 5. Blocs (catégorie « IA », couleur 330)
@@ -146,7 +181,9 @@ IA:<genre>:<classe ou texte>:<confiance 0-100>\n
 | `ia_classe_est` « l'IA [type] reconnaît [classe] » (booléen) | `(_ia_dernier["type"] == "slug")` |
 | `ia_derniere_classe` (texte) | `_ia_dernier["type"]` |
 | `ia_confiance` (nombre, de 0 à 100) | `_ia_proba["type"]` |
-| `ia_qr_lorsque_lu` « lorsqu'un code QR est lu » | `def on_ia_qr_lu():` |
+| `ia_camera` « [allumer\|éteindre] la caméra » | `print("#IA\|camera\|1")` (ou `0`) |
+| `ia_micro` « [allumer\|éteindre] le micro » | `print("#IA\|micro\|1")` (ou `0`) |
+| `ia_qr_lorsque_lu` « lorsqu'un QR code est lu » | `def on_ia_qr_lu():` |
 | `ia_qr_visible` (booléen) | `(_ia_dernier["qr"] != "")` |
 | `ia_qr_texte` (texte) | `_ia_qr_texte` |
 
@@ -158,7 +195,7 @@ bloc »).
 
 **Reconstruction à l'import d'un `.py`** : `on_ia_<genre>_<slug>` redevient « lorsque l'IA reconnaît » (vrai nom de
 classe retrouvé dans `iaClassesConnues`, l'annexe d'apprentissage étant relue **avant**), `on_ia_qr_lu` redevient
-« lorsqu'un code QR est lu » ; `_ia_dernier[…]`, `_ia_proba[…]`, `_ia_qr_texte`, `… == "classe"` et
+« lorsqu'un QR code est lu » ; `_ia_dernier[…]`, `_ia_proba[…]`, `_ia_qr_texte`, `… == "classe"` et
 `_ia_dernier["qr"] != ""` redeviennent leurs blocs. Les appels de scrutation (`_ia_traiter()`…) et les `pass` sont sautés.
 
 ---
@@ -187,12 +224,21 @@ classe retrouvé dans `iaClassesConnues`, l'annexe d'apprentissage étant relue 
 - Une image toutes les 150 ms. Le résultat passe par `iaNoyau.traiterResultat('vision', probas, colonne)`, comme
   celui de Teachable Machine. Sons : un vote à chaque son entendu (`traiterResultat('son', …)`), puis classe vide
   1 s plus tard (`DUREE_SON`).
-- **Sauvegarde** au format
+- **Fichier `.ebia`** (« Exporter le modèle », pour les 4 types) : un zip, comme un `.docx`, contenant `modele.bin` et,
+  pour les objets et images, `photos/<classe>/001.jpg`… (320 × 240, même cadrage que la vignette). Aucun texte JSON.
+  `modele.bin` (`ecrireModeleBin` / `lireModeleBin`), petit-boutiste : « EBIA », version 1, type (0 images, 1 mains,
+  2 bras, 3 sons), nom du modèle, nombre de classes ; par classe : nom, dossier des photos (vide sans photo), nombre
+  d'exemples, taille d'une empreinte, codage (0 = un octet signé par nombre pour les images, 1 = flottant 4 octets) ;
+  par exemple : l'empreinte puis 1 octet « photo présente ». Textes : longueur sur 2 octets puis UTF-8. Un fichier
+  étranger, ou d'une version plus récente, est refusé avec un message clair. « Importer un modèle » lit aussi les
+  anciens `.zip` (`modele.json`) et `.json`, et un `.zip` de dossiers d'images (un dossier = une classe, empreintes
+  recalculées). Windows n'associe pas l'extension `.ebia` : on l'ouvre par « Importer un modèle ».
+- **Annexe du `.py`** au format
   `{format: 'apprentissage-ia-microbit', version: 1, type, classes: [{nom, exemples: [base64]}]}` :
   - images **quantifiées** en octets signés (× 127), puis renormalisées à la relecture (environ 1,4 Ko par exemple) ;
   - squelettes et sons en Float32 bruts ;
-  - les **vignettes ne sont pas enregistrées** : squelettes et timbres se redessinent depuis les empreintes, les photos
-    sont remplacées par ▣.
+  - les **vignettes ne sont pas enregistrées dans le `.py`** : squelettes et timbres se redessinent depuis les
+    empreintes, les photos sont remplacées par ▣ (seul le `.ebia` garde les photos).
   - **Dans le `.py` téléchargé** (menu Fichier), on ajoute à la fin des lignes `# ` de 100 caractères entre
     `# >>> apprentissage-ia` et `# <<< apprentissage-ia`. MicroPython les ignore. À l'import du `.py`, elles sont
     relues puis **retirées** avant la reconstruction en blocs. Les espaces du JSON sont écrits `\u0020`.
@@ -216,6 +262,11 @@ classe retrouvé dans `iaClassesConnues`, l'annexe d'apprentissage étant relue 
 - **`window.iaSonImmediat`** (`ia-son-immediat.js`) : `allumer(raison, { surSon, surNiveau })`, `eteindre(raison)`,
   `allume(raison?)`, `distance(a, b)`, `vignette(v)`, et `test` (`recevoir(échantillons)` pour l'alimenter avec un
   signal fabriqué).
+- **`window.iaEnvoiCarte`** (`ia.js`) : `actif()`, `definir(bool)`, `basculer()` ; **`window.iaMiroir()`** ;
+  **`window.iaOnglet(o)`**.
+- **`window.iaCommandeProgramme(capteur, allumer)`** (`ia-immediat.js`) : `'camera'` ou `'micro'`, renvoie `null` ou un
+  message.
+- **`window.modeAdminActif()`** (`un.js`) et l'évènement `easybloc-admin` (`detail` = actif) : accès réservés.
 - `window.iaTest` (`ia.js`) : accès de vérification au noyau.
 
 ---
@@ -273,15 +324,19 @@ depuis la console du navigateur :
    reconnus (`distance`). Puis `iaImmediat.test.reconnaitreSon(v)` doit envoyer `IA:son:<classe>:…`, puis la classe
    vide après 1 s.
 6. **Vignettes** : une vignette par exemple ; un clic supprime cet exemple seul (compteur et `etat.classes` à jour).
-7. **Reconstruction** : un programme utilisant les 7 blocs IA, généré (`genererCodeTest`) puis reconstruit
+7. **Reconstruction** : un programme utilisant les 9 blocs IA, généré (`genererCodeTest`) puis reconstruit
    (`reconstructionTest.reconstruireDepuisCode`) : aucun bloc « code », code régénéré identique.
-8. **QR** : créer un code avec la colonne QR, le relire avec `test.decoderToile`, et vérifier qu'un texte contenant
+8. **QR** : créer un code avec l'onglet QR, le relire avec `test.decoderToile`, et vérifier qu'un texte contenant
    « : » arrive intact dans le programme.
 9. **Sauvegarde** : faire un aller-retour `annexePy()` → `lireAnnexePy()`, y compris avec des fins de ligne CRLF et
-   des espaces de fin retirés.
-10. **Visite guidée** : `tutoTest.aller(i)` pour chaque étape de `ETAPES_IA`, et vérifier que chaque cible existe et
+   des espaces de fin retirés ; exporter un `.ebia` (objets ou images avec photos, puis positions des bras), le
+   réimporter et comparer exemples, photos et empreintes ; vérifier qu'un fichier étranger est refusé et qu'un ancien
+   `.json` ou `.zip` est relu.
+10. **Commandes du programme** : un programme « allumer la caméra » doit lancer la reconnaissance de l'onglet IA, sans
+   afficher la ligne `#IA|…` dans la console ; avec le mauvais type choisi, un message lisible doit s'y afficher.
+11. **Visite guidée** : `tutoTest.aller(i)` pour chaque étape de `ETAPES_IA`, et vérifier que chaque cible existe et
    est visible.
-11. Recopier dans `site_web/` et vérifier avec `cmp` que les copies sont identiques.
+12. Recopier dans `site_web/` et vérifier avec `cmp` que les copies sont identiques.
 
 **Non vérifiable sans matériel**, à signaler comme tel : vraie caméra (gestes et positions réels), vrai micro (le
 navigateur intégré de test le refuse), vraie carte
@@ -292,8 +347,10 @@ navigateur intégré de test le refuse), vraie carte
 ## 10. Pistes d'évolution possibles
 
 - **Réglage des seuils du micro** en classe (marges de 14 et 8 dB, durée minimale) si la salle est bruyante, voire un
-  curseur de sensibilité dans la colonne.
+  curseur de sensibilité dans l'onglet.
 - **Plusieurs sons de suite** sans silence entre eux (aujourd'hui, il faut 250 ms de calme pour finir un son).
-- **Vignettes photo conservées** à la demande de l'enseignant (aujourd'hui volontairement jamais enregistrées).
-- Pour chaque évolution : mettre à jour `AIDE_BLOCS`, `TEXTE_AIDE_IA`, la visite guidée, `readme.txt` (§32),
+- **Photos dans le `.py`** : aujourd'hui, seul le `.ebia` garde les photos des objets ; le `.py` n'a que les
+  empreintes (taille du fichier).
+- Pour chaque évolution : mettre à jour `AIDE_BLOCS`, `TEXTE_AIDE_IA`, les fiches des blocs IA (`outils/fiches/`,
+  voir `PROMPT_RECREATION.md` §30), la visite guidée, `readme.txt` (§32),
   `PROMPT_RECREATION.md` (§27), `ETAT_DU_PROJET.md`, ce fichier, puis recopier dans `site_web/`.
