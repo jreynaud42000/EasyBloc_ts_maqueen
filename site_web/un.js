@@ -7619,7 +7619,9 @@ try {
       trashcan: true,
       // Un seul bloc de demarrage a la fois : deux rendraient l'ordre
       // d'execution ambigu. Le tiroir grise le bloc quand il est deja pose.
-      maxInstances: { 'au_demarrage': 1 },
+      // Meme regle pour « repeter indefiniment » (dec. 2026, demande de l'utilisateur) : une seule boucle principale ;
+      // les exemples et l'import ajoutent dans celle qui existe (BLOCS_A_FUSIONNER).
+      maxInstances: { 'au_demarrage': 1, 'boucle_infinie': 1 },
       toolbox: appliquerPaletteToolbox({
         "kind": "categoryToolbox",
         "contents": [
@@ -7798,8 +7800,10 @@ try {
               { "kind": "label", "text": "Servomoteurs (S1 à S8)", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "dfr_servo", "inputs": { "ANGLE": { "shadow": { "type": "math_number", "fields": { "NUM": "90" } } } } },
               { "kind": "label", "text": "Moteurs (M1 à M4)", "web-class": "groupe-flyout" },
-              { "kind": "block", "type": "dfr_moteur", "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "150" } } } } },
-              { "kind": "block", "type": "dfr_moteur_arreter" },
+              // Blocs communs « moteur C.C. » reglés sur la carte (dec. 2026) : plus de doublon avec dfr_moteur, qui reste
+              // connu pour les anciens programmes mais n'est plus propose.
+              { "kind": "block", "type": "mcc_moteur", "fields": { "CARTE": "dfr" }, "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "50" } } } } },
+              { "kind": "block", "type": "mcc_arreter", "fields": { "CARTE": "dfr" } },
               { "kind": "label", "text": "Moteurs pas à pas", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "dfr_pas_a_pas", "inputs": { "QUANTITE": { "shadow": { "type": "math_number", "fields": { "NUM": "90" } } } } }
             ]
@@ -7825,8 +7829,9 @@ try {
             "kind": "category", "name": "Motor:bit", "colour": "210",
             "contents": [
               { "kind": "label", "text": "Moteurs (M1 et M2)", "web-class": "groupe-flyout" },
-              { "kind": "block", "type": "motorbit_moteur", "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "150" } } } } },
-              { "kind": "block", "type": "motorbit_moteur_arreter" }
+              // Blocs communs « moteur C.C. » reglés sur la carte (dec. 2026) ; motorbit_moteur n'est plus propose.
+              { "kind": "block", "type": "mcc_moteur", "fields": { "CARTE": "motorbit" }, "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "50" } } } } },
+              { "kind": "block", "type": "mcc_arreter", "fields": { "CARTE": "motorbit" } }
             ]
             },
             {
@@ -8100,8 +8105,10 @@ try {
               { "kind": "label", "text": "Relais", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_relais" },
               { "kind": "label", "text": "Pilote moteur", "web-class": "groupe-flyout" },
-              { "kind": "block", "type": "grove_moteur_vitesse", "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "30" } } } } },
-              { "kind": "block", "type": "grove_moteur_action" },
+              // Tourner / arreter : blocs communs « moteur C.C. » ; ici restent le frein et le defaut, propres au DRV8830 (dec. 2026).
+              { "kind": "block", "type": "mcc_moteur", "fields": { "CARTE": "grove" }, "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "50" } } } } },
+              { "kind": "block", "type": "mcc_arreter", "fields": { "CARTE": "grove" } },
+              { "kind": "block", "type": "grove_moteur_action", "fields": { "ACTION": "frein" } },
               { "kind": "block", "type": "grove_moteur_defaut" },
               { "kind": "label", "text": "Pilote 16 servos (PCA9685)", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_pca_init" },
