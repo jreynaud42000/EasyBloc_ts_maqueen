@@ -1649,7 +1649,9 @@ function secteurServo(angle) {
 // vitesse constante, SERVO_VITESSE degres par seconde, ralentie pour que l'eleve voie le mouvement (un vrai SG90 fait
 // 60 degres en 0,1 s). Le dernier angle de chaque servomoteur est garde par module, pour qu'un montage redessine
 // reparte de la position atteinte et non de 90.
-const SERVO_VITESSE = 90;
+// 360 degres par seconde (dec. 2026, au lieu de 90) : a 90, aller de 0 a 180 prenait 2 s, et un programme qui alterne
+// 180 et 0 toutes les secondes laissait le bras coince a mi-course, comme bloque. 0 -> 180 prend maintenant 0,5 s.
+const SERVO_VITESSE = 360;
 const angleServos = new Map(), animServos = new WeakMap();
 function tournerServo(g, croix, secteur, cible) {
     const cle = ((g.closest && g.closest('[data-id]')) || g).getAttribute('data-id') + '|' + (g.getAttribute('data-voie') || '');
