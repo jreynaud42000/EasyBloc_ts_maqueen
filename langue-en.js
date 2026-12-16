@@ -333,6 +333,8 @@ window.DICO_EN = {
   "Distance (cm)": "Distance (cm)",
   "Potentiomètre Grove : glisser pour tourner le bouton": "Grove potentiometer: drag to turn the knob",
   "glisser pour tourner le bouton": "drag to turn the knob",
+  "valeur de 0 à 1023": "value from 0 to 1023",
+  "Potentiomètre : valeur de 0 à 1023": "Potentiometer: value from 0 to 1023",
   "Maintenir enfoncé pour appuyer sur le bouton": "Hold down to press the button",
   "Bouton poussoir Grove : maintenir pour appuyer": "Grove push button: hold to press",
   "Lumière (0 à 1023)": "Light (0 to 1023)",

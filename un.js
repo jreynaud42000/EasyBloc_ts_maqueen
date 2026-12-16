@@ -14184,6 +14184,36 @@ try {
                     Y: { block: reconstruireExpression(appel.args[2]) } } }, consommees: 1 };
             }
         }
+        // ---- Ecrans LCD 1602 et LCD RGB, afficheur 4 chiffres : `_grove_lcd().texte(...)`... (dec. 2026 : un .hex qui
+        // ecrivait sur l'ecran LCD revenait en « code » brut). Les blocs « pendant » donnent trois blocs equivalents. ----
+        if (appel._type === 'Call' && appel.func._type === 'Attribute' && appel.func.value && appel.func.value._type === 'Call' &&
+            appel.func.value.func && appel.func.value.func._type === 'Name' && appel.func.value.args.length === 0) {
+            const objet = appel.func.value.func.id, methode = appel.func.attr, a = appel.args;
+            const entree = n => ({ block: reconstruireExpression(n) });
+            const booleen = n => (valeurConstante(n) === true ? 'True' : valeurConstante(n) === false ? 'False' : undefined);
+            const bloc = (type, reste) => ({ bloc: Object.assign({ type }, reste || {}), consommees: 1 });
+            if (objet === '_grove_lcd' || objet === '_grove_lcdrgb') {
+                const pre = objet === '_grove_lcd' ? 'grove_lcd_' : 'grove_lcdrgb_';
+                if (methode === 'texte' && a.length === 3) {
+                    return bloc(pre + 'texte', { inputs: { TEXTE: entree(sansStr(a[0])), X: entree(a[1]), Y: entree(a[2]) } });
+                }
+                if (methode === 'effacer' && !a.length) return bloc(pre + 'effacer');
+                if ((methode === 'allumer' || methode === 'eteindre') && !a.length) return bloc(pre + 'alimenter', { fields: { ETAT: methode } });
+                if (objet === '_grove_lcdrgb' && methode === 'fond' && a.length === 3) {
+                    return bloc('grove_lcdrgb_fond_rvb', { inputs: { R: entree(a[0]), V: entree(a[1]), B: entree(a[2]) } });
+                }
+                if (objet === '_grove_lcdrgb' && methode === 'retro' && a.length === 1 && booleen(a[0])) {
+                    return bloc('grove_lcdrgb_retro', { fields: { ETAT: booleen(a[0]) } });
+                }
+            }
+            if (objet === '_grove_afficheur') {
+                if (methode === 'nombre' && a.length === 1) return bloc('grove_4d_nombre', { inputs: { VALEUR: entree(a[0]) } });
+                if (methode === 'chiffre' && a.length === 2) return bloc('grove_4d_chiffre', { inputs: { VALEUR: entree(a[1]), POSITION: entree(a[0]) } });
+                if (methode === 'points' && a.length === 1 && booleen(a[0])) return bloc('grove_4d_points', { fields: { ETAT: booleen(a[0]) } });
+                if (methode === 'luminosite' && a.length === 1) return bloc('grove_4d_luminosite', { inputs: { NIVEAU: entree(a[0]) } });
+                if (methode === 'effacer' && !a.length) return bloc('grove_4d_effacer');
+            }
+        }
         if (appel._type === 'Call' && appel.func._type === 'Name' && appel.args.length === 2 &&
             identifiantNom(appel.args[0]) !== undefined) {
             const broche = identifiantNom(appel.args[0]), etat = valeurConstante(appel.args[1]);
@@ -15261,7 +15291,10 @@ try {
         const v = valeurPot(carte.dataset.broche);
         const curseur = carte.querySelector('.pot-curseur'), rotor = carte.querySelector('.pot-rotor');
         if (Number(curseur.value) !== v) curseur.value = String(v);
-        carte.querySelector('.pot-val').textContent = textePot(v);
+        // Champ de saisie : pas reecrit pendant que l'eleve tape (sauf valeur ramenee dans 0..1023, voir installerCartePot).
+        const saisie = carte.querySelector('.pot-saisie');
+        if (saisie && document.activeElement !== saisie) saisie.value = String(v);
+        carte.querySelector('.pot-val').textContent = saisie ? '(' + Math.round(v * 300 / 1023) + '°)' : textePot(v);
         if (rotor) rotor.style.transform = 'rotate(' + (v * 300 / 1023 - 150).toFixed(1) + 'deg)';
     }
     function reglerPot(nom, v) {
@@ -15272,6 +15305,18 @@ try {
     function installerCartePot(carte) {
         const curseur = carte.querySelector('.pot-curseur'), visuel = carte.querySelector('.pot-visuel');
         curseur.addEventListener('input', () => reglerPot(carte.dataset.broche, curseur.value));
+        // Valeur tapee au clavier (dec. 2026) : appliquee a chaque chiffre ; hors de 0..1023, ramenee a la butee.
+        const saisie = carte.querySelector('.pot-saisie');
+        if (saisie) {
+            saisie.addEventListener('input', () => {
+                const texte = saisie.value.trim(), n = Number(texte);
+                if (texte === '' || !Number.isFinite(n)) return;
+                reglerPot(carte.dataset.broche, n);
+                if (n < 0 || n > 1023 || n !== Math.round(n)) saisie.value = String(valeurPot(carte.dataset.broche));
+            });
+            saisie.addEventListener('change', () => { saisie.value = String(valeurPot(carte.dataset.broche)); });
+            saisie.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saisie.blur(); } });
+        }
         // Tourner le bouton a la souris : l'angle du pointeur autour de l'axe donne la position.
         // Au-dela des butees (zone morte en bas), le bouton reste a 0 ou a 300°.
         const viser = evenement => {
@@ -15317,6 +15362,9 @@ try {
             if (i > 0) { curseur.id = 'grove-pot-' + nom; carte.querySelector('label').htmlFor = curseur.id; }
             const libelle = window.tr ? window.tr('Potentiomètre') : 'Potentiomètre';
             curseur.setAttribute('aria-label', libelle + ' ' + nom);
+            const saisie = carte.querySelector('.pot-saisie');
+            if (saisie) saisie.setAttribute('aria-label', libelle + ' ' + nom + ' : ' +
+                (window.tr ? window.tr('valeur de 0 à 1023') : 'valeur de 0 à 1023'));
             carte.querySelector('.pot-visuel').setAttribute('aria-label', libelle + ' ' + nom + ' : ' +
                 (window.tr ? window.tr('glisser pour tourner le bouton') : 'glisser pour tourner le bouton'));
             majCartePot(carte);

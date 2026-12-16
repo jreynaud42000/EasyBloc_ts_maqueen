@@ -1058,7 +1058,7 @@
     /* Code masque (etat de depart) : simulateur plus large, boutons a droite de la carte. La poignee
        (#simulateur-redimensionneur) fixe ensuite une largeur en pixels, qui l'emporte. */
     #code-container.replie ~ #simulator-container { flex-basis: 37%; }
-    #simulator-container { flex: 0 0 24%; min-width: 250px; min-height: 0; height: 100%; background: var(--fond-chrome); display: flex; flex-direction: column; align-items: center; padding: 20px; box-sizing: border-box; border-left: 2px solid var(--fond-chrome-profond); overflow-y: auto; scrollbar-gutter: stable;}
+    #simulator-container { flex: 0 0 24%; min-width: 250px; min-height: 0; height: 100%; background: var(--fond-chrome); display: flex; flex-direction: column; align-items: center; padding: 20px; box-sizing: border-box; border-left: 2px solid var(--fond-chrome-profond); overflow-y: auto;}
     #simulator-container h3 { margin-top: 0; color: var(--violet-texte); font-size: 14px; text-transform: uppercase; width: 100%; text-align: left;}
 
     /* Repositionnement automatique selon la place disponible (demande de
@@ -1089,6 +1089,11 @@
        colonne ? j'avais demande un affichage auto adaptatif sur la zone ». */
     #simulateur-panneaux { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(268px, 1fr));
         justify-content: center; gap: 20px; }
+    /* Ascenseur des seuls reglages (dec. 2026, variante A choisie par l'utilisateur) : la barre, le montage et « Secouer
+       la carte » restent fixes ; les reglages des capteurs et les peripheriques defilent dans leur propre zone. Hauteur
+       mini de 120 px : avec un montage tres agrandi, c'est la colonne entiere qui defile, comme avant. */
+    #simulateur-panneaux { flex: 1 1 auto; min-height: 120px; overflow-y: auto; align-content: start;
+        scrollbar-gutter: stable; box-sizing: border-box; padding-bottom: 4px; }
     #simulateur-actions { width: 268px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; }
 
     /* Redimensionnement du panneau simulateur par glisser — seulement quand
@@ -2226,6 +2231,11 @@
     .pot-broche { display: inline-block; background: var(--couleur-bandeau); color: #fff; border-radius: 4px; font-size: 11px;
         font-weight: 600; padding: 0 6px; margin-right: 5px; line-height: 1.5; }
     .pot-broche[hidden] { display: none; }
+    /* Valeur tapee au clavier (dec. 2026) : 0 a 1023, le bouton, le curseur et le montage suivent. */
+    .pot-saisie { width: 5em; font: inherit; font-weight: 600; padding: 1px 4px; margin: 0 2px; box-sizing: border-box;
+        border: 1px solid #8a7da0; border-radius: 4px; background: var(--fond-saisie); color: var(--texte-saisie, inherit); }
+    .pot-saisie:focus-visible { outline: 2px solid var(--couleur-bandeau); outline-offset: 1px; }
+    :root[data-contrast="high"] .pot-saisie { border-color: currentColor; }
     :root[data-contrast="high"] .pot-broche { background: transparent; color: inherit; border: 1px solid currentColor; }
     .pot-carte { fill: #1f6fb2; }
     .pot-trou { fill: var(--fond-saisie); }
@@ -3172,7 +3182,7 @@
           <!-- Un reglage par broche (dec. 2026) : cette carte sert de modele, un.js la recopie pour chaque autre broche
                utilisee par un bloc « potentiometre » (majCartesPots) ; la broche s'affiche en pastille des qu'il y en a deux. -->
           <div class="pot-liste" id="grove-pots"><div class="pot-reglage" data-broche="P0">
-          <label class="grove-titre" for="grove-pot"><span class="pot-broche" hidden></span>Potentiomètre : <b id="grove-pot-val" class="pot-val">512 (150°)</b></label>
+          <label class="grove-titre" for="grove-pot"><span class="pot-broche" hidden></span>Potentiomètre : <input type="number" class="pot-saisie" min="0" max="1023" step="1" value="512" aria-label="Potentiomètre : valeur de 0 à 1023"> <span id="grove-pot-val" class="pot-val">(150°)</span></label>
           <svg id="grove-pot-visuel" class="pot-visuel" viewBox="0 0 120 100" width="96" height="80" role="img" aria-label="Potentiomètre Grove : glisser pour tourner le bouton">
             <rect class="pot-carte" x="18" y="8" width="84" height="88" rx="6"/>
             <circle class="pot-trou" cx="26" cy="16" r="3"/><circle class="pot-trou" cx="94" cy="16" r="3"/>
