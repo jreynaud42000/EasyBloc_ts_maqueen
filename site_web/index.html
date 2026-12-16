@@ -1522,6 +1522,13 @@
     #simulator-container.vue-tableau #simulateur-console { display: none; }
     #simulator-container.vue-simulation #simulateur-panneaux { display: none; }
     #simulator-container.vue-simulation .montage-colonne-zone { height: calc(100vh - 210px); max-height: none; }
+    /* Taille du cadre du montage (montage.js, installerTailleColonne ; dec. 2026) : memes poignees que la vue 3D Kitronik.
+       Barre collee sous le cadre (annule l'ecart de 8 px de la colonne) ; angle en bas a droite, boutons de zoom remontes. */
+    .montage-colonne-zone { border-radius: 8px 8px 0 0; box-sizing: border-box; max-width: 100%; }
+    #montage-colonne > .montage-poignee { margin: -8px 0 0; }
+    #montage-colonne.agrandi > .montage-poignee { display: none; }
+    .montage-colonne-zone > .montage-angle { border-radius: 0; }
+    .montage-colonne-zone .vue-boutons { bottom: 30px; }   /* au-dessus de la poignee d'angle (24 px) */
     /* Vue agrandie : par-dessus les colonnes de categories et de blocs, le bandeau reste visible ; le tableau prend
        toute la hauteur de la colonne de droite. */
     #montage-panneau { inset: 0; border-radius: 0; border-width: 0 2px 0 0; }

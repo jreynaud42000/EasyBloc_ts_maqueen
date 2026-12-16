@@ -2809,6 +2809,101 @@ function montrerLoupe(g) {
     clearInterval(loupeMinuterie);
     loupeMinuterie = setInterval(majLoupe, 150);
 }
+// ---------- Taille du cadre du montage dans la colonne (dec. 2026, demande de l'utilisateur) ----------
+// Comme la vue 3D des cartes Kitronik (pergola-3d.js, preparerAgrandissement / preparerAngle) : barre sous le cadre pour
+// la hauteur, poignee d'angle en bas a droite pour la largeur et la hauteur. Taille memorisee ; double-clic : taille
+// d'origine ; clavier : fleches (Maj : pas de 80 px). Largeur bornee a celle de la colonne, cadre centre. Le
+// ResizeObserver du cadre (installerDeplacement) recentre la scene tant que l'eleve n'a pas deplace la vue.
+const CLE_TAILLE_H = 'montageColonneHauteur', CLE_TAILLE_L = 'montageColonneLargeur';
+const TAILLE_H_MIN = 200, TAILLE_H_MAX = 1600, TAILLE_L_MIN = 240;
+function installerTailleColonne() {
+    if (!zoneColonne || !colonne) return;
+    const tr = t => (window.tr ? window.tr(t) : t);
+    const memoriser = (cle, v) => { try { localStorage.setItem(cle, String(v)); } catch (e) { /* stockage indisponible */ } };
+    const oublier = () => { try { localStorage.removeItem(CLE_TAILLE_H); localStorage.removeItem(CLE_TAILLE_L); } catch (e) { /* rien */ } };
+    const largeurMax = () => Math.max(TAILLE_L_MIN, colonne.clientWidth || zoneColonne.parentElement.clientWidth);
+    const poignee = document.createElement('div');
+    function fixerH(h, garder) {
+        h = Math.max(TAILLE_H_MIN, Math.min(TAILLE_H_MAX, Math.round(h)));
+        zoneColonne.style.height = h + 'px'; zoneColonne.style.maxHeight = 'none';
+        poignee.setAttribute('aria-valuenow', String(h));
+        if (garder) memoriser(CLE_TAILLE_H, h);
+    }
+    function fixerL(w, garder) {
+        w = Math.max(TAILLE_L_MIN, Math.min(largeurMax(), Math.round(w)));
+        zoneColonne.style.width = poignee.style.width = w + 'px'; zoneColonne.style.alignSelf = poignee.style.alignSelf = 'center';
+        if (garder) memoriser(CLE_TAILLE_L, w);
+    }
+    function origine() {
+        zoneColonne.style.height = zoneColonne.style.maxHeight = zoneColonne.style.width = zoneColonne.style.alignSelf = '';
+        poignee.style.width = poignee.style.alignSelf = '';
+        oublier();
+    }
+    // Barre du bas (hauteur)
+    poignee.className = 'vue3d-poignee montage-poignee'; poignee.tabIndex = 0;
+    poignee.setAttribute('role', 'separator'); poignee.setAttribute('aria-orientation', 'horizontal');
+    poignee.setAttribute('aria-valuemin', String(TAILLE_H_MIN)); poignee.setAttribute('aria-valuemax', String(TAILLE_H_MAX));
+    const texteH = tr('Hauteur du montage (glisser, ou flèches haut et bas ; double-clic : taille d\'origine)');
+    poignee.title = texteH; poignee.setAttribute('aria-label', texteH);
+    zoneColonne.insertAdjacentElement('afterend', poignee);
+    poignee.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        try { poignee.setPointerCapture(e.pointerId); } catch (err) { /* pointeur deja relache */ }
+        const y0 = e.clientY, h0 = zoneColonne.clientHeight;
+        const bouger = ev => fixerH(h0 + ev.clientY - y0, false);
+        const lacher = () => {
+            poignee.removeEventListener('pointermove', bouger); poignee.removeEventListener('pointerup', lacher);
+            poignee.removeEventListener('pointercancel', lacher); fixerH(zoneColonne.clientHeight, true);
+        };
+        poignee.addEventListener('pointermove', bouger); poignee.addEventListener('pointerup', lacher); poignee.addEventListener('pointercancel', lacher);
+    });
+    poignee.addEventListener('dblclick', origine);
+    poignee.addEventListener('keydown', e => {
+        const pas = e.shiftKey ? 80 : 20;
+        if (e.key === 'ArrowDown') { e.preventDefault(); fixerH(zoneColonne.clientHeight + pas, true); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); fixerH(zoneColonne.clientHeight - pas, true); }
+    });
+    // Poignee d'angle (largeur et hauteur)
+    const angle = document.createElement('div');
+    angle.className = 'vue3d-angle montage-angle'; angle.tabIndex = 0; angle.setAttribute('role', 'button');
+    const texteA = tr('Taille du montage : glisser (double-clic : taille d\'origine ; flèches : largeur et hauteur)');
+    angle.title = texteA; angle.setAttribute('aria-label', texteA);
+    angle.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M14 6L6 14M14 10l-4 4M14 2L2 14"/></svg>';
+    zoneColonne.appendChild(angle);
+    // Le cadre de la scene est (re)place dans la zone par placer() : l'angle doit rester le dernier enfant (au-dessus).
+    new MutationObserver(() => { if (zoneColonne.lastElementChild !== angle) zoneColonne.appendChild(angle); })
+        .observe(zoneColonne, { childList: true });
+    ['pointerdown', 'wheel'].forEach(t => angle.addEventListener(t, e => e.stopPropagation()));
+    angle.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        try { angle.setPointerCapture(e.pointerId); } catch (err) { /* pointeur deja relache */ }
+        const x0 = e.clientX, y0 = e.clientY, w0 = zoneColonne.clientWidth, h0 = zoneColonne.clientHeight;
+        const bouger = ev => { fixerL(w0 + ev.clientX - x0, false); fixerH(h0 + ev.clientY - y0, false); };
+        const lacher = () => {
+            angle.removeEventListener('pointermove', bouger); angle.removeEventListener('pointerup', lacher);
+            angle.removeEventListener('pointercancel', lacher);
+            fixerL(zoneColonne.getBoundingClientRect().width, true); fixerH(zoneColonne.clientHeight, true);
+        };
+        angle.addEventListener('pointermove', bouger); angle.addEventListener('pointerup', lacher); angle.addEventListener('pointercancel', lacher);
+    });
+    angle.addEventListener('dblclick', e => { e.stopPropagation(); origine(); });
+    angle.addEventListener('keydown', e => {
+        const pas = e.shiftKey ? 80 : 20, w = zoneColonne.getBoundingClientRect().width;
+        if (e.key === 'ArrowRight') { e.preventDefault(); fixerL(w + pas, true); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); fixerL(w - pas, true); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); fixerH(zoneColonne.clientHeight + pas, true); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); fixerH(zoneColonne.clientHeight - pas, true); }
+    });
+    // Taille memorisee ; la largeur reste bornee a la colonne si on la retrecit ensuite.
+    let h = 0, w = 0;
+    try { h = Number(localStorage.getItem(CLE_TAILLE_H)) || 0; w = Number(localStorage.getItem(CLE_TAILLE_L)) || 0; } catch (e) { /* rien */ }
+    if (h) fixerH(h, false);
+    if (w) fixerL(w, false);
+    new ResizeObserver(() => {
+        if (zoneColonne.style.width && zoneColonne.getBoundingClientRect().width > largeurMax() + 1) fixerL(largeurMax(), false);
+    }).observe(colonne);
+}
+
 function installerLoupe() {
     let appui = null;
     svgBas.addEventListener('pointermove', e => {
@@ -3397,6 +3492,7 @@ function installer() {
     installerAppuis();
     installerDeplacement();
     installerLoupe();
+    installerTailleColonne();
     installerTableau();
     installerCablageAuDepot();
     redessiner();
