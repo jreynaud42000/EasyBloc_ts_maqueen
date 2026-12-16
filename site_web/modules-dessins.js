@@ -1456,7 +1456,9 @@ function dessinScd41(x, y) {
     de face du wiki Seeed, nov. 2026). Circuit 2 x 4 cm (proportions de la photo) ; dalle de 26,7 x 19,26 mm et zone
     affichee de 21,74 x 11,175 mm (fiche Seeed), place de la zone dans la dalle estimee sur la photo ; nappe noire en
     haut ; logo Grove, roue dentee et « OLED Display 128x64 v1.1 » a gauche. La prise est au dos : son bout depasse du
-    bord gauche (fils SCL, SDA, VCC, GND de haut en bas, photo). L'image .mv-oled reprend l'ecran de « Peripheriques ». */
+    bord gauche (fils SCL, SDA, VCC, GND de haut en bas, photo). L'image .mv-oled reprend l'ecran de « Peripheriques ».
+    Tourne de 180° (dec. 2026, signale par l'utilisateur) : sur le vrai module, le texte ne s'ecrit a l'endroit que prise a
+    droite ; le circuit est donc dessine retourne, mais l'image de l'ecran reste a l'endroit. */
 function dessinOled(x, y) {
     const k = K_MODULE, X = v => x + v * k, Y = v => y + v * k;
     const T = (tx, ty, t, taille, ancre, rot) => serigraphie(X, Y, k, tx, ty, t, taille, ancre, rot);
@@ -1478,9 +1480,10 @@ function dessinOled(x, y) {
     s.push(rect(12.0, 0.37, 38.7, 19.63, 'rx="0.5" fill="#3a3f45" stroke="#62686e" stroke-width="1"'),
            rect(16.3, -0.6, 31.9, 3.0, 'rx="0.6" fill="#1b1b1b" stroke="#000" stroke-width="0.6"'),
            rect(12.9, 3.6, 37.8, 19.0, 'rx="0.4" fill="#05070a"'),
-           rect(14.48, 6.0, 36.22, 17.175, 'fill="#05070a"'),
-           `<image class="mv-oled" x="${X(14.48)}" y="${Y(6.0)}" width="${21.74 * k}" height="${11.175 * k}" preserveAspectRatio="none"/>`);
-    return s.join('\n');
+           rect(14.48, 6.0, 36.22, 17.175, 'fill="#05070a"'));
+    // Zone affichee apres le demi-tour : x 40 - 36,22 = 3,78, y 20 - 17,175 = 2,825 ; image posee a l'endroit.
+    return `<g transform="rotate(180 ${X(20)} ${Y(10)})">\n` + s.join('\n') + '\n</g>\n' +
+        `<image class="mv-oled" x="${X(3.78)}" y="${Y(2.825)}" width="${21.74 * k}" height="${11.175 * k}" preserveAspectRatio="none"/>`;
 }
 
 /** Ecran LCD 16 x 2 Grove « Grove-16x2 LCD (White on Blue) V1.0 » (JHD1802, I2C 0x3E ; absent du modele, dessine
@@ -1898,9 +1901,9 @@ export const DESSINS_MODULES = {
     // SCD41 (d'apres photos) : prise au dos, bout depassant du bord gauche, SCL SDA VCC GND de haut en bas
     scd41: { largeur: 20, hauteur: 20, deborde: 2.4, connecteur: { x: -1.4, y: 9.65, sens: 'gauche', contacts: [6.7, 8.7, 10.6, 12.6] },
            dessin: (x, y) => dessinScd41(x, y) },
-    // Ecran OLED 0,96″ (d'apres photo) : jamais tourne (afficheur) ; prise au dos, bout depassant du bord gauche,
-    // SCL SDA VCC GND de haut en bas
-    oled: { largeur: 40, hauteur: 20, deborde: 2.4, afficheur: true, connecteur: { x: -1.4, y: 9.9, sens: 'gauche', contacts: [6.9, 8.9, 10.9, 12.9] },
+    // Ecran OLED 0,96″ (d'apres photo) : jamais tourne par le montage (afficheur), mais dessine retourne de 180° pour que
+    // l'ecran soit a l'endroit (dec. 2026) : prise au dos, bout depassant du bord droit, GND VCC SDA SCL de haut en bas
+    oled: { largeur: 40, hauteur: 20, deborde: 2.4, afficheur: true, connecteur: { x: 41.4, y: 10.1, sens: 'droite', contacts: [13.1, 11.1, 9.1, 7.1] },
            dessin: (x, y) => dessinOled(x, y) },
     // Ecran LCD 16 x 2 (plan cote Seeed) : jamais tourne ; prise J1 sur la face, au bord bas (les fils passent dessus
     // comme pour le LCD RGB), GND VCC SDA SCL de haut en bas
