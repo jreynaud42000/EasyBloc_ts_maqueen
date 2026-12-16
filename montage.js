@@ -2170,6 +2170,10 @@ function montrerNoticeCablage(res) {
         noticeCablage = document.createElement('p');
         noticeCablage.id = 'montage-notice';
         noticeCablage.setAttribute('role', 'status');
+        noticeCablage.addEventListener('pointerenter', () => clearTimeout(minuterieNotice));
+        noticeCablage.addEventListener('focusin', () => clearTimeout(minuterieNotice));
+        noticeCablage.addEventListener('pointerleave', () => setTimeout(programmerFinNotice, 0));
+        noticeCablage.addEventListener('focusout', () => setTimeout(programmerFinNotice, 0));
         noticeCablage.addEventListener('click', e => {
             const autre = e.target.closest('.montage-autre');
             if (autre) {
@@ -2206,8 +2210,16 @@ function montrerNoticeCablage(res) {
         '<span class="montage-notice-boutons">' + boutonsAutre +
         (res.changements.length ? '<button type="button" class="montage-annuler">' + (en ? 'Undo' : 'Annuler') + '</button>' : '') + '</span>';
     noticeCablage.hidden = false;
+    programmerFinNotice();
+}
+/** Notice de cablage : 2 s (dec. 2026, demande de l'utilisateur ; 15 s avant). Elle reste tant que la souris est dessus
+    ou qu'un de ses boutons a le focus (Annuler, Ajouter un autre module), puis 2 s apres. */
+const DUREE_NOTICE = 2000;
+function programmerFinNotice() {
     clearTimeout(minuterieNotice);
-    minuterieNotice = setTimeout(cacherNoticeCablage, 15000);   // 15 s : le temps de lire et de choisir
+    if (!noticeCablage || noticeCablage.hidden) return;
+    if (noticeCablage.matches(':hover') || noticeCablage.contains(document.activeElement)) return;
+    minuterieNotice = setTimeout(cacherNoticeCablage, DUREE_NOTICE);
 }
 function cacherNoticeCablage() {
     clearTimeout(minuterieNotice);
