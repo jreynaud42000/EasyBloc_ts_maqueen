@@ -739,6 +739,8 @@ window.DICO_EN = {
   "ligne": "line",
   "OLED : effacer l'écran": "OLED: clear the screen",
   "OLED : affichage": "OLED: display",
+  "OLED : réinitialiser l'écran": "OLED: reset the screen",
+  "Relance l'écran OLED comme au démarrage : il est effacé et repasse en affichage normal. Utile après avoir rebranché l'écran ou s'il affiche des points parasites.": "Restarts the OLED screen as at power-up: it is cleared and returns to normal display. Useful after plugging the screen back in or if it shows stray dots.",
   "inversé": "inverted",
   "Passe l'écran OLED en affichage normal (texte clair sur fond noir) ou inversé (texte noir sur fond clair). Le contenu n'est pas effacé ; ce qui est écrit ensuite garde le même mode.": "Switches the OLED screen to normal display (light text on a black background) or inverted (black text on a light background). The content is not cleared; what is written afterwards keeps the same mode.",
   "barre de LED sur": "LED Bar on",

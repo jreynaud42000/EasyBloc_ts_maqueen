@@ -4472,6 +4472,9 @@ try {
             '    def inverser(self, oui):',
             '        self._commande(0xA7 if oui else 0xA6)',
             '',
+            '    def reinitialiser(self):',
+            '        self.__init__()',
+            '',
             '    def texte(self, message, x, y):',
             '        x = max(0, min(20, int(x)))',
             '        y = max(0, min(7, int(y)))',
@@ -4563,6 +4566,20 @@ try {
     P.forBlock['grove_oled_inverser'] = function(block) {
         piloteOled();
         return '_grove_oled().inverser(' + (block.getFieldValue('AFFICHAGE') === 'inverse' ? 'True' : 'False') + ')\n';
+    };
+    // Reinitialiser en cours de programme (dec. 2026, variante B choisie par l'utilisateur : le bloc « initialiser »
+    // reste a cote). Meme effet que lui (sequence de demarrage, ecran efface, affichage normal), mais un appel distinct
+    // pour que la relecture d'un .py redonne le bon bloc.
+    Blockly.Blocks['grove_oled_reinit'] = { init: function() {
+        this.appendDummyInput().appendField("OLED : réinitialiser l'écran");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_GROVE);
+        this.setTooltip("Relance l'écran OLED comme au démarrage : il est effacé et repasse en affichage normal. Utile après avoir rebranché l'écran ou s'il affiche des points parasites.");
+    }};
+    P.forBlock['grove_oled_reinit'] = function(block) {
+        piloteOled();
+        return '_grove_oled().reinitialiser()\n';
     };
 
     // ======================================================================
@@ -8582,7 +8599,8 @@ try {
               { "kind": "block", "type": "grove_oled_texte", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour" } } }, "X": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "Y": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "block", "type": "grove_oled_pendant", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour" } } }, "X": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "Y": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "TEMPS": { "shadow": { "type": "math_number", "fields": { "NUM": "2" } } } } },
               { "kind": "block", "type": "grove_oled_effacer" },
-              { "kind": "block", "type": "grove_oled_inverser" }
+              { "kind": "block", "type": "grove_oled_inverser" },
+              { "kind": "block", "type": "grove_oled_reinit" }
               ]
             },
             {
@@ -11813,6 +11831,7 @@ try {
         grove_oled_texte: "Écrit un texte (ou un nombre) sur l'écran OLED, à partir de la colonne (0 à 20) et de la ligne " +
             "(0 à 7) indiquées : 21 caractères sur 8 lignes. Les accents sont remplacés par la lettre simple (é devient e).",
         grove_oled_effacer: "Efface tout l'écran OLED.",
+        grove_oled_reinit: "Relance l'écran OLED comme au démarrage : il est effacé et repasse en affichage normal. Utile après avoir rebranché l'écran ou s'il affiche des points parasites.",
         grove_oled_inverser: "Passe l'écran OLED en affichage normal (texte clair sur fond noir) ou inversé (texte noir sur fond clair). Le contenu n'est pas effacé ; ce qui est écrit ensuite garde le même mode.",
         grove_potentiometre: "Position du bouton du potentiomètre Grove (Rotary Angle Sensor), branché sur une entrée " +
             "analogique (P0, P1 ou P2). Au choix : valeur brute de 0 à 1023, angle de 0 à 300° (la course du bouton) ou " +
@@ -14207,6 +14226,9 @@ try {
         if (appel._type === 'Call' && appel.func._type === 'Attribute' && estAppel(appel.func.value, '_grove_oled')) {
             if (appel.func.attr === 'effacer' && appel.args.length === 0) {
                 return { bloc: { type: 'grove_oled_effacer' }, consommees: 1 };
+            }
+            if (appel.func.attr === 'reinitialiser' && appel.args.length === 0) {
+                return { bloc: { type: 'grove_oled_reinit' }, consommees: 1 };
             }
             if (appel.func.attr === 'inverser' && appel.args.length === 1) {
                 const oui = valeurConstante(appel.args[0]);

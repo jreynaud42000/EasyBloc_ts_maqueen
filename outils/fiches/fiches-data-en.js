@@ -2442,6 +2442,20 @@ window.FICHES_EN = {
     ],
     legende: '‘Hello’ shows at the top left, then the screen switches endlessly from inverted to normal, every second.',
   },
+  grove_oled_reinit: {
+    titre: 'OLED: reset the screen',
+    sert: 'Restarts the **OLED screen** as at power-up: it is **cleared** and returns to **normal display**.',
+    util: [
+      'Put it anywhere in the program, for example in ‘when button A is pressed’.',
+      'Then write the text to show: the screen starts again from a blank page.',
+    ],
+    savoir: [
+      'Useful if the screen was **unplugged and plugged back in** while the program runs, or if it shows **stray dots**.',
+      'It does the same as the ‘set up the OLED screen 0.96"’ block, which is meant for start-up.',
+      'A screen in **inverted** display returns to **normal** display.',
+    ],
+    legende: 'At start-up, ‘Hello’ shows. Pressing A restarts the screen, which then shows ‘Restarted’.',
+  },
   // ═══════════════ Grove: simple sensors ═══════════════
   grove_ultrason_cm: {
     titre: 'distance (cm) on …',
@@ -3749,6 +3763,7 @@ window.EXEMPLES_EN = {
   'Temp : ': 'Temp: ',
   'compteur': 'counter',
   'Bonjour': 'Hello',
+  'Relance': 'Restarted',
   'Chat': 'Cat',
   'Salut': 'Hi',
   'Bonjour !': 'Hello!',

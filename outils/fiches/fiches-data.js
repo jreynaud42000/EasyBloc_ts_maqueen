@@ -2780,6 +2780,23 @@ window.FICHES = [
     exemple: [START(B('grove_oled_texte', null, { TEXTE: T('Bonjour'), X: N(0), Y: N(0) })),
               LOOP(B('grove_oled_inverser', { AFFICHAGE: 'inverse' }), ATT(1), B('grove_oled_inverser', { AFFICHAGE: 'normal' }), ATT(1))],
   },
+  {
+    t: 'grove_oled_reinit',
+    titre: 'OLED : réinitialiser l\'écran',
+    sert: 'Relance l\'**écran OLED** comme à sa mise sous tension : il est **effacé** et repasse en **affichage normal**.',
+    util: [
+      'Placez-le où vous voulez dans le programme, par exemple dans « lorsque le bouton A est pressé ».',
+      'Écrivez ensuite le texte à afficher : l\'écran repart d\'une page vide.',
+    ],
+    savoir: [
+      'Utile si l\'écran a été **débranché puis rebranché** pendant que le programme tourne, ou s\'il affiche des **points parasites**.',
+      'Il fait la même chose que le bloc « initialiser l\'écran OLED 0,96\" », prévu, lui, pour le démarrage.',
+      'Un écran passé en affichage **inversé** revient en affichage **normal**.',
+    ],
+    legende: 'Au démarrage, « Bonjour » s\'affiche. Un appui sur A relance l\'écran, qui affiche alors « Relance ».',
+    exemple: [START(B('grove_oled_texte', null, { TEXTE: T('Bonjour'), X: N(0), Y: N(0) })),
+              QUAND('lorsque_bouton', { BOUTON: 'a' }, B('grove_oled_reinit'), B('grove_oled_texte', null, { TEXTE: T('Relance'), X: N(0), Y: N(0) }))],
+  },
   // ═══════════════ Grove : capteurs simples ═══════════════
   {
     t: 'grove_ultrason_cm',
