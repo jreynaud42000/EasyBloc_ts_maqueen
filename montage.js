@@ -38,6 +38,13 @@ const MODULES = [
     { motif: /^grove_led_(etat|luminosite)$/,  nom: 'LED',                   champs: ['BROCHE'], picto: 'led' },
     { motif: /^grove_ruban_definir$/,         nom: 'Ruban RGB',             champs: ['BROCHE'], picto: 'ruban', large: true },
     { motif: /^grove_4d_definir$/,            nom: 'Afficheur 4 digits',    champs: ['CLK', 'DIO'], picto: '4d', large: true },
+    // Blocs d'usage sans leur bloc « définir » (dec. 2026) : le programme marche quand meme, avec les broches par defaut
+    // du pilote (un.js : _Afficheur4(pin0, pin1), NeoPixel(pin1, 16), DHT sur pin1). Le montage les dessine la ; avec
+    // le bloc « définir », c'est lui qui donne les broches et ces entrees sont ignorees.
+    { motif: /^grove_4d_(nombre|pendant|chiffre|points|luminosite|effacer)$/, nom: 'Afficheur 4 digits', picto: '4d', large: true,
+      defaut: ['pin0', 'pin1'], definir: 'grove_4d_definir' },
+    { motif: /^grove_ruban_(couleur|effacer|couleur_index|effacer_index|perso|perso_index|luminosite)$/, nom: 'Ruban RGB', picto: 'ruban',
+      large: true, defaut: ['pin1'], definir: 'grove_ruban_definir' },
     { motif: /^grove_ultrason_/,              nom: 'Ultrason',              champs: ['BROCHE'], picto: 'ultrason', large: true },
     { motif: /^grove_joystick_(valeur|bouton)$/, nom: 'Joystick',           champs: ['BROCHE'], picto: 'joystick' },
     { motif: /^grove_joystick_direction$/,    nom: 'Joystick',              champs: ['X', 'Y'], picto: 'joystick' },
@@ -51,6 +58,8 @@ const MODULES = [
     { motif: /^grove_relais$/,                nom: 'Relais',                champs: ['BROCHE'], picto: 'relais' },
     { motif: /^grove_dht11_definir$/,         nom: 'DHT11',                 champs: ['BROCHE'], picto: 'dht11' },
     { motif: /^grove_dht22_definir$/,         nom: 'DHT22',                 champs: ['BROCHE'], picto: 'dht22' },
+    { motif: /^grove_dht11_mesure$/,          nom: 'DHT11',                 picto: 'dht11', defaut: ['pin1'], definir: 'grove_dht11_definir' },
+    { motif: /^grove_dht22_mesure$/,          nom: 'DHT22',                 picto: 'dht22', defaut: ['pin1'], definir: 'grove_dht22_definir' },
     { motif: /^grove_barre_/,                 nom: 'Barre de LED',          champs: ['PORT'], picto: 'barre', large: true },
     { motif: /^servo_/,                       nom: 'Servomoteur',           champs: ['BROCHE'], picto: 'servo', servo: true },
     { motif: /^grove_oled_/,                  nom: 'Écran OLED',            i2c: true, picto: 'oled', large: true },
@@ -456,7 +465,9 @@ function lireMontage() {
             }
             continue;
         }
-        const pins = broches(b, def.champs);
+        // Module sans son bloc « définir » : broches par defaut du pilote ; avec lui, c'est lui qui dessine le module.
+        if (def.defaut && blocs.some(x => typeBloc(x) === def.definir)) continue;
+        const pins = def.defaut ? def.defaut.slice() : broches(b, def.champs);
         if (!pins.length) continue;
         if (bitmaker && def.picto === 'ruban' && pins[0] === 'pin13') {
             // Sur la BitMaker, P13 pilote les 4 LED soudees : pas de module ni de cable, ce sont elles qui s'allument.
