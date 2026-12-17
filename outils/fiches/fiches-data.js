@@ -2762,6 +2762,24 @@ window.FICHES = [
     ],
     legende: 'L\'écran OLED affiche deux lignes, attend deux secondes, puis s\'efface.',
   },
+  {
+    t: 'grove_oled_inverser',
+    titre: 'OLED : affichage …',
+    sert: 'Passe l\'écran OLED en affichage **normal** (texte clair sur fond noir) ou **inversé** (texte noir sur fond clair).',
+    util: [
+      'Choisissez **normal** ou **inversé** dans le menu.',
+      'Placez-le avant ou après l\'écriture du texte : le changement est immédiat.',
+    ],
+    savoir: [
+      'Le contenu de l\'écran **n\'est pas effacé** : tout ce qui est affiché change de couleur d\'un coup.',
+      'Le mode reste le même pour la suite : ce qui est écrit ensuite, et l\'effacement, gardent l\'affichage choisi.',
+      'Le bloc « initialiser l\'écran OLED » remet l\'affichage normal.',
+      'Alterner normal et inversé fait **clignoter** l\'écran, pour attirer l\'attention (alerte, fin de partie…).',
+    ],
+    legende: '« Bonjour » s\'affiche en haut à gauche, puis l\'écran passe sans fin d\'inversé à normal, chaque seconde.',
+    exemple: [START(B('grove_oled_texte', null, { TEXTE: T('Bonjour'), X: N(0), Y: N(0) })),
+              LOOP(B('grove_oled_inverser', { AFFICHAGE: 'inverse' }), ATT(1), B('grove_oled_inverser', { AFFICHAGE: 'normal' }), ATT(1))],
+  },
   // ═══════════════ Grove : capteurs simples ═══════════════
   {
     t: 'grove_ultrason_cm',

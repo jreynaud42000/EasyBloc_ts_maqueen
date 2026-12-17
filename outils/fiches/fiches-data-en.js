@@ -2427,6 +2427,21 @@ window.FICHES_EN = {
     ],
     legende: 'The OLED screen shows two lines, waits two seconds, then clears.',
   },
+  grove_oled_inverser: {
+    titre: 'OLED: display …',
+    sert: 'Switches the OLED screen to **normal** display (light text on a black background) or **inverted** (black text on a light background).',
+    util: [
+      'Choose **normal** or **inverted** in the menu.',
+      'Put it before or after writing the text: the change is immediate.',
+    ],
+    savoir: [
+      'The screen content is **not cleared**: everything shown changes colour at once.',
+      'The mode stays the same afterwards: what is written next, and clearing, keep the chosen display.',
+      'The ‘set up the OLED screen’ block brings back the normal display.',
+      'Switching between normal and inverted makes the screen **blink**, to draw attention (alert, end of game…).',
+    ],
+    legende: '‘Hello’ shows at the top left, then the screen switches endlessly from inverted to normal, every second.',
+  },
   // ═══════════════ Grove: simple sensors ═══════════════
   grove_ultrason_cm: {
     titre: 'distance (cm) on …',

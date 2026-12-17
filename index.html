@@ -4621,6 +4621,7 @@
     class _EcranOLEDMock:
         def __init__(self): window.simu_oled('init', '', 0, 0)
         def effacer(self): window.simu_oled('effacer', '', 0, 0)
+        def inverser(self, oui): window.simu_oled('inverser', '', 1 if oui else 0, 0)
         def texte(self, message, x, y): window.simu_oled('texte', str(message), int(x), int(y))
     def _grove_oled(): return _grove_obj('oled', _EcranOLEDMock)
     # Potentiometre : le curseur du panneau Grove remplace la broche analogique.
