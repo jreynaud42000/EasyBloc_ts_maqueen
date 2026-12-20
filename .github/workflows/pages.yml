@@ -1,0 +1,42 @@
+# Publication du site sur GitHub Pages (dec. 2026).
+# Seul le dossier site_web/ est publie : le reste du depot (app.py, prompts, outils/...) ne l'est pas.
+# Reglage a faire une fois sur github.com : Settings > Pages > Source : « GitHub Actions ».
+# Le site est republie a chaque envoi sur main qui modifie site_web/, ou a la demande (onglet Actions).
+name: Publier site_web sur GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site_web/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Une seule publication a la fois ; celle en cours va a son terme.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - name: Recuperer le depot
+        uses: actions/checkout@v4
+      - name: Preparer Pages
+        uses: actions/configure-pages@v5
+      - name: Empaqueter site_web
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site_web
+      - name: Publier
+        id: deploiement
+        uses: actions/deploy-pages@v4
