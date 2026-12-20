@@ -795,8 +795,8 @@ terminal ou lancer_projet.bat. HORS LIGNE (depuis
 V1.2) : plus aucune ressource n'est chargee depuis Internet, l'application et
 l'exe fonctionnent sans connexion. Toutes les bibliotheques sont dans lib/ (a
 embarquer dans app.spec : ('lib', 'lib')) :
-  lib/blockly/        Blockly 10.4.3 (blockly_compressed, blocks_compressed,
-                      python_compressed, msg/fr.js) + media/ (images et sons,
+  lib/blockly/        Blockly 13.2.1 (blockly_compressed, blocks_compressed,
+                      python_compressed, msg/fr.js, msg/en.js) + media/ (images et sons,
                       option media: 'lib/blockly/media/' dans les deux inject)
   lib/brython/        Brython 3.11.2 (brython.min.js, brython_stdlib.min.js)
   lib/microbit/       microbit-fs 0.10.1 et microbit-universal-hex 0.2.2, fichiers
@@ -1378,7 +1378,7 @@ Les bandes rectangulaires de couleur sont remplacees par des puces rondes (12 px
 theme clair, pour rester visibles sur la ligne selectionnee qui prend la couleur de la categorie). Blockly pose la
 couleur de la categorie en bordure gauche de la ligne : bandeau.js la recopie dans la variable CSS --puce
 (colorerPuces, relancee quand la boite a outils est reconstruite), et index.html supprime la bordure et dessine la
-puce (.blocklyTreeRow::before). Les couleurs elles-memes (§21) ne changent pas.
+puce (.blocklyToolboxCategory::before). Les couleurs elles-memes (§21) ne changent pas.
 
 ---------------------------------------------------------
 26. ORDRE DES CATEGORIES (copie d'essai)
@@ -1399,7 +1399,7 @@ que Grove et Radio : leurs blocs, couleurs et noms sont inchanges ; verifie : le
   « Blocs de la categorie Graphique »).
 - Couleurs (§21) : Maths passe au rouge, Listes au turquoise, pour que deux categories voisines restent differentes.
 Sous-categories (Radio, Grove, Robots) : leur puce et leur texte sont decales de 14 px vers la droite par rapport aux
-categories de premier niveau (regle .blocklyToolboxCategory .blocklyToolboxCategory, index.html).
+categories de premier niveau (regle .blocklyToolboxCategoryContainer .blocklyToolboxCategoryContainer, index.html).
 
 ---------------------------------------------------------
 27. RECHERCHE DE BLOCS (copie d'essai)
@@ -2685,3 +2685,26 @@ portail en simulation, montage, scenes Table et Jardin.
     - Vue « Simulation, périphériques et scène » (data-vue="tout", maquette B choisie) : carte ou montage en haut, scene
       dessous sans vignette, puis les boutons et le tableau des peripheriques. Colonne etroite : la carte de
       l'arriere-plan passe sous la fiche du lutin.
+
+79. PASSAGE A BLOCKLY 13.2.1 (dec. 2026, demande de l'utilisateur : « passer à Blockly 13.2.1 »)
+    Blockly 10.4.3 remplace par 13.2.1 dans lib/blockly/ (21 fichiers tires d'unpkg.com, empreintes verifiees). But : rien
+    de visible ne change pour les eleves. Ruptures corrigees :
+    - BlockSvg.setEnabled n'existe plus : les blocs detaches sont grises par setDisabledReason(vrai/faux, 'orphelin')
+      (mettreAJourBlocsOrphelins, un.js) ; un bloc desactive a la main garde sa propre raison.
+    - Variables : ws.getAllVariables()/createVariable() remplaces par ws.getVariableMap().getAllVariables()/
+      createVariable() ; v.name / v.type par v.getName() / v.getType() (un.js, bandeau.js).
+    - Classes CSS de la colonne des categories renommees (Blockly 12) : blocklyTreeRow -> blocklyToolboxCategory,
+      blocklyToolboxCategory -> blocklyToolboxCategoryContainer, blocklyTreeLabel -> blocklyToolboxCategoryLabel,
+      blocklyTreeIcon* -> blocklyToolboxCategoryIcon*, blocklyTreeSelected -> blocklyToolboxSelected,
+      blocklyToolboxDiv -> blocklyToolbox, blocklyEditableText -> blocklyEditableField (index.html, bandeau.js, tuto.js).
+    - Gestionnaire de focus de Blockly : il prenait le focus du champ « Rechercher un bloc » (pose dans la colonne) ;
+      les evenements du champ ne remontent plus jusqu'a Blockly (bandeau.js).
+    - Saisie des noms (variable, fonction, classe IA) et confirmations : Blockly ouvre sa propre fenetre dans la page
+      (.blocklyDialog) au lieu de la fenetre du navigateur. Un clic dans cette fenetre ne referme plus la colonne de
+      blocs (colonneDeBlocsR4, un.js).
+    - Messages que msg/fr.js laisse en anglais (aide au clavier « Use the arrow keys… », annonces et libelles pour
+      les lecteurs d'ecran) : traduits dans langue.js (MSG_FR_BLOCKLY13), poses seulement en francais.
+    Verifie : code genere et reconstruction identiques a 10.4.3 sur les 305 exemples ; themes clair, sombre et
+    contraste eleve identiques ; hachures des blocs detaches, menu clic droit, annuler / refaire, capture PNG,
+    recherche, mutateurs, creation de variable et de fonction, 42 categories et sous-categories, 76 etapes des
+    visites guidees, anglais, generateur de fiches (dessin identique : les fiches n'ont pas a etre regenerees).

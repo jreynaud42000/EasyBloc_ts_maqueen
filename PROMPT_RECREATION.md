@@ -71,17 +71,17 @@ rapide échoue sur « Address already in use »), l'ouverture du navigateur
 ## 2. Bibliothèques (CDN, aucune installation)
 
 ```html
-<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
-<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
-<script src="https://unpkg.com/blockly@10.4.3/python_compressed.js"></script>
-<script src="https://unpkg.com/blockly@10.4.3/msg/fr.js"></script>
+<script src="https://unpkg.com/blockly@13.2.1/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@13.2.1/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@13.2.1/python_compressed.js"></script>
+<script src="https://unpkg.com/blockly@13.2.1/msg/fr.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/brython/3.11.2/brython.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/brython/3.11.2/brython_stdlib.min.js"></script>
 ```
 
 **PIÈGE — épingler la version de Blockly.** Sans numéro, unpkg sert la dernière
 parue ; une montée de version majeure casse la page du jour au lendemain sans
-qu'on ait rien changé. Blockly 10.4.3 et 13.2.1 fonctionnent tous les deux.
+qu'on ait rien changé. L'éditeur utilise Blockly 13.2.1 (depuis déc. 2026 ; 10.4.3 auparavant).
 
 Dans les modules :
 
@@ -533,7 +533,8 @@ entrée d'instruction, entrée de valeur), donc un seul passage sur
 `getAllBlocks()` — comparé à `estContainerLegitime(bloc.getRootBlock())` —
 suffit à la fois pour désactiver un orphelin et pour réactiver
 automatiquement un bloc qui vient d'être correctement accroché, sans cas
-particulier à écrire pour ce second sens. `Block.setEnabled()` (API Blockly
+particulier à écrire pour ce second sens. `Block.setDisabledReason(vrai/faux, 'orphelin')` (Blockly 11 et
+plus ; `setEnabled()` en Blockly 10) (API Blockly
 standard, pas une classe CSS maison) fait les deux choses d'un coup : rendu
 visuel grisé/hachuré ET exclusion de `blockToCode` (qui saute un bloc
 désactivé — et, point d'attention, saute SEULEMENT ce bloc-là, pas sa pile
@@ -1352,7 +1353,7 @@ function mettreAJourBlocsOrphelins() {
         const legitime = estContainerLegitime(bloc.getRootBlock());
         const etaitLegitime = bloc.legitimeOrphelin_;
         if (etaitLegitime === undefined || legitime !== etaitLegitime) {
-            bloc.setEnabled(legitime);
+            bloc.setDisabledReason(!legitime, 'orphelin');   // Blockly 13 (setEnabled() a disparu en 11)
         }
         bloc.legitimeOrphelin_ = legitime;
     }
@@ -3211,7 +3212,7 @@ identique entre deux catégories**. Méthode : échantillonnage du point le plus
 couleurs), restreint aux teintes assez sombres pour du texte blanc (luminance relative ≤ 0,22), puis attribution dans l'ordre de la colonne
 pour que deux catégories voisines soient très différentes. Les sous-catégories héritent de leur parent.
 
-**Pastilles rondes** : `.blocklyToolboxCategory .blocklyTreeRow { border-left-width: 0 !important; padding-left: 33px !important }` (47 px pour
+**Pastilles rondes** : `.blocklyToolboxCategoryContainer .blocklyToolboxCategory { border-left-width: 0 !important; padding-left: 33px !important }` (47 px pour
 une sous-catégorie) et `::before` rond de 18 px. Blockly pose la couleur de la catégorie en bordure gauche de la ligne ; `colorerPuces()` la
 recopie dans `--puce` (aujourd'hui lue dans la table `PASTILLES`, §24) et un `MutationObserver` (`childList`, pas `attributes`, pour ne pas
 boucler) recolore quand la boîte est reconstruite.
@@ -3255,12 +3256,12 @@ aussi relue par la capture PNG (`theme.getComponentStyle`), donc elle doit être
 pas seulement d'apparence), `zoom: { controls: true, wheel: true, startScale: 1, minScale: 0.3, maxScale: 3, scaleSpeed: 1.2 }`.
 
 **PIÈGE nº 64 — la ligne de catégorie sélectionnée porte un `background-color` en style inline** (couleur de la catégorie, posé par Blockly) :
-le surcharger avec `!important` sur `.blocklyToolboxCategory > .blocklyTreeRow.blocklyTreeSelected`, et le filet gauche de 3 px par
+le surcharger avec `!important` sur `.blocklyToolboxCategoryContainer > .blocklyToolboxCategory.blocklyToolboxSelected`, et le filet gauche de 3 px par
 `box-shadow: inset 3px 0 0 var(--ec-cat-lisere)` (la bordure gauche est déjà utilisée pour récupérer la couleur de la pastille).
 
-**PIÈGE nº 65 — la flèche de dépliage d'une catégorie est un sprite noir** (`blocklyTreeIcon` + `sprites.png`) : invisible sur fond noir
+**PIÈGE nº 65 — la flèche de dépliage d'une catégorie est un sprite noir** (`blocklyToolboxCategoryIcon` + `sprites.png` en Blockly 10 ; plus de sprite en 13) : invisible sur fond noir
 (contraste élevé sombre). Remplacer par `background-image: none !important` et `::before { content: '▸' }` / `'▾'` (états
-`blocklyTreeIconClosed` / `blocklyTreeIconOpen`), colorés avec le texte. Écrire ces caractères directement, pas en échappement octal.
+`blocklyToolboxCategoryIconClosed` / `blocklyToolboxCategoryIconOpen`), colorés avec le texte. Écrire ces caractères directement, pas en échappement octal.
 
 **Blocs en contraste élevé** : clair = `fill #fff`, `stroke #000`, 3 px, texte noir, champs (`.blocklyFieldRect`) blancs à bord noir,
 `.blocklyPathDark/.blocklyPathLight` effacés, flèches des menus en `grayscale` (filtre, pas `fill`) ; sombre = l'inverse. Les rectangles des
@@ -3269,7 +3270,7 @@ bord et texte de la couleur des libellés. Les règles du mode clair + élevé d
 (`:root[data-theme="light"][data-contrast="high"] …`).
 
 **Pastilles** : couleurs exactes dans `PASTILLES` (`bandeau.js`), une sous-catégorie prend toujours la couleur de sa catégorie principale
-(trouvée par l'ancêtre `.blocklyToolboxCategory` du parent) — Boucles #FD7E14, Temps #15AABF, Affichage #F03E3E, Entrées/Sorties #343A40,
+(trouvée par l'ancêtre `.blocklyToolboxCategoryContainer` du parent) — Boucles #FD7E14, Temps #15AABF, Affichage #F03E3E, Entrées/Sorties #343A40,
 Radio #1864AB, IA #9C6644, Grove #2B8A3E, Logique #FCC419, Variables #E64980, Maths #82C91E, Texte #7048E8, Fonctions #CC5DE8, Listes #A61E4D ;
 sans équivalent Arduino (proposées) : Capteurs #D2CC79, Actionneurs (Audio) #622D86, Servos #25F478, Robots #25F4CA. Liseré :
 `0 0 0 1.5px rgba(255,255,255,.55)` en normal, 2 px noir (élevé clair) ou blanc (élevé sombre). **Les couleurs des blocs ne changent pas.**

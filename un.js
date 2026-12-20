@@ -604,7 +604,7 @@ try {
         // locales et la variable du programme principal ne changerait jamais sur la carte (« lorsque bouton A : x = 5 »).
         const ws = Blockly.getMainWorkspace && Blockly.getMainWorkspace();
         if (contenu && ws) {
-            const noms = ws.getAllVariables().map(v => P.getVariableName ? P.getVariableName(v.getId())
+            const noms = ws.getVariableMap().getAllVariables().map(v => P.getVariableName ? P.getVariableName(v.getId())
                                                                          : P.nameDB_.getName(v.getId(), Blockly.Names.NameType.VARIABLE))
                 .filter(n => new RegExp('^\\s*' + n + '\\s*(=[^=]|[-+*/]=)', 'm').test(contenu));
             if (noms.length) contenu = P.INDENT + 'global ' + noms.join(', ') + '\n' + contenu;
@@ -7821,7 +7821,7 @@ try {
     Blockly.Flyout.prototype.getFlyoutScale = function () { return 1; };
 
     // Taille et forme des blocs, comme la version Arduino R4 v1.2.9 (patch du rendu thrasos de blockly-jeulin.html,
-    // ecrit pour Blockly 13.1.1 et adapte a Blockly 10.4.3 ; nov. 2026). Renderer « thrasos » (option des deux inject) :
+    // ecrit pour Blockly 13.1.1, adapte a Blockly 10.4.3 en nov. 2026, utilise avec Blockly 13.2.1 depuis dec. 2026). Renderer « thrasos » (option des deux inject) :
     // - bloc d'instruction d'UNE ligne : 40 px de haut (texte centre) ; blocs ronds, blocs a plusieurs lignes et petits
     //   blocs des fenetres d'engrenage (mutateurs) inchanges ;
     // - bloc en C : partie haute (et parties du milieu) de 40 px, partie basse de 14 px sans la languette, branches
@@ -7833,7 +7833,7 @@ try {
     (function formeDesBlocs() {
         const HAUTEUR_INSTRUCTION = 40, BAS_C = 14, BRANCHE_MIN = 60, HAUTEUR_CONDITION = 28;
         // Fenetre d'engrenage (mutateur) ET sa petite colonne de blocs : tailles d'origine. La colonne n'est pas marquee
-        // isMutator dans Blockly 10, d'ou le test sur l'espace de travail qu'elle sert (targetWorkspace).
+        // isMutator (Blockly 10, et encore en 13), d'ou le test sur l'espace de travail qu'elle sert (targetWorkspace).
         const dansMutateur = b => !!b.workspace && (b.workspace.isMutator
             || !!(b.workspace.isFlyout && b.workspace.targetWorkspace && b.workspace.targetWorkspace.isMutator));
         const estSi = b => !!b && (b.type === 'controls_if' || b.type === 'controls_ifelse') && !dansMutateur(b);
@@ -8918,8 +8918,11 @@ try {
         document.addEventListener('pointerdown', e => {
             if (!tiroir.isVisible() || !boite.getSelectedItem()) return;
             const t = e.target;
-            if (t.closest && (t.closest('.blocklyToolboxDiv') || t.closest('.blocklyFlyout') || t.closest('#blocklyDiv')
-                || t.closest('.blocklyWidgetDiv') || t.closest('.blocklyDropDownDiv') || t.closest('#tuto-bulle'))) return;
+            if (t.closest && (t.closest('.blocklyToolbox') || t.closest('.blocklyFlyout') || t.closest('#blocklyDiv')
+                || t.closest('.blocklyWidgetDiv') || t.closest('.blocklyDropDownDiv') || t.closest('#tuto-bulle')
+                // Fenetre de Blockly 13 « Nom de la nouvelle variable » (avant : fenetre du navigateur) : la valider
+                // laisse la categorie Variables ouverte, avec les blocs de la nouvelle variable.
+                || t.closest('.blocklyDialog'))) return;
             boite.clearSelection();
         }, true);
     })();
@@ -13554,12 +13557,15 @@ try {
      * transitions, l'état choisi par l'utilisateur — via le menu contextuel —
      * reste intact.
      */
+    const RAISON_ORPHELIN = 'orphelin';
     function mettreAJourBlocsOrphelins() {
         for (const bloc of window.workspace.getAllBlocks(false)) {
             const legitime = estContainerLegitime(bloc.getRootBlock());
             const etaitLegitime = bloc.legitimeOrphelin_;
             if (etaitLegitime === undefined || legitime !== etaitLegitime) {
-                bloc.setEnabled(legitime);
+                // Blockly 11+ (dec. 2026, passage a Blockly 13) : setEnabled() a disparu ; chaque desactivation a sa
+                // raison. La notre (« orphelin ») s'ajoute a celle du menu « Désactiver le bloc » sans l'effacer.
+                bloc.setDisabledReason(!legitime, RAISON_ORPHELIN);
             }
             bloc.legitimeOrphelin_ = legitime;
         }
@@ -13888,7 +13894,7 @@ try {
     /** Bloc « variable » (lecture) : variable creee si besoin, reutilisee si elle existe. */
     function variableImport(id) {
         const nom = nomVariableImport(id);
-        try { window.workspace.createVariable(nom); } catch (erreur) { /* deja existante : tant mieux */ }
+        try { window.workspace.getVariableMap().createVariable(nom); } catch (erreur) { /* deja existante : tant mieux */ }
         return { VAR: { name: nom } };
     }
 

@@ -48,7 +48,7 @@
   </script>
 
   <!-- Bibliotheques EMBARQUEES dans lib/ (plus aucun CDN) : l'application et l'exe
-       marchent hors ligne. Versions figees : Blockly 10.4.3, Brython 3.11.2,
+       marchent hors ligne. Versions figees : Blockly 13.2.1, Brython 3.11.2,
        microbit-fs 0.10.1 et microbit-universal-hex 0.2.2 (voir readme.txt). -->
   <script src="lib/blockly/blockly_compressed.js"></script>
   <script src="lib/blockly/blocks_compressed.js"></script>
@@ -154,12 +154,12 @@
     :root[data-contrast="high"] .blocklyPathDark { fill: #000000 !important; }
     :root[data-contrast="high"] .blocklyPathLight { stroke: #ffffff !important; fill: none !important; }
     :root[data-contrast="high"] .blocklyText { fill: #ffffff !important; }
-    :root[data-contrast="high"] .blocklyEditableText > .blocklyPath,
-    :root[data-contrast="high"] .blocklyNonEditableText > .blocklyPath {
+    :root[data-contrast="high"] .blocklyEditableField > .blocklyPath,
+    :root[data-contrast="high"] .blocklyNonEditableField > .blocklyPath {
       fill: #000000 !important; stroke: #ffffff !important;
     }
-    :root[data-contrast="high"] .blocklyEditableText > .blocklyText,
-    :root[data-contrast="high"] .blocklyNonEditableText > .blocklyText { fill: #ffffff !important; }
+    :root[data-contrast="high"] .blocklyEditableField > .blocklyText,
+    :root[data-contrast="high"] .blocklyNonEditableField > .blocklyText { fill: #ffffff !important; }
     body { margin: 0; padding: 0; font-family: var(--font, 'Segoe UI', Arial, sans-serif); display: flex; flex-direction: column; height: 100vh; overflow: hidden; background: var(--fond-page);}
     /* Police unique de l'interface : Segoe UI (repli Arial). Les boutons, champs et listes ne l'heritent pas tout seuls ;
        le code (Consolas / monospace) et les dessins de la carte micro:bit gardent leurs polices propres (regles plus precises). */
@@ -910,23 +910,23 @@
     :root:not([data-theme="light"]) .blocklyZoom > image:hover, :root:not([data-theme="light"]) .blocklyTrash > image:hover { filter: invert(1) brightness(1.5); }
     /* Bande de couleur de la colonne de categories : plus large, pour se voir d'un coup d'oeil. */
     /* Police de la colonne de categories : meme famille que le reste de l'interface (Segoe UI, repli Arial). */
-    .blocklyToolboxDiv, .blocklyToolboxCategory, .blocklyTreeLabel { font-family: var(--font, 'Segoe UI', Arial, sans-serif) !important; }
+    .blocklyToolbox, .blocklyToolboxCategoryContainer, .blocklyToolboxCategoryLabel { font-family: var(--font, 'Segoe UI', Arial, sans-serif) !important; }
     /* Puces rondes (au lieu de la bande rectangulaire) : Blockly pose la couleur de la categorie en bordure gauche
        de la ligne ; bandeau.js la copie dans --puce, la bordure est supprimee et la puce est dessinee en rond. */
     /* Mesures de la version Arduino R4 (nov. 2026) : colonne de 160 px, lignes de 10 px de marge haute et basse, pastille de
        14 px a 12 px du bord (apres le lisere de 3 px), texte 8 px plus loin ; un nom long passe sur deux lignes. */
-    .blocklyToolboxDiv { width: 160px !important; overflow-x: hidden !important; scrollbar-width: thin; }
-    .blocklyToolboxContents > *, .blocklyToolboxCategory { min-width: 0; max-width: 100%; box-sizing: border-box; }
-    .blocklyToolboxCategory .blocklyTreeLabel { white-space: normal !important; }
-    .blocklyToolboxCategory .blocklyTreeRow { border-left-width: 0 !important; position: relative; height: auto !important;
+    .blocklyToolbox { width: 160px !important; overflow-x: hidden !important; scrollbar-width: thin; }
+    .blocklyToolbox > .blocklyToolboxCategoryGroup > *, .blocklyToolboxCategoryContainer { min-width: 0; max-width: 100%; box-sizing: border-box; }
+    .blocklyToolboxCategoryContainer .blocklyToolboxCategoryLabel { white-space: normal !important; }
+    .blocklyToolboxCategoryContainer .blocklyToolboxCategory { border-left-width: 0 !important; position: relative; height: auto !important;
         line-height: normal; white-space: normal; padding: 10px 12px 10px 37px !important; margin: 0 !important; }
     /* Comme la version Arduino R4 (nov. 2026) : pas de marge de 3 px entre les rangees (defaut de Blockly), interligne normal,
        et la fleche invisible des categories sans sous-categorie ne reserve plus 18 px (« Entrees/Sorties » tient sur une ligne). */
-    .blocklyToolboxCategory .blocklyTreeIcon:not(.blocklyTreeIconClosed):not(.blocklyTreeIconOpen) { display: none !important; }
-    .blocklyToolboxCategory > .blocklyTreeRow .blocklyTreeIcon { margin-block: -1px; }   /* fleche de 16 px : meme hauteur de rangee */
-    .blocklyToolboxCategory .blocklyTreeRowContentContainer { display: flex; align-items: center; }
-    .blocklyToolboxCategory .blocklyTreeLabel { min-width: 0; overflow-wrap: break-word; }
-    .blocklyToolboxCategory .blocklyTreeRow::before {
+    .blocklyToolboxCategoryContainer .blocklyToolboxCategoryIcon:not(.blocklyToolboxCategoryIconClosed):not(.blocklyToolboxCategoryIconOpen) { display: none !important; }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory .blocklyToolboxCategoryIcon { margin-block: -1px; }   /* fleche de 16 px : meme hauteur de rangee */
+    .blocklyToolboxCategoryContainer .blocklyTreeRowContentContainer { display: flex; align-items: center; }
+    .blocklyToolboxCategoryContainer .blocklyToolboxCategoryLabel { min-width: 0; overflow-wrap: break-word; }
+    .blocklyToolboxCategoryContainer .blocklyToolboxCategory::before {
         content: ''; position: absolute; left: 15px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%;
         background: var(--puce, #888); }
     /* Zone de recherche de blocs (bandeau.js), collee en haut de la colonne de categories pendant son defilement. */
@@ -947,8 +947,8 @@
     #recherche-blocs input:focus { outline: 2px solid #ff5501; outline-offset: 0; }
     /* Sous-categories (Radio > Groupe..., Grove > LED..., Robots > Maqueen...) : comme le modele, pastille a 16 px du bord,
        texte 6 px plus loin, marges de 7 px. */
-    .blocklyToolboxCategory .blocklyToolboxCategory .blocklyTreeRow { padding: 7px 4px 7px 39px !important; }
-    .blocklyToolboxCategory .blocklyToolboxCategory .blocklyTreeRow::before { left: 19px; }
+    .blocklyToolboxCategoryContainer .blocklyToolboxCategoryContainer .blocklyToolboxCategory { padding: 7px 4px 7px 39px !important; }
+    .blocklyToolboxCategoryContainer .blocklyToolboxCategoryContainer .blocklyToolboxCategory::before { left: 19px; }
     /* Visites guidees (tuto.js), apparence d'EasyBloc R4 WiFi (dec. 2026) avec la couleur des visites violette : #660B84
        (compteur, bouton principal ; blanc dessus 10,8:1), survol #52096A, bouton principal en theme sombre #CA7DE3 (texte
        #0b1520, 6,6:1). Le voile prend les clics : la page ne reagit pas pendant une visite. */
@@ -2541,30 +2541,30 @@
       .deco-banniere-salon span { padding-left: 24px; } }
 
     /* Colonne des categories : fond et bord droit (le fond lui-meme vient du theme Blockly, voir un.js). */
-    .blocklyToolboxDiv { border-right: var(--ec-cat-bord-droit); box-sizing: border-box; }
-    .blocklyToolboxCategory > .blocklyTreeRow .blocklyTreeLabel {
+    .blocklyToolbox { border-right: var(--ec-cat-bord-droit); box-sizing: border-box; }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory .blocklyToolboxCategoryLabel {
         font-size: 12.5px; font-weight: var(--ec-cat-fw); color: var(--ec-cat-txt) !important; }
-    .blocklyToolboxCategory .blocklyToolboxCategory > .blocklyTreeRow .blocklyTreeLabel { font-size: 11.5px; }
-    .blocklyToolboxCategory > .blocklyTreeRow:hover { background-color: var(--ec-cat-hover) !important; }
-    .blocklyToolboxCategory > .blocklyTreeRow.blocklyTreeSelected {
+    .blocklyToolboxCategoryContainer .blocklyToolboxCategoryContainer > .blocklyToolboxCategory .blocklyToolboxCategoryLabel { font-size: 11.5px; }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory:hover { background-color: var(--ec-cat-hover) !important; }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory.blocklyToolboxSelected {
         background-color: var(--ec-cat-sel) !important; box-shadow: inset 3px 0 0 var(--ec-cat-lisere); }
-    .blocklyToolboxCategory > .blocklyTreeRow.blocklyTreeSelected .blocklyTreeLabel { color: var(--ec-cat-sel-txt) !important; }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory.blocklyToolboxSelected .blocklyToolboxCategoryLabel { color: var(--ec-cat-sel-txt) !important; }
     /* Pastille : couleur exacte de la categorie et de ses blocs (posee dans --puce par bandeau.js), fin liseré (blanc, noir ou blanc epais selon le mode). */
-    .blocklyToolboxCategory .blocklyTreeRow::before {
+    .blocklyToolboxCategoryContainer .blocklyToolboxCategory::before {
         background: var(--puce, #888);
         box-shadow: 0 0 0 var(--ec-puce-lisere-w) var(--ec-puce-lisere); }
 
     /* Fleche de depliage (Radio, Grove, Robots) : le sprite noir de Blockly est remplace par ▸ / ▾ a la couleur du texte (visible dans les 4 modes). */
     /* Comme le modele (nov. 2026) : ▸ de 16 px en gras, a droite du nom, qui pivote vers le bas a l'ouverture. */
-    .blocklyToolboxCategory > .blocklyTreeRow .blocklyTreeIcon { background-image: none !important; color: var(--ec-cat-txt); font-size: 16px; font-weight: 700;
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory .blocklyToolboxCategoryIcon { background-image: none !important; color: var(--ec-cat-txt); font-size: 16px; font-weight: 700;
         line-height: 1; width: auto !important; height: auto !important; order: 2; margin-left: auto; padding-left: 4px; transition: transform 0.15s; }
-    .blocklyToolboxCategory > .blocklyTreeRow .blocklyTreeIcon::before { content: '▸'; }
-    .blocklyToolboxCategory > .blocklyTreeRow .blocklyTreeIconOpen { transform: rotate(90deg); }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory .blocklyToolboxCategoryIcon::before { content: '▸'; }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory .blocklyToolboxCategoryIconOpen { transform: rotate(90deg); }
     /* Categorie parente d'une sous-categorie ouverte (classe posee par bandeau.js) : lisere orange et texte blanc, comme le modele. */
-    .blocklyToolboxCategory > .blocklyTreeRow.contient-actif { box-shadow: inset 3px 0 0 var(--ec-cat-lisere); }
-    .blocklyToolboxCategory > .blocklyTreeRow.contient-actif .blocklyTreeLabel,
-    .blocklyToolboxCategory > .blocklyTreeRow.contient-actif .blocklyTreeIcon { color: var(--ec-cat-sel-txt) !important; }
-    .blocklyToolboxCategory > .blocklyTreeRow.blocklyTreeSelected .blocklyTreeIcon { color: var(--ec-cat-sel-txt); }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory.contient-actif { box-shadow: inset 3px 0 0 var(--ec-cat-lisere); }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory.contient-actif .blocklyToolboxCategoryLabel,
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory.contient-actif .blocklyToolboxCategoryIcon { color: var(--ec-cat-sel-txt) !important; }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory.blocklyToolboxSelected .blocklyToolboxCategoryIcon { color: var(--ec-cat-sel-txt); }
     /* Zone de programmation : grille (le fond vient du theme Blockly). */
     pattern line { stroke: var(--ec-grille) !important; }
 

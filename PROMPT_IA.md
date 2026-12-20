@@ -10,7 +10,7 @@
 
 ## Ta mission
 
-Tu travailles sur la partie IA d'un éditeur de blocs (Blockly 10.4.3) pour la carte **micro:bit V2**. Il est utilisé
+Tu travailles sur la partie IA d'un éditeur de blocs (Blockly 13.2.1) pour la carte **micro:bit V2**. Il est utilisé
 en classe de technologie au collège, et tout le texte destiné aux élèves est en **français**. Le programme MicroPython est
 généré à partir des blocs, puis il s'exécute soit dans un **simulateur** du navigateur (Brython), soit sur la **vraie
 carte**, branchée en USB.

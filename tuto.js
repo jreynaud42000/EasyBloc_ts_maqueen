@@ -30,8 +30,8 @@ function ouvrir(btnId) { const b = bouton(btnId); if (b && b.classList.contains(
 
 // Ligne de la boite a outils (colonne de categories) portant ce nom.
 function categorie(nom) {
-    for (const e of document.querySelectorAll('.blocklyToolboxCategory')) {
-        const lib = $('.blocklyTreeLabel', e);
+    for (const e of document.querySelectorAll('.blocklyToolboxCategoryContainer')) {
+        const lib = $('.blocklyToolboxCategoryLabel', e);
         // En anglais (langue.js), le libelle affiche est traduit : on compare aux deux
         const texte = lib ? lib.textContent.replace(/​/g, '').trim() : '';   // « Entrees/​Sorties » : coupure invisible (bandeau.js)
         if (lib && (texte === nom || texte === trad(nom))) return e;
@@ -100,7 +100,7 @@ const ETAPES_GENERAL = [
         texte: 'Les blocs sont rangés par catégories dans cette colonne : Boucles, Temps, Matrice LED, Capteurs… Voici la ' +
             'catégorie « Boucles », ouverte : ses blocs apparaissent à côté. Les blocs se prennent avec la souris et se ' +
             'déposent dans la grande zone de droite.',
-        cible: () => $('.blocklyToolboxDiv'),
+        cible: () => $('.blocklyToolbox'),
         avant: () => ouvrirCategorie('Boucles'),
     },
     {
@@ -927,7 +927,7 @@ function placer() {
     const centreY = Math.min(Math.max(8, r.top), vh - bh - 8), centreX = Math.min(Math.max(8, r.left), vw - bw - 8);
     // Categorie ouverte : la bulle se place a droite de sa colonne de blocs, pour ne pas la cacher.
     let droite = x + l;
-    if (c.closest && c.closest('.blocklyToolboxDiv')) {
+    if (c.closest && c.closest('.blocklyToolbox')) {
         const volet = [...document.querySelectorAll('.blocklyFlyout')].map(f => f.getBoundingClientRect()).find(q => q.width > 0 && q.height > 0);
         if (volet) droite = Math.max(droite, volet.right);
     }
@@ -1021,7 +1021,7 @@ function aller(i, direction) {
             const j = i + sens;
             if (j >= 0 && j < ETAPES.length) { aller(j, sens); return; }
         }
-        if (c && c.closest && (c.closest('#ia-panneau') || c.closest('.blocklyToolboxDiv'))) c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (c && c.closest && (c.closest('#ia-panneau') || c.closest('.blocklyToolbox'))) c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         appliquerDecor(etape);
         placer();
         const b = $('button.principal', bulle); if (b) b.focus();

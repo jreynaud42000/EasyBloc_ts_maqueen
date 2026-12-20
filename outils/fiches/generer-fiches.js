@@ -154,7 +154,7 @@ function traduireTexte(t, ou) {
 }
 function traduireAtelier(ws, ou) {
   var carte = ws.getVariableMap();
-  // Blockly 10 : le nom d'une variable est la propriété « name » (getName() n'existe qu'à partir de Blockly 11)
+  // Nom de la variable : getName() depuis Blockly 11 (propriété « name » avant)
   carte.getAllVariables().forEach(function (v) { var nom = v.getName ? v.getName() : v.name, n = traduireTexte(nom, ou); if (n !== nom) carte.renameVariable(v, n); });
   ws.getAllBlocks(false).forEach(function (b) {
     b.inputList.forEach(function (e) { e.fieldRow.forEach(function (c) {
