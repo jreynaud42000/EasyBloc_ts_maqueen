@@ -972,7 +972,10 @@ let vueSimu = 'deux';
 try { vueSimu = localStorage.getItem(CLE_VUE_SIMU) || 'deux'; } catch (erreur) { /* stockage indisponible */ }
 // Vues « Scene » sans la carte Scene (Fichier > Extensions, code « scene ») : vue par defaut.
 if ((vueSimu === 'scene' || vueSimu === 'tout') && typeof window.extensionActive === 'function' && !window.extensionActive('Scène')) vueSimu = 'deux';
-appliquerVueSimu(['simulation', 'tableau', 'deux', 'scene', 'tout'].includes(vueSimu) ? vueSimu : 'deux');
+// Vue memorisee acceptee seulement si cet editeur propose son bouton (socle commun : un editeur sans Scene, comme le
+// mode classe, peut lire « scene » memorise par un autre editeur servi a la meme adresse).
+const vuesProposees = [...document.querySelectorAll('#sim-affichage [data-vue]')].map(b => b.dataset.vue);
+appliquerVueSimu((vuesProposees.length ? vuesProposees : ['simulation', 'tableau', 'deux']).includes(vueSimu) ? vueSimu : 'deux');
 window.appliquerVueSimu = appliquerVueSimu;   // un.js (majFonctionnalites) : retour a la vue par defaut quand la Scene est retiree
 
 // « Reinitialiser » = « Arreter » puis « Lancer la simulation », en un clic. Si la simulation tourne, on attend qu'elle

@@ -9125,11 +9125,27 @@ try {
         const ajoutees = JSON.parse(localStorage.getItem(CLE_EXTENSIONS_AJOUTEES) || '[]');
         if (Array.isArray(ajoutees)) ajoutees.forEach(n => { if (!parDefaut(n)) extensionsRetirees.delete(n); });
     } catch (erreur) { /* stockage indisponible ou illisible : reglage d'origine */ }
+    // Robots (Maqueen, Kitrobot, LiDAR ; socle commun, dec. 2026) : seulement dans un editeur qui a leur simulateur
+    // (index.html charge piste-echelle.js : editeur Maqueen). Ailleurs (editeur micro:bit) ils restent retires, ni proposes, ni
+    // debloques par code, ni remis par un programme. Leur reglage enregistre est garde tel quel : les editeurs servis a
+    // la meme adresse (localhost:8000) partagent le meme stockage.
+    const ROBOTS_DISPONIBLES = !!document.querySelector('script[src="piste-echelle.js"]');   // #piste-panneau : cree plus loin
+    const robotIndisponible = nom => !ROBOTS_DISPONIBLES && EXTENSIONS.some(e => e.nom === nom && e.reserve === 'robots');
+    let robotsAjoutesAilleurs = [];
+    if (!ROBOTS_DISPONIBLES) {
+        delete CODES_EXTENSIONS.robots;
+        try {
+            const ajoutees = JSON.parse(localStorage.getItem(CLE_EXTENSIONS_AJOUTEES) || '[]');
+            if (Array.isArray(ajoutees)) robotsAjoutesAilleurs = ajoutees.filter(robotIndisponible);
+        } catch (erreur) { /* rien a garder */ }
+        EXTENSIONS.forEach(e => { if (e.reserve === 'robots') extensionsRetirees.add(e.nom); });
+    }
     function memoriserExtensions() {
         try {
             localStorage.setItem(CLE_EXTENSIONS, JSON.stringify([...extensionsRetirees].filter(parDefaut)));
             localStorage.setItem(CLE_EXTENSIONS_AJOUTEES, JSON.stringify(
-                EXTENSIONS.filter(e => e.parDefaut === false && !extensionsRetirees.has(e.nom)).map(e => e.nom)));
+                EXTENSIONS.filter(e => e.parDefaut === false && !extensionsRetirees.has(e.nom)).map(e => e.nom)
+                    .concat(robotsAjoutesAilleurs)));
         }
         catch (erreur) { /* stockage indisponible : le choix vaut pour la session */ }
     }
@@ -9156,7 +9172,7 @@ try {
         let change = false;
         window.workspace.getAllBlocks(false).forEach(b => {
             const nom = EXTENSION_DU_BLOC.get(b.type);
-            if (nom && extensionsRetirees.delete(nom)) change = true;
+            if (nom && !robotIndisponible(nom) && extensionsRetirees.delete(nom)) change = true;
         });
         if (change) { memoriserExtensions(); appliquerToolbox(); majFenetreExtensions(); }
     }
@@ -9262,7 +9278,7 @@ try {
         boite.innerHTML = '<h3 class="fen-titre" id="extensions-titre"></h3><div class="fen-corps"><p></p><div class="ext-grille"></div>' +
             '<p class="ext-note"></p></div><div class="fen-pied ext-pied"><button type="button" class="fen-btn principal"></button></div>';
         boite.querySelector('h3').textContent = window.tr('Extensions');
-        const proposees = EXTENSIONS.filter(ext => !ext.reserve || groupesDebloques.has(ext.reserve));
+        const proposees = EXTENSIONS.filter(ext => (!ext.reserve || groupesDebloques.has(ext.reserve)) && !robotIndisponible(ext.nom));
         boite.querySelector('.fen-corps > p').textContent = proposees.length
             ? window.tr('Choisissez les catégories de blocs à afficher dans la colonne de gauche. Cliquez sur une carte pour l\'ajouter ou la retirer.')
             : window.tr('Aucune extension pour l\'instant. De nouvelles fonctionnalités seront proposées ici.');

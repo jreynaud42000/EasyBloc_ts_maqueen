@@ -3154,4 +3154,10 @@ window.DICO_EN = {
   "Vue de la piste": "Track view",
   "Dessus": "Top",
   "Vue de dessus : déplacer le robot, poser des obstacles, éditer la piste": "Top view: move the robot, place obstacles, edit the track",
+  // ── Textes venus du mode classe et de microBit_dev (socle commun, déc. 2026) ──
+  "Vrai si ce capteur voit la ligne blanche de la piste.": "True if this sensor sees the white line of the track.",
+  "Au démarrage : « moteur M1 sens horaire vitesse 150 », « attendre 2 s », « arrêter le moteur M1 ».": "On start: “motor M1 clockwise speed 150”, “wait 2 s”, “stop the motor M1”.",
+  "Au démarrage : M1 et M2 à 150, attendre 2 s, arrêter M2, attendre 1 s, arrêter les deux moteurs.": "On start: M1 and M2 at 150, wait 2 s, stop M2, wait 1 s, stop both motors.",
+  "Il faut deux blocs moteur réglés sur « ↺ antihoraire », une attente, puis un arrêt de « tous » les moteurs.": "You need two motor blocks set to “↺ anticlockwise”, a wait, then a stop of “all” the motors.",
+  "Au démarrage : M1 ↺ antihoraire vitesse 150, M2 ↺ antihoraire vitesse 150, attendre 2 s, arrêter le moteur « tous ».": "On start: M1 ↺ anticlockwise speed 150, M2 ↺ anticlockwise speed 150, wait 2 s, stop the motor “all”.",
 };

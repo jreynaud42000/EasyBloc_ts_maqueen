@@ -655,11 +655,11 @@ function lancerSimulation(relancer) {
     else b.click();
 }
 
-// La carte doit se voir pour lancer la simulation : en affichage « Périphériques seuls », elle est masquee, on passe
-// donc a « Simulation et peripheriques » (menu Affichage du simulateur, bandeau.js).
+// La carte doit se voir pour lancer la simulation : en affichage « Scene (lutins) » ou « Peripheriques seuls », elle est
+// masquee, on passe donc a « Simulation et peripheriques » (menu Affichage du simulateur, bandeau.js).
 function montrerCarte() {
     ouvrir('btn-vue-simu');
-    if (!$('#simulator-container.vue-tableau')) return;
+    if (!$('#simulator-container.vue-scene, #simulator-container.vue-tableau')) return;
     const deux = $('#sim-affichage [data-vue="deux"]');
     if (deux) deux.click();
 }
