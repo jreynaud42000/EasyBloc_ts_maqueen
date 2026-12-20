@@ -795,7 +795,7 @@ terminal ou lancer_projet.bat. HORS LIGNE (depuis
 V1.2) : plus aucune ressource n'est chargee depuis Internet, l'application et
 l'exe fonctionnent sans connexion. Toutes les bibliotheques sont dans lib/ (a
 embarquer dans app.spec : ('lib', 'lib')) :
-  lib/blockly/        Blockly 13.2.1 (blockly_compressed, blocks_compressed,
+  lib/blockly/        Blockly 13.5.1 (blockly_compressed, blocks_compressed,
                       python_compressed, msg/fr.js, msg/en.js) + media/ (images et sons,
                       option media: 'lib/blockly/media/' dans les deux inject)
   lib/brython/        Brython 3.11.2 (brython.min.js, brython_stdlib.min.js)
@@ -2708,3 +2708,17 @@ portail en simulation, montage, scenes Table et Jardin.
     contraste eleve identiques ; hachures des blocs detaches, menu clic droit, annuler / refaire, capture PNG,
     recherche, mutateurs, creation de variable et de fonction, 42 categories et sous-categories, 76 etapes des
     visites guidees, anglais, generateur de fiches (dessin identique : les fiches n'ont pas a etre regenerees).
+
+80. PASSAGE A BLOCKLY 13.5.1 (20/12/2026, demande de l'utilisateur : « mettre à jour Blockly en 13.5.1 »)
+    Blockly 13.2.1 remplace par 13.5.1 dans lib/blockly/ (paquet officiel du registre npm, empreinte sha512
+    verifiee ; les anciens fichiers etaient des copies exactes du paquet 13.2.1). Fichiers changes :
+    blockly_compressed, blocks_compressed, python_compressed, msg/fr.js, msg/en.js ; media/ identique.
+    Aucune rupture : aucun code a adapter. 4 nouveaux messages laisses en anglais par msg/fr.js (selecteur de
+    couleur : Hue, Saturation, Brightness, Eyedropper) traduits dans langue.js (MSG_FR_BLOCKLY13).
+    Verifie : code Python genere IDENTIQUE a 13.2.1 pour les 95 solutions d'exercices et les 378 types de blocs
+    (comparaison des deux versions servies cote a cote) ; 90 solutions reconnues par leur regle (les 5 autres,
+    R3.4, R3.5, R4.4, R4.5, R5.5, exigent un echange reseau pendant la simulation) ; simulation, colonne des
+    categories, recherche de blocs (focus garde), mission « Mon premier programme », menu Aide
+    (« Version V1.0 · Blockly 13.5.1 », gris car a jour).
+    Les autres editeurs EasyBloc gardent leur version : lib/blockly fait partie du socle commun, ou il est encore
+    en 10.4.3 ; l'outil de synchronisation le signalera comme modifie localement dans ce projet.

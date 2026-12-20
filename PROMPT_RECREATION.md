@@ -71,17 +71,17 @@ rapide échoue sur « Address already in use »), l'ouverture du navigateur
 ## 2. Bibliothèques (CDN, aucune installation)
 
 ```html
-<script src="https://unpkg.com/blockly@13.2.1/blockly_compressed.js"></script>
-<script src="https://unpkg.com/blockly@13.2.1/blocks_compressed.js"></script>
-<script src="https://unpkg.com/blockly@13.2.1/python_compressed.js"></script>
-<script src="https://unpkg.com/blockly@13.2.1/msg/fr.js"></script>
+<script src="https://unpkg.com/blockly@13.5.1/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@13.5.1/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@13.5.1/python_compressed.js"></script>
+<script src="https://unpkg.com/blockly@13.5.1/msg/fr.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/brython/3.11.2/brython.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/brython/3.11.2/brython_stdlib.min.js"></script>
 ```
 
 **PIÈGE — épingler la version de Blockly.** Sans numéro, unpkg sert la dernière
 parue ; une montée de version majeure casse la page du jour au lendemain sans
-qu'on ait rien changé. L'éditeur utilise Blockly 13.2.1 (depuis déc. 2026 ; 10.4.3 auparavant).
+qu'on ait rien changé. L'éditeur utilise Blockly 13.5.1 (depuis le 20/12/2026 ; 13.2.1 puis 10.4.3 auparavant). Le pied du menu Aide affiche la version embarquée, en rouge en mode administrateur quand une plus récente est publiée sur npm.
 
 Dans les modules :
 

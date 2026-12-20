@@ -278,6 +278,11 @@ const MSG_FR_BLOCKLY13 = {
     MATH_ADDITION_SYMBOL_ARIA: "plus",
     MATH_ONLIST_OPERATOR_MAX_ARIA: "maximum",
     MATH_ONLIST_OPERATOR_MIN_ARIA: "minimum",
+    // Blockly 13.5 : sélecteur de couleur (teinte, saturation, luminosité)
+    FIELD_COLOUR_HSV_HUE_LABEL: "Teinte",
+    FIELD_COLOUR_HSV_SATURATION_LABEL: "Saturation",
+    FIELD_COLOUR_HSV_BRIGHTNESS_LABEL: "Luminosité",
+    FIELD_COLOUR_HSV_EYEDROPPER_LABEL: "Pipette",
 };
 if (!anglais && window.MSG_EN && window.Blockly) {
     Object.keys(MSG_FR_BLOCKLY13).forEach(cle => {
