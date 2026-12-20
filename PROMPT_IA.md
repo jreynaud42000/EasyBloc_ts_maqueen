@@ -45,7 +45,7 @@ Contraintes à respecter :
 | `un.js` | Pilote MicroPython `ia`, les 9 blocs IA et leurs générateurs, leur **reconstruction** à l'import d'un `.py` (`reconstruireGestionnaire`, `reconstruireExpressionIA`), le champ `ChampClasseIA`, la catégorie « IA » de la boîte à outils, l'aide des blocs (`AIDE_BLOCS`), l'aide du panneau (`TEXTE_AIDE_IA`) et l'annexe d'apprentissage du `.py` (téléchargement et import), le bouton « Envoyer à la carte » en haut de la catégorie IA et la lecture des lignes `#IA|…` de la console (`commandeIA`). |
 | `index.html` | Fenêtre `#ia-panneau` (bouton « IA » du bandeau), ses 4 onglets, son pied et leurs styles (`.ia-*`, vert olive de la catégorie IA : `--ia-or: #607610`). |
 | `tuto.js` | Visite guidée IA (`ETAPES_IA`, 18 étapes, menu Aide), dont « Exporter et importer un modèle ». |
-| `app.py` | Serveur local : annonce `.mjs` en `text/javascript` et `.wasm` en `application/wasm`. |
+| `app.py` | Serveur local (socle commun) : annonce `.js` et `.mjs` en `text/javascript`, `.json`, `.wasm` en `application/wasm` et `.woff2`. |
 | `app.spec` | Exe PyInstaller : `ia.js`, `ia-son-immediat.js`, `ia-immediat.js` et `lib` dans `datas`. |
 | `lib/tm/` (1,2 Mo) | TensorFlow.js 1.3.1, `teachablemachine-image`, `speech-commands` (chargement des modèles Teachable Machine ; les réseaux de base `base/` ont été retirés avec l'entraînement). |
 | `lib/mediapipe/` (27 Mo) | `@mediapipe/tasks-vision` 0.10.14 (`vision_bundle.mjs`, `wasm/`), `mobilenet_v3_small.tflite`, `hand_landmarker.task`, `pose_landmarker_lite.task`. Licence Apache 2.0. |
@@ -268,6 +268,13 @@ classe retrouvé dans `iaClassesConnues`, l'annexe d'apprentissage étant relue 
   message.
 - **`window.modeAdminActif()`** (`un.js`) et l'évènement `easybloc-admin` (`detail` = actif) : accès réservés.
 - `window.iaTest` (`ia.js`) : accès de vérification au noyau.
+- **`window.PROFIL_EASYBLOC`** (facultatif, `profil.js` d'un autre éditeur du socle commun) : `produit` (nom dans le message
+  d'erreur d'import d'un modèle), `extensionProgramme` (extension citée dans les textes de confidentialité, `.py` par
+  défaut), `ia.connecte`, `ia.deconnecte`, `ia.envoyer`, `ia.envoiEnCours` (par exemple « Envoyer au robot »). Absent
+  dans les éditeurs micro:bit et Maqueen : les textes de la carte s'appliquent.
+
+**Socle commun (déc. 2026)** : `ia.js` et `ia-immediat.js` sont des fichiers du socle `EasyBloc_socle`, partagés par
+plusieurs éditeurs. Toute modification se fait d'abord là, puis elle est recopiée dans chaque éditeur.
 
 ---
 
