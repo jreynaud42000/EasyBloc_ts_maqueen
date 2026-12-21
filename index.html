@@ -247,8 +247,8 @@
     /* Logo (accessoire : le fichier logo.png actuel est conserve) */
     /* Logo directement sur le bandeau, sans pastille blanche, dans ses couleurs d'origine (choix de l'utilisateur). */
     #tb-logo { display: flex; align-items: center; padding: 3px 6px; margin-right: 2px; flex-shrink: 0; }
-    /* Contraste eleve : bandeau noir, le texte noir du logo y disparaitrait ; la pastille blanche reste dans ce mode seul. */
-    :root[data-contrast="high"] #tb-logo { background: #fff; border-radius: 5px; }
+    /* Logo a texte blanc (logo_ts_blanc.png, dec. 2026) : lisible sur le bandeau orange, colore ou noir (contraste
+       eleve) ; plus besoin de la pastille blanche qu'exigeait l'ancien logo a texte noir (logo_ts.png, socle commun). */
     #tb-logo img { height: 24px; width: auto; display: block; }
     /* Multi-editeur radio : numero de la carte (bandeau.js) */
     #tb-carte { flex-shrink: 0; margin: 0 4px; padding: 3px 9px; border-radius: 999px; background: #fff; color: var(--couleur-bandeau);
@@ -2792,9 +2792,9 @@
 <body onload="brython()">
   
   <div id="toolbar">
-    <!-- 1. Logo Technologie Services (logo_ts.png, telecharge de technologieservices.fr), directement sur le bandeau,
+    <!-- 1. Logo Technologie Services (logo_ts_blanc.png, texte blanc, fourni par l utilisateur le 21/12/2026), directement sur le bandeau,
          sans pastille blanche (choix de l'utilisateur, 31 oct. 2026). -->
-    <div id="tb-logo"><img src="logo_ts.png" alt="Technologie Services" title="Technologie Services"></div>
+    <div id="tb-logo"><img src="logo_ts_blanc.png" alt="Technologie Services" title="Technologie Services"></div>
     <!-- 2. Affichage : theme clair / sombre, contraste normal / eleve (bandeau.js ; les boutons d'origine #btn-theme et #btn-contraste, caches, restent le moteur) -->
     <div id="menu-affichage-conteneur" class="tb-dropdown menu-deroulant">
       <button id="menu-affichage-btn" class="tb-btn menu-btn" title="Affichage : thème clair ou sombre, contraste normal ou élevé, saison" aria-label="Affichage">
