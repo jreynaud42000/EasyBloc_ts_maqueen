@@ -223,6 +223,12 @@
     .tb-sep { width: 1px; height: 24px; background: rgba(255,255,255,0.25); margin: 0 2px; }
     /* Icones SVG au trait des menus du bandeau (a la place des emojis, comme la version Arduino R4) : couleur du texte. */
     .tb-dropdown-menu .ic-menu { vertical-align: -2px; margin-right: 7px; flex-shrink: 0; }
+    /* « En classe » : entrees a sous-menu (chevron a droite) et sous-menus places a droite du menu Fichier (en-classe.js). */
+    .tb-dropdown-menu button.menu-sous-btn { display: flex; align-items: center; }
+    .menu-chevron { margin-left: auto; padding-left: 18px; font-size: 15px; line-height: 1; }
+    .tb-dropdown-menu button.menu-sous-btn[aria-expanded="true"] { background: rgba(102, 11, 132, 0.12); }
+    .menu-sous { min-width: 220px; max-height: calc(100vh - 70px); overflow-y: auto; }
+    #menu-fichier-panneau > .menu-sous { display: none; }
     #toolbar > * { flex-shrink: 0; }
     #toolbar > #tb-nomfichier { flex-shrink: 1; min-width: 80px; }
     /* Paliers de compactage du bandeau (bandeau.js choisit le plus petit qui suffit ; ils se cumulent), comme la version
@@ -2841,12 +2847,26 @@
         <button id="download-btn">Télécharger .hex</button>
         <button id="download-py-btn">Télécharger .py</button>
         <button id="tb-telecharger-xml" disabled title="Non disponible dans cette version">Télécharger .xml</button>
-        <!-- « Apprendre » (dec. 2026) : rubrique alignee sur celle d'Easybloc_ts_microbit, a la demande de l'utilisateur.
-             Mode evaluation, seances et espace enseignant ne sont plus dans le menu ; exercices.js et seances.js tolerent
-             l'absence de leurs boutons (une seance diffusee par le poste du professeur est toujours rejointe d'elle-meme). -->
-        <div class="menu-titre">Apprendre</div>
-        <button id="ex-menu-btn" title="Exercices progressifs avec indices, étoiles et progression enregistrée">Exercices pas à pas</button>
-        <button id="reseau-menu-btn" title="Simulation de réseau dans l'esprit de Filius : construire un réseau, régler les adresses, suivre les paquets, MQTT et ThingSpeak avec l'IoT:bit">Simulation de réseau</button>
+        <!-- « En classe » (dec. 2026, maquette B choisie par l'utilisateur) : trois sous-menus ouverts au clic ou au
+             clavier (en-classe.js), jamais au seul survol (tableau interactif). Programmes exemple (solutions des
+             exercices), Espace seance (seances.js), Espace enseignant (seances.js, exercices.js). « Exercices pas a pas »
+             n'est plus dans le menu (fenetre accessible par une seance ou par Mode evaluation) ; la simulation de
+             reseau s'ouvre seulement par le bouton « Reseau » du simulateur. -->
+        <div class="menu-titre">En classe</div>
+        <button class="menu-sous-btn" data-sous="menu-sous-exemples" aria-haspopup="menu" aria-expanded="false" title="Programmes simples à charger et à essayer"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m14 4-4 16"/></svg>Programmes exemple<span class="menu-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-sous-btn" data-sous="menu-sous-seance" aria-haspopup="menu" aria-expanded="false" title="Ouvrir la séance donnée par le professeur, rendre son travail"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5"/><path d="M18 15c2 .6 3 2.2 3 5"/></svg>Espace séance<span class="menu-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-sous-btn" data-sous="menu-sous-enseignant" aria-haspopup="menu" aria-expanded="false" title="Préparer une séance, ramasser les travaux, évaluer"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/><path d="M22 9v5"/></svg>Espace enseignant<span class="menu-chevron" aria-hidden="true">›</span></button>
+        <div id="menu-sous-exemples" class="tb-dropdown-menu menu-panneau menu-sous" role="menu" aria-label="Programmes exemple"></div>
+        <div id="menu-sous-seance" class="tb-dropdown-menu menu-panneau menu-sous" role="menu" aria-label="Espace séance">
+            <button id="seance-rejoindre-btn" hidden title="Rejoindre la séance diffusée par le poste du professeur (mode classe)"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>Rejoindre la séance de la classe</button>
+            <button id="seance-ouvrir-btn" title="Ouvrir le fichier de séance donné par le professeur"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Ouvrir une séance…</button>
+            <button id="seance-rendre-btn" disabled title="Télécharger son travail pour le déposer sur l'ENT"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>Rendre mon travail</button>
+            <button id="seance-quitter-btn" hidden>Quitter la séance</button>
+        </div>
+        <div id="menu-sous-enseignant" class="tb-dropdown-menu menu-panneau menu-sous" role="menu" aria-label="Espace enseignant">
+            <button id="seance-enseignant-btn" title="Préparer une séance, ramasser les travaux des élèves"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M14 4h8v9h-6"/></svg>Préparer une séance…</button>
+            <button id="ex-eval-menu-btn" title="Évaluation chronométrée, sans indice, avec note et rapport"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>Mode évaluation</button>
+        </div>
         <!-- Multi-editeur radio (multi.html) : deux editeurs cote a cote, leurs simulations communiquent par radio -->
         <div class="menu-titre">Radio</div>
         <button id="multi-editeur-btn" title="Ouvre deux éditeurs côte à côte dans un nouvel onglet : les deux cartes simulées communiquent par radio">Multi-éditeur radio (2 cartes)</button>
@@ -4052,6 +4072,7 @@
   <script type="module" src="montage.js"></script>
   <script type="module" src="exercices.js"></script>
   <script type="module" src="seances.js"></script>
+  <script type="module" src="en-classe.js"></script>
   <script type="module" src="reseau-vue.js"></script>
   
   <!-- LOGIQUE DU SIMULATEUR EN PUR PYTHON (BRYTHON) -->

@@ -3,7 +3,7 @@
 // Tout passe par des FICHIERS, deposes la ou l'enseignant depose deja ses documents (ENT, Moodle, dossier partage,
 // cle USB) : aucun serveur, aucun compte, aucune donnee d'eleve hors des outils de l'etablissement.
 //
-//   1. L'enseignant prepare une seance (menu Fichier > Espace enseignant) : titre, classe, groupes (et prenoms),
+//   1. L'enseignant prepare une seance (menu Fichier > Espace enseignant > Préparer une séance) : titre, classe, groupes (et prenoms),
 //      exercices choisis dans la banque (exercices.json) ou crees a partir du programme ouvert, entrainement ou
 //      evaluation. Il telecharge un fichier « seance_….json » et le depose sur l'ENT.
 //   2. L'eleve ouvre ce fichier (Fichier > Ouvrir une seance), choisit son groupe et son prenom (ou ceux du binome) :
@@ -42,6 +42,8 @@ const CLE_ACTIVE = 'seance_active_v1';
 const CLE_BROUILLON = 'seance_brouillon_v1';
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Classe visee par un niveau (« classe » de exercices.json, dec. 2026) : pastille a cote du titre du niveau.
+const badgeClasse = n => n && n.classe ? ' <span class="ex-classe" title="Classe visée : ' + esc(n.classe) + '">' + esc(n.classe) + '</span>' : '';
 const moteur = () => window.exercicesSeance;
 // Types de blocs ignores pour le controle automatique « memes blocs que la solution » : structure et valeurs simples.
 const BLOCS_NEUTRES = ['au_demarrage', 'boucle_infinie', 'math_number', 'text', 'logic_boolean', 'variables_get'];
@@ -200,7 +202,7 @@ function nomRendu(r) {
 
 window.seanceRendre = async function () {
     const r = moteur().rendu();
-    if (!r) { alert('Aucune séance ouverte : ouvre d\'abord le fichier de séance donné par ton professeur (Fichier > Ouvrir une séance).'); return; }
+    if (!r) { alert('Aucune séance ouverte : ouvre d\'abord le fichier de séance donné par ton professeur (Fichier > Espace séance > Ouvrir une séance).'); return; }
     if (classeActive) {
         try {
             const reponse = await envoyerAuProf(true);
@@ -441,7 +443,7 @@ async function htmlCreer() {
         '<textarea id="se-groupes" rows="4" spellcheck="false" placeholder="Groupe 1 : Léa, Tom">' + esc(brouillon.groupes) + '</textarea>';
     h += '<h3>Exercices de la banque <small>' + choisis.size + ' choisi' + (choisis.size > 1 ? 's' : '') + '</small></h3>';
     for (const n of b.niveaux || []) {
-        h += '<div class="se-niveau"><b>' + esc(n.titre) + '</b> <button class="se-petit" data-a="tout-niveau" data-niveau="' + esc(n.id) + '">tout</button>' +
+        h += '<div class="se-niveau"><b>' + esc(n.titre) + '</b>' + badgeClasse(n) + ' <button class="se-petit" data-a="tout-niveau" data-niveau="' + esc(n.id) + '">tout</button>' +
             '<div class="se-cases">' + n.exercices.map(e => '<label title="' + esc(e.consigne) + '"><input type="checkbox" data-exo="' + esc(e.id) + '"' +
             (choisis.has(e.id) ? ' checked' : '') + '> ' + esc(e.id) + ' · ' + esc(e.titre) + '</label>').join('') + '</div></div>';
     }
@@ -465,7 +467,7 @@ async function htmlCreer() {
     h += '<p class="se-erreur" id="se-erreur" role="alert"></p>' +
         '<div class="ex-boutons"><button class="ex-primaire" data-a="telecharger">⬇ Télécharger la séance</button>' +
         '<button data-a="ouvrir">Ouvrir une séance à modifier…</button><button class="ex-danger" data-a="nouvelle">Nouvelle séance (tout effacer)</button></div>' +
-        '<p class="ex-note">Déposez le fichier téléchargé sur l\'ENT (ou un dossier partagé) : les élèves l\'ouvrent avec « Fichier > Ouvrir une séance ». ' +
+        '<p class="ex-note">Déposez le fichier téléchargé sur l\'ENT (ou un dossier partagé) : les élèves l\'ouvrent avec « Fichier > Espace séance > Ouvrir une séance ». ' +
         'Utilisez des prénoms ou des initiales seulement.</p>';
     return h;
 }
@@ -536,7 +538,7 @@ async function actionCreer(a, v, rafraichir) {
         erreur.textContent = '';
         const nom = ['seance', morceau(def.classe), morceau(def.titre)].filter(x => x && x !== 'x').join('_') + '.json';
         telecharger(nom, JSON.stringify(def, null, 1));
-        alert('Séance téléchargée : « ' + nom + ' ».\nDéposez-la sur l\'ENT ; les élèves l\'ouvrent avec « Fichier > Ouvrir une séance ».');
+        alert('Séance téléchargée : « ' + nom + ' ».\nDéposez-la sur l\'ENT ; les élèves l\'ouvrent avec « Fichier > Espace séance > Ouvrir une séance ».');
     }
 }
 

@@ -22,6 +22,15 @@ const PART_POINTS = [1, 0.75, 0.5];         // evaluation : part des points selo
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const ws = () => window.workspace;
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Classe visee par un niveau (« classe » de exercices.json, dec. 2026) : pastille a cote du titre du niveau.
+// Consigne : une ligne vide separe le texte d'un code a reproduire (Python des series C, dec. 2026). Le code s'affiche a
+// part, en police a chasse fixe, et n'est pas traduit (data-i18n-non) : seule la phrase d'introduction l'est.
+const consigneHtml = c => {
+    const t = String(c == null ? '' : c), i = t.indexOf('\n\n');
+    if (i < 0) return '<p class="ex-consigne">' + esc(t) + '</p>';
+    return '<p class="ex-consigne">' + esc(t.slice(0, i)) + '</p><pre class="ex-code" data-i18n-non>' + esc(t.slice(i + 2)) + '</pre>';
+};
+const badgeClasse = n => n && n.classe ? ' <span class="ex-classe" title="Classe visée : ' + esc(n.classe) + '">' + esc(n.classe) + '</span>' : '';
 const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const etoiles = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
@@ -426,7 +435,7 @@ function afficherPanneau() {
             '<button data-act="reduire" title="Réduire / agrandir">–</button><button data-act="fermer" title="Fermer">✕</button></div>';
         html += '<div class="ex-corps">';
         html += '<div class="ex-niveau">' + esc(e.niveau.titre) + enc + '</div>';
-        html += '<p class="ex-consigne">' + esc(e.consigne) + '</p>';
+        html += consigneHtml(e.consigne);
         if (session.indices) {
             html += '<ol class="ex-indices">' + indices.slice(0, session.indices).map(t => '<li>' + esc(t) + '</li>').join('') + '</ol>';
         }
@@ -455,7 +464,7 @@ function afficherPanneau() {
         html += '<div id="ex-entete" class="ex-eval"><span class="ex-titre">' + window.icone('evaluation') + 'Évaluation — ' + esc(s.nom) + ' — ' + (s.idx + 1) + '/' + s.liste.length + '</span>' +
             window.icone('chrono') + '<span id="ex-chrono">' + esc(chronoEval()) + '</span><button data-act="reduire" title="Réduire / agrandir">–</button></div>';
         html += '<div class="ex-corps"><div class="ex-niveau">' + esc(e.id) + ' · ' + esc(e.titre) + ' · ' + e.points + ' pt' + (e.points > 1 ? 's' : '') + '</div>';
-        html += '<p class="ex-consigne">' + esc(e.consigne) + '</p>';
+        html += consigneHtml(e.consigne);
         if (s.etat === 'remis') {
             html += '<p class="ex-ok">✓ Exercice remis : ton professeur le corrigera.</p><div class="ex-boutons"><button class="ex-primaire" data-act="suivant-eval">' +
                 (s.idx + 1 >= s.liste.length ? 'Terminer ▶' : 'Exercice suivant ▶') + '</button></div>';
@@ -563,7 +572,7 @@ function htmlExercices() {
     let h = '';
     for (const n of niveauxProposes()) {
         const faitsNiveau = n.exercices.filter(e => fait(e.id) && !fait(e.id).passe).length;
-        h += '<h3>' + esc(n.titre) + ' <small>' + faitsNiveau + '/' + n.exercices.length + ' · ' + esc(n.notion || '') + '</small></h3><div class="ex-cartes">';
+        h += '<h3>' + esc(n.titre) + badgeClasse(n) + ' <small>' + faitsNiveau + '/' + n.exercices.length + ' · ' + esc(n.notion || '') + '</small></h3><div class="ex-cartes">';
         for (const e of n.exercices) {
             const idx = plat.findIndex(p => p.id === e.id);
             const f = fait(e.id), ouvert = accessible(idx);
@@ -718,6 +727,8 @@ style.textContent = `
 .ex-corps { padding: 10px 12px 12px; }
 .ex-niveau { font-size: 11px; opacity: .75; text-transform: uppercase; letter-spacing: .04em; }
 .ex-consigne { margin: 6px 0 8px; font-size: 14px; line-height: 1.4; font-weight: 600; }
+.ex-code { margin: 0 0 8px; padding: 6px 9px; border-radius: 4px; background: rgba(128, 128, 128, 0.16); font: 12.5px/1.45 Consolas, 'Courier New', monospace; white-space: pre; overflow-x: auto; }
+.ex-classe { display: inline-block; margin-left: 6px; padding: 0 7px; border: 1px solid currentColor; border-radius: 9px; font-size: 11px; font-weight: 600; line-height: 17px; vertical-align: 2px; }
 .ex-indices { margin: 0 0 8px; padding-left: 20px; } .ex-indices li { margin: 3px 0; color: #ffb27a; }
 :root[data-theme="light"] .ex-indices li { color: #a64000; }
 .ex-ok { margin: 6px 0; padding: 6px 8px; border-radius: 6px; background: #1e8449; color: #fff; font-weight: 700; }

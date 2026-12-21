@@ -9093,21 +9093,19 @@ try {
         { nom: 'Maqueen Lite', desc: 'Robot DFRobot Maqueen Lite : moteurs, distance (ultrason), capteurs de ligne, LED et servomoteurs.', puce: 'Robots', parDefaut: false, reserve: 'robots' },
         { nom: 'Kitrobot v2', desc: 'Robot Kitrobot v2 : déplacement, détection (distance, ligne), buzzer et LED RGB.', puce: 'Robots', parDefaut: false, reserve: 'robots' },
         { nom: 'LiDAR', desc: 'Capteur LiDAR : distances tout autour du robot, évitement d\'obstacle.', puce: 'Robots', parDefaut: false, reserve: 'robots' },
-        // Codes « scene » et « exos » (dec. 2026, demande de l'utilisateur), sur le modele des cartes Kitronik. Scene : la
-        // categorie et les vues « Scene » du menu Affichage de la simulation. Exercices pas a pas : une fonctionnalite, pas une
-        // categorie (fonction: true) : l'entree du menu Fichier > Apprendre. Voir majFonctionnalites().
+        // Code « scene » (dec. 2026, demande de l'utilisateur), sur le modele des cartes Kitronik : la categorie et les vues
+        // « Scene » du menu Affichage de la simulation. Voir majFonctionnalites(). L'ancienne carte « Exercices pas a pas »
+        // (code « exos ») est retiree : la rubrique « En classe » du menu Fichier est toujours visible, comme dans le Mode classe.
         { nom: 'Scène', desc: 'Scène à lutins comme Scratch, avec TS-Bot : catégorie Scène et vues « Scène » de la simulation.', parDefaut: false, reserve: 'scene' },
-        { nom: 'Exercices pas à pas', desc: 'Exercices progressifs avec indices et étoiles : entrée du menu Fichier > Apprendre.', parDefaut: false, reserve: 'exos',
-          fonction: true, couleur: '#BD4500' },
     ];
     const CLE_EXTENSIONS = 'easybloc_ts_extensions_retirees';
     const CLE_EXTENSIONS_AJOUTEES = 'easybloc_ts_extensions_ajoutees';
     // Codes d'acces des cartes reservees (dec. 2026). Comme l'ancien raccourci, ils evitent seulement qu'un eleve tombe
     // sur ces cartes par hasard : l'application n'a ni serveur ni compte, le code reste lisible dans la page.
-    const CODES_EXTENSIONS = { kitronik: 'kitronik', ts42: 'ts', scene: 'scene', exos: 'exos', robots: 'robots' };
+    const CODES_EXTENSIONS = { kitronik: 'kitronik', ts42: 'ts', scene: 'scene', robots: 'robots' };
     const CODE_TOUT = 'tout';   // debloque tous les groupes ci-dessus
     const NOMS_GROUPES_RESERVES = { kitronik: 'Cartes Kitronik disponibles', ts: 'Kits Technologie Services disponibles',
-                                    scene: 'Scène disponible', exos: 'Exercices pas à pas disponibles',
+                                    scene: 'Scène disponible',
                                     robots: 'Robots disponibles' };
     const CLE_EXTENSIONS_DEBLOQUEES = 'easybloc_ts_extensions_debloquees';
     const groupesDebloques = new Set();
@@ -9372,7 +9370,6 @@ try {
     // alors que la carte est retiree : retour a « Simulation et peripheriques » (choix memorise inchange).
     function majFonctionnalites() {
         const montrer = (el, oui) => { if (el) el.style.display = oui ? '' : 'none'; };
-        montrer(document.getElementById('ex-menu-btn'), !extensionsRetirees.has('Exercices pas à pas'));
         const scene = !extensionsRetirees.has('Scène');
         document.querySelectorAll('#sim-affichage [data-vue="scene"], #sim-affichage [data-vue="tout"]').forEach(b => montrer(b, scene));
         const simu = document.getElementById('simulator-container');
