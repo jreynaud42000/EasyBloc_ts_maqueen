@@ -8655,27 +8655,26 @@ try {
               ]
             },
             {
-            "kind": "category", "name": "Ultrason", "colour": String(COULEUR_GROVE),
+            // Un titre par module, comme « Environnement » (dec. 2026, demande de l'utilisateur).
+            "kind": "category", "name": "Capteurs de distance", "colour": String(COULEUR_GROVE),
             "contents": [
+              { "kind": "label", "text": "Ultrason", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_ultrason_cm" },
               { "kind": "block", "type": "grove_ultrason_pouces" },
 
               ]
             },
             {
-            "kind": "category", "name": "Joystick", "colour": String(COULEUR_GROVE),
+            // Potentiometre et joystick reunis (dec. 2026, demande de l'utilisateur) : un titre par module.
+            "kind": "category", "name": "Potentiomètre / Joystick", "colour": String(COULEUR_GROVE),
             "contents": [
+              { "kind": "label", "text": "Potentiomètre", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "grove_potentiometre" },
+              { "kind": "block", "type": "grove_potentiometre", "fields": { "UNITE": "angle" } },
+              { "kind": "label", "text": "Joystick", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_joystick_valeur" },
               { "kind": "block", "type": "grove_joystick_direction" },
-              { "kind": "block", "type": "grove_joystick_bouton" },
-
-              ]
-            },
-            {
-            "kind": "category", "name": "Potentiomètre", "colour": String(COULEUR_GROVE),
-            "contents": [
-              { "kind": "block", "type": "grove_potentiometre" },
-              { "kind": "block", "type": "grove_potentiometre", "fields": { "UNITE": "angle" } }
+              { "kind": "block", "type": "grove_joystick_bouton" }
               ]
             },
             {

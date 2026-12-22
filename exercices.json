@@ -448,7 +448,7 @@
           "titre": "Le télémètre",
           "consigne": "Affiche en permanence sur la matrice la distance mesurée par le capteur à ultrasons Grove (sur P0).",
           "indices": [
-            "Le capteur à ultrasons est dans « Grove », sous-catégorie « Ultrason ». Il donne une distance en cm.",
+            "Le capteur à ultrasons est dans « Grove », sous-catégorie « Capteurs de distance ». Il donne une distance en cm.",
             "Pour montrer un nombre, utilise « matrice LED : afficher » de la catégorie « Matrice LED ».",
             "Dans « répéter indéfiniment » : « matrice LED : afficher » avec « distance (cm) sur P0 », puis attendre 1 s."
           ],
@@ -472,7 +472,7 @@
           "titre": "Le bouton tournant",
           "consigne": "Affiche en permanence l'angle du potentiomètre Grove (sur P0) : tourne-le dans « Périphériques » pour voir la valeur changer.",
           "indices": [
-            "Le potentiomètre est dans « Grove », sous-catégorie « Potentiomètre ».",
+            "Le potentiomètre est dans « Grove », sous-catégorie « Potentiomètre / Joystick ».",
             "Comme pour le télémètre, la valeur se montre avec « matrice LED : afficher » dans une boucle.",
             "Dans « répéter indéfiniment » : « matrice LED : afficher » avec « potentiomètre sur P0 en angle »."
           ],
@@ -484,7 +484,7 @@
           "titre": "La veilleuse",
           "consigne": "Avec un capteur de lumière Grove sur P0 et une LED Grove sur P1 : la LED s'allume quand il fait sombre (valeur inférieure à 300) et s'éteint sinon.",
           "indices": [
-            "Le capteur est dans « Grove », sous-catégorie « Capteur de lumière » ; la LED dans la sous-catégorie « LED ».",
+            "Le capteur est dans « Grove », sous-catégorie « Environnement » ; la LED dans la sous-catégorie « LED ».",
             "Il faut tester la lumière sans arrêt : « si … sinon » dans « répéter indéfiniment », avec le bloc « < » de « Logique ».",
             "Si « luminosité sur P0 en valeur » < 300 alors LED à HAUT (1) sur P1, sinon LED à BAS (0) sur P1. Règle la lumière dans « Périphériques »."
           ],

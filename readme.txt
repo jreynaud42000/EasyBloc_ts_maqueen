@@ -2745,3 +2745,9 @@ portail en simulation, montage, scenes Table et Jardin.
 83. MENU GROVE : CAPTEUR DE LUMIERE RANGE DANS « ENVIRONNEMENT » (22/12/2026, demande de l'utilisateur)
     La sous-categorie « Capteur de lumiere » disparait ; son bloc est en bas d'« Environnement », sous son propre titre,
     comme les autres capteurs de cette sous-categorie. Bloc, code et programmes enregistres inchanges.
+
+84. MENU GROVE : « CAPTEURS DE DISTANCE » ET « POTENTIOMETRE / JOYSTICK » (22/12/2026, demande de l'utilisateur)
+    « Ultrason » devient un titre de la nouvelle sous-categorie « Capteurs de distance » ; « Potentiometre » et
+    « Joystick » sont reunis, un titre par module. Blocs, code et programmes enregistres inchanges.
+    Consignes de exercices.json (et traductions) mises a jour : ultrason, potentiometre, et capteur de lumiere, qui
+    citait encore son ancienne sous-categorie. A FAIRE a chaque changement de menu : relire exercices.json.
