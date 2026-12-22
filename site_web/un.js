@@ -7987,7 +7987,10 @@ try {
       // la police du theme en vigueur a sa creation ; sans cela, les premiers blocs restent mesures en sans-serif.
       theme: Blockly.Theme.defineTheme('demarrageMicrobitV2', {
         base: Blockly.Themes.Classic, fontStyle: { family: "Inter, 'Segoe UI', Arial, sans-serif", weight: '500' } }),
-      // Images (corbeille, fleches) et sons de Blockly : dossier LOCAL. Sans
+      // Aucun bruit de clic quand un bloc est deplace, connecte, detache ou supprime (demande de l'utilisateur,
+      // dec. 2026). Sans effet sur les sons du simulateur.
+      sounds: false,
+      // Images (corbeille, fleches) de Blockly : dossier LOCAL. Sans
       // cette option, Blockly va les chercher sur blockly-demo.appspot.com.
       media: 'lib/blockly/media/',
       // Sans ces options, Blockly reste figé à l'échelle 1 : ni boutons de zoom,
