@@ -733,7 +733,7 @@ window.DICO_EN = {
   "bip du buzzer sur": "beep the buzzer on",
   "pendant": "for",
   "relais sur": "relay on",
-  "initialiser l'écran OLED 0,96\"": "set up the OLED screen 0.96\"",
+  "OLED : Initialiser l'écran": "OLED: Set up the screen",
   "OLED : afficher": "OLED: show",
   "en colonne": "at column",
   "ligne": "line",

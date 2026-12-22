@@ -4496,7 +4496,7 @@ try {
     }
 
     Blockly.Blocks['grove_oled_init'] = { init: function() {
-        this.appendDummyInput().appendField("initialiser l'écran OLED 0,96\"");
+        this.appendDummyInput().appendField("OLED : Initialiser l'écran");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_GROVE);

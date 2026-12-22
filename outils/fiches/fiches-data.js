@@ -2708,7 +2708,7 @@ window.FICHES = [
   },
   {
     t: 'grove_oled_init',
-    titre: 'initialiser l\'écran OLED 0,96"',
+    titre: 'OLED : Initialiser l\'écran',
     sert: 'Prépare le petit **écran OLED Grove** de 0,96 pouce : 8 lignes de 21 caractères.',
     util: [
       'Placez ce bloc dans le bloc « au démarrage », avant les autres blocs de l\'écran.',
@@ -2773,7 +2773,7 @@ window.FICHES = [
     savoir: [
       'Le contenu de l\'écran **n\'est pas effacé** : tout ce qui est affiché change de couleur d\'un coup.',
       'Le mode reste le même pour la suite : ce qui est écrit ensuite, et l\'effacement, gardent l\'affichage choisi.',
-      'Le bloc « initialiser l\'écran OLED » remet l\'affichage normal.',
+      'Le bloc « OLED : Initialiser l\'écran » remet l\'affichage normal.',
       'Alterner normal et inversé fait **clignoter** l\'écran, pour attirer l\'attention (alerte, fin de partie…).',
     ],
     legende: '« Bonjour » s\'affiche en haut à gauche, puis l\'écran passe sans fin d\'inversé à normal, chaque seconde.',
@@ -2790,7 +2790,7 @@ window.FICHES = [
     ],
     savoir: [
       'Utile si l\'écran a été **débranché puis rebranché** pendant que le programme tourne, ou s\'il affiche des **points parasites**.',
-      'Il fait la même chose que le bloc « initialiser l\'écran OLED 0,96\" », prévu, lui, pour le démarrage.',
+      'Il fait la même chose que le bloc « OLED : Initialiser l\'écran », prévu, lui, pour le démarrage.',
       'Un écran passé en affichage **inversé** revient en affichage **normal**.',
     ],
     legende: 'Au démarrage, « Bonjour » s\'affiche. Un appui sur A relance l\'écran, qui affiche alors « Relance ».',

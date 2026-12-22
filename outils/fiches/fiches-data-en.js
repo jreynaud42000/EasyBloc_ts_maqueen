@@ -2377,7 +2377,7 @@ window.FICHES_EN = {
     legende: 'The background turns blue, ‘Hello’ shows, then the backlight turns off two seconds later.',
   },
   grove_oled_init: {
-    titre: 'set up the OLED screen 0.96"',
+    titre: 'OLED: Set up the screen',
     sert: 'Prepares the small 0.96-inch **Grove OLED screen**: 8 lines of 21 characters.',
     util: [
       'Put this block in the ‘on start’ block, before the other screen blocks.',
@@ -2437,7 +2437,7 @@ window.FICHES_EN = {
     savoir: [
       'The screen content is **not cleared**: everything shown changes colour at once.',
       'The mode stays the same afterwards: what is written next, and clearing, keep the chosen display.',
-      'The ‘set up the OLED screen’ block brings back the normal display.',
+      'The ‘OLED: Set up the screen’ block brings back the normal display.',
       'Switching between normal and inverted makes the screen **blink**, to draw attention (alert, end of game…).',
     ],
     legende: '‘Hello’ shows at the top left, then the screen switches endlessly from inverted to normal, every second.',
@@ -2451,7 +2451,7 @@ window.FICHES_EN = {
     ],
     savoir: [
       'Useful if the screen was **unplugged and plugged back in** while the program runs, or if it shows **stray dots**.',
-      'It does the same as the ‘set up the OLED screen 0.96"’ block, which is meant for start-up.',
+      'It does the same as the ‘OLED: Set up the screen’ block, which is meant for start-up.',
       'A screen in **inverted** display returns to **normal** display.',
     ],
     legende: 'At start-up, ‘Hello’ shows. Pressing A restarts the screen, which then shows ‘Restarted’.',
