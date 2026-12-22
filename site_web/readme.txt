@@ -2748,6 +2748,6 @@ portail en simulation, montage, scenes Table et Jardin.
 
 84. MENU GROVE : « CAPTEURS DE DISTANCE » ET « POTENTIOMETRE / JOYSTICK » (22/12/2026, demande de l'utilisateur)
     « Ultrason » devient un titre de la nouvelle sous-categorie « Capteurs de distance » ; « Potentiometre » et
-    « Joystick » sont reunis, un titre par module. Blocs, code et programmes enregistres inchanges.
+    « Joystick » sont reunis, un titre par module. « B.P. / Interrupteur » recoit aussi un titre par module. Blocs, code et programmes enregistres inchanges.
     Consignes de exercices.json (et traductions) mises a jour : ultrason, potentiometre, et capteur de lumiere, qui
     citait encore son ancienne sous-categorie. A FAIRE a chaque changement de menu : relire exercices.json.

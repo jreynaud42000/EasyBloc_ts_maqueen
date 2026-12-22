@@ -8680,8 +8680,10 @@ try {
             {
             "kind": "category", "name": "B.P. / Interrupteur", "colour": String(COULEUR_GROVE),
             "contents": [
+              { "kind": "label", "text": "B.P.", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_bouton_lorsque" },
               { "kind": "block", "type": "grove_bouton_appuye" },
+              { "kind": "label", "text": "Interrupteur", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_inter_lorsque" },
               { "kind": "block", "type": "grove_inter_etat" }
               ]

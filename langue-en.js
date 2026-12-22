@@ -206,6 +206,7 @@ window.DICO_EN = {
   "Affichage": "Display",
   "Bouton poussoir": "Push button",
   "B.P. / Interrupteur": "Push button / Switch",
+  "B.P.": "Push button",
   "Interrupteur": "Switch",
   "curseur sur HIGH": "slider on HIGH",
   "Buzzer": "Buzzer",
