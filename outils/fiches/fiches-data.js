@@ -2904,6 +2904,38 @@ window.FICHES = [
     legende: 'Un cœur s\'affiche tant que le bouton poussoir (P0) est enfoncé.',
   },
   {
+    t: 'grove_inter_lorsque',
+    titre: 'lorsque l\'interrupteur sur … passe sur …',
+    sert: 'Exécute les blocs placés à l\'intérieur **chaque fois que le curseur** de l\'interrupteur Grove arrive du côté choisi.',
+    util: [
+      'Choisissez la broche de l\'interrupteur.',
+      'Choisissez **HIGH** ou **LOW** : ces deux mots sont écrits sur le module, à côté du curseur.',
+      'Posez ce bloc seul dans l\'espace de travail : il ne s\'accroche à aucun autre bloc.',
+    ],
+    savoir: [
+      'Le bloc s\'exécute **une seule fois** par changement, même si le curseur reste en place.',
+      'La position au démarrage du programme ne compte pas : pour la connaître, utilisez le bloc « l\'interrupteur sur … est sur … ».',
+      'Dans le simulateur, cliquez sur l\'interrupteur dessiné dans le montage.',
+    ],
+    legende: 'Le cœur s\'allume quand le curseur (P0) passe sur HIGH et s\'éteint quand il passe sur LOW.',
+  },
+  {
+    t: 'grove_inter_etat',
+    titre: 'l\'interrupteur sur … est sur …',
+    sert: 'Renvoie **vrai** tant que le curseur de l\'interrupteur Grove est du côté choisi, **faux** sinon.',
+    valeur: 'logique',
+    util: [
+      'Choisissez la broche de l\'interrupteur, puis **HIGH** ou **LOW** : ces deux mots sont écrits sur le module, à côté du curseur.',
+      'Mettez ce bloc dans un bloc « si », dans le bloc « répéter indéfiniment ».',
+    ],
+    savoir: [
+      'Contrairement au bouton poussoir, l\'interrupteur **garde sa position** quand on le lâche.',
+      'Du côté HIGH, la carte lit **1** ; du côté LOW, elle lit **0**.',
+      'Dans le simulateur, cliquez sur l\'interrupteur dessiné dans le montage, ou cochez « curseur sur HIGH » dans « Réglages des capteurs », sous le simulateur.',
+    ],
+    legende: 'Un cœur s\'affiche tant que le curseur (P0) est sur HIGH ; sur LOW, l\'écran est vide.',
+  },
+  {
     t: 'grove_lumiere',
     titre: 'luminosité sur … en …',
     sert: 'Renvoie la **lumière** reçue par le capteur de lumière Grove : plus il y a de lumière, plus la valeur est grande.',

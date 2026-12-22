@@ -18,7 +18,7 @@
 // connecteur), la BitMaker V2 (57 x 70 mm) la photo de dessus du fabricant, la DFR0548 le schema « Board
 // Overview » de DFRobot, tournee d'un demi-tour pour que la micro:bit reste a l'endroit.
 
-import { K_MODULE, DESSINS_MODULES, HUB_PRISES, MUX_PRISES, HUB_BAS_PRISE, COULEURS_LED, defsModules, allumerLed, allumerRelais, allumerBouton, allumerLumiere, allumerPir, allumerPotentiometre, allumerJoystick, allumerBarreLed, allumerQuatreDigits, allumerRuban, allumerLcdRgb, allumerGestes, allumerServo } from './modules-dessins.js';
+import { K_MODULE, DESSINS_MODULES, HUB_PRISES, MUX_PRISES, HUB_BAS_PRISE, COULEURS_LED, defsModules, allumerLed, allumerRelais, allumerBouton, allumerInterrupteur, allumerLumiere, allumerPir, allumerPotentiometre, allumerJoystick, allumerBarreLed, allumerQuatreDigits, allumerRuban, allumerLcdRgb, allumerGestes, allumerServo } from './modules-dessins.js';
 
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -50,6 +50,7 @@ const MODULES = [
     { motif: /^grove_joystick_direction$/,    nom: 'Joystick',              champs: ['X', 'Y'], picto: 'joystick' },
     { motif: /^grove_potentiometre$/,         nom: 'Potentiomètre',         champs: ['BROCHE'], picto: 'pot' },
     { motif: /^grove_bouton_/,                nom: 'Bouton poussoir',       champs: ['BROCHE'], picto: 'bouton' },
+    { motif: /^grove_inter_/,                 nom: 'Interrupteur',          champs: ['BROCHE'], picto: 'inter' },
     { motif: /^grove_lumiere$/,               nom: 'Capteur de lumière',    champs: ['BROCHE'], picto: 'lumiere' },
     { motif: /^grove_pir$/,                   nom: 'Détecteur de mouvement', champs: ['BROCHE'], picto: 'pir' },
     { motif: /^grove_coeur_/,                 nom: 'Capteur cardiaque',     champs: ['BROCHE'], picto: 'coeur', large: true },
@@ -110,7 +111,7 @@ const VIVANT = {
     'Capteur de pression': 'pression', 'Capteur COV': 'cov', 'Capteur de gestes': 'gestes', 'Température, humidité': 'th',
     'DHT11': 'th', 'DHT22': 'th', 'Capteur CO₂ SCD30': 'co2', 'Capteur CO₂ SCD41': 'co2', 'Horloge RTC': 'rtc',
     'Capteur de couleur': 'couleur', 'Capteur de lumière': 'lumiere', 'Ultrason': 'ultrason', 'Potentiomètre': 'pot',
-    'Détecteur de mouvement': 'pir', 'Bouton poussoir': 'bouton', 'Joystick': 'joystick', 'Carte servos PCA9685': 'servo16',
+    'Détecteur de mouvement': 'pir', 'Bouton poussoir': 'bouton', 'Interrupteur': 'inter', 'Joystick': 'joystick', 'Carte servos PCA9685': 'servo16',
 };
 
 // ---------- Cartes d'extension ----------
@@ -1555,6 +1556,8 @@ function dessinerScene(etat) {
             ? ` role="button" tabindex="0" aria-label="${echap(m.nom)} ${echap(m.etiquette)} : glisser ou flèches pour pousser le manche, Espace pour appuyer"`
             : vivant === 'bouton' || vivant === 'joystick'
             ? ` role="button" tabindex="0" aria-label="${echap(m.nom)} ${echap(m.etiquette)} : maintenir pour appuyer"`
+            : vivant === 'inter'
+            ? ` role="switch" aria-checked="false" tabindex="0" aria-label="${echap(m.nom)} ${echap(m.etiquette)} : cliquer pour faire glisser le curseur (HIGH ou LOW)"`
             : pirDessine ? ` role="button" tabindex="0" aria-label="${echap(m.nom)} ${echap(m.etiquette)} : cliquer pour simuler un mouvement (un autre clic l'arrête)"` : '';
         // Potentiometre dessine : bouton noir tourne a la souris, fleches du clavier (role slider)
         const reglable = vivant === 'pot' && DESSINS_MODULES[m.picto]
@@ -2624,6 +2627,13 @@ const LECTEURS = {
         }
         return enfonce ? 'appuyé' : 'relâché';
     },
+    inter(g) {
+        // Interrupteur a glissiere (dec. 2026) : il garde sa position (case « curseur sur HIGH » de « Peripheriques »).
+        const haut = !!($('grove-inter') || {}).checked;
+        allumerInterrupteur(g, haut);
+        g.setAttribute('aria-checked', String(haut));
+        return haut ? 'HIGH' : 'LOW';
+    },
     joystick(g) {
         const x = Number(($('grove-jx') || {}).value || 512), y = Number(($('grove-jy') || {}).value || 512);
         const enfonce = !!($('grove-jbtn') || {}).checked, manette = g.querySelector('.mv-manette');
@@ -2649,6 +2659,12 @@ function appuyerModule(g, enfonce) {
         if (!casePir || !enfonce) return;
         casePir.checked = !casePir.checked;
         casePir.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (g.dataset.vivant === 'inter') {
+        // Interrupteur : un appui fait glisser le curseur, le relachement ne fait rien
+        const caseInter = $('grove-inter');
+        if (!caseInter || !enfonce) return;
+        caseInter.checked = !caseInter.checked;
+        caseInter.dispatchEvent(new Event('change', { bubbles: true }));
     } else if (g.dataset.vivant === 'joystick') {
         const caseBouton = $('grove-jbtn');
         if (!caseBouton || caseBouton.checked === enfonce) return;
@@ -3258,7 +3274,7 @@ function majVivant() {
 // Les actionneurs ne s'affichent plus que dans le montage ; la liste garde les reglages des capteurs, sous le
 // titre « Reglages des capteurs », qui la replie ou la deplie (memorise, depliee par defaut). Les sections
 // cachees restent a jour (un.js) : le montage les recopie.
-const SECTIONS_REGLAGES = ['grove-sec-ultrason', 'grove-sec-joystick', 'grove-sec-potentiometre', 'grove-sec-bouton',
+const SECTIONS_REGLAGES = ['grove-sec-ultrason', 'grove-sec-joystick', 'grove-sec-potentiometre', 'grove-sec-bouton', 'grove-sec-inter',
     'grove-sec-lumiere', 'grove-sec-pir', 'grove-sec-coeur', 'grove-sec-pression', 'grove-sec-cov', 'grove-sec-gestes', 'grove-sec-th',
     'grove-sec-co2', 'grove-sec-couleur', 'grove-sec-radio'];
 // Extensions Kitronik : hors du volet repliable, toujours visibles (index.html les place avant le volet).

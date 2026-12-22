@@ -291,6 +291,53 @@ export function allumerBouton(g, enfonce) {
     if (reflet) reflet.setAttribute('fill-opacity', enfonce ? '0' : '0.18');
 }
 
+/** Interrupteur a glissiere Grove Switch(P) v1.0 (SKU 101020004, d'apres les photos du fabricant, dec. 2026) : circuit
+    20 x 20 mm, oreilles en haut et en bas, encoches a gauche et a droite ; prise soudee DESSOUS au bord haut (SIG carree a
+    gauche, GND a droite) ; interrupteur au centre, inscriptions HIGH, SIG, LOW a sa droite. Un clic sur l'interrupteur
+    (zone mv-appui) fait glisser le curseur, qui reste en place ; montage.js le deplace en direct (allumerInterrupteur). */
+function dessinInterrupteur(x, y) {
+    const k = K_MODULE, X = v => x + v * k, Y = v => y + v * k;
+    const T = (tx, ty, t, taille, ancre, rot) => serigraphie(X, Y, k, tx, ty, t, taille, ancre, rot);
+    // Bout de la prise soudee dessous : il depasse au-dessus du bord haut (le cable y arrive), comme le potentiometre
+    const s = [`<rect x="${X(4.6)}" y="${Y(-3.0)}" width="${10.8 * k}" height="${4.0 * k}" rx="2" fill="#ece9e1" stroke="#9c978a" stroke-width="1.2"/>`,
+        oreille(X(10), Y(-0.6), 1.75 * k), oreille(X(10), Y(20.6), 1.75 * k),
+        `<rect x="${X(0)}" y="${Y(0)}" width="${20 * k}" height="${20 * k}" rx="${0.8 * k}" fill="${C_MODULE.pcb}" stroke="${C_MODULE.bord}" stroke-width="1.2"/>`];
+    // Encoches rondes au milieu des bords gauche et droit
+    const re = 2.2 * k;
+    s.push(`<path class="mod-encoche" d="M ${X(0) - 2} ${Y(10.1) - re} H ${X(0)} A ${re} ${re} 0 0 1 ${X(0)} ${Y(10.1) + re} H ${X(0) - 2} Z"/>
+            <path d="M ${X(0)} ${Y(10.1) - re} A ${re} ${re} 0 0 1 ${X(0)} ${Y(10.1) + re}" fill="none" stroke="${C_MODULE.bord}" stroke-width="1"/>
+            <path class="mod-encoche" d="M ${X(20) + 2} ${Y(10.1) - re} H ${X(20)} A ${re} ${re} 0 0 0 ${X(20)} ${Y(10.1) + re} H ${X(20) + 2} Z"/>
+            <path d="M ${X(20)} ${Y(10.1) - re} A ${re} ${re} 0 0 0 ${X(20)} ${Y(10.1) + re}" fill="none" stroke="${C_MODULE.bord}" stroke-width="1"/>`);
+    // Pastilles de la prise (SIG carree) et nom du module
+    [6.8, 8.9, 11.0, 12.9].forEach((v, i) => s.push(i === 0
+        ? `<rect x="${X(v) - 0.6 * k}" y="${Y(4.2) - 0.6 * k}" width="${1.2 * k}" height="${1.2 * k}" rx="1" fill="#d9d9d9" stroke="#8b949b" stroke-width="0.8"/>`
+        : `<circle cx="${X(v)}" cy="${Y(4.2)}" r="${0.6 * k}" fill="#d9d9d9" stroke="#8b949b" stroke-width="0.8"/>`));
+    s.push(T(10.4, 6.6, 'Switch(P)', 1.5, 'middle'));
+    // Interrupteur : 3 cosses, corps noir, capot metallique, fente ; inscriptions a droite
+    [10.6, 13.2, 15.7].forEach(v => s.push(`<circle cx="${X(11.7)}" cy="${Y(v)}" r="${0.55 * k}" fill="${C_MODULE.metal}" stroke="#8b949b" stroke-width="0.8"/>`));
+    s.push(T(12.6, 10.6, 'HIGH', 1.4), T(12.6, 13.2, 'SIG', 1.4), T(12.6, 15.7, 'LOW', 1.4));
+    // Zone d'appui, puis curseur (data-haut / data-bas : ses deux places) et cadre vert quand il est sur HIGH
+    s.push(`<g class="mv-appui">
+              <title>Cliquez pour faire glisser le curseur : HIGH ou LOW.</title>
+              <rect x="${X(7.4)}" y="${Y(8.5)}" width="${4.0 * k}" height="${9.5 * k}" rx="1" fill="#1c1c1c"/>
+              <rect x="${X(7.6)}" y="${Y(8.7)}" width="${3.4 * k}" height="${9.1 * k}" rx="1.5" fill="#c4c9cc" stroke="#7d868c" stroke-width="0.8"/>
+              <rect x="${X(8.3)}" y="${Y(11.2)}" width="${2.0 * k}" height="${4.2 * k}" fill="#141414"/>
+              <rect class="mv-anneau" x="${X(7.1)}" y="${Y(8.2)}" width="${4.6 * k}" height="${10.1 * k}" rx="2" fill="none" stroke="#4caa3c" stroke-width="2.5" opacity="0"/>
+              <rect class="mv-curseur" data-haut="${Y(11.0)}" data-bas="${Y(13.4)}" x="${X(8.1)}" y="${Y(13.4)}" width="${2.4 * k}" height="${2.2 * k}" rx="1"
+                    fill="#4a4a4a" stroke="#000" stroke-width="1"/>
+            </g>`);
+    return s.join('\n');
+}
+
+/** Place en direct le curseur de l'interrupteur dessine : en haut (HIGH) ou en bas (LOW). */
+export function allumerInterrupteur(g, haut) {
+    const curseur = g.querySelector('.mv-curseur');
+    if (!curseur) return;
+    curseur.setAttribute('y', haut ? curseur.dataset.haut : curseur.dataset.bas);
+    const anneau = g.querySelector('.mv-appui .mv-anneau');
+    if (anneau) anneau.setAttribute('opacity', haut ? '1' : '0');
+}
+
 /** Ferme ou ouvre en direct le relais dessine : lame du contact, voyant D3 et son halo. */
 export function allumerRelais(g, ferme) {
     const lame = g.querySelector('.mv-lame');
@@ -1830,6 +1877,9 @@ export const DESSINS_MODULES = {
     // Prise J1 a gauche : GND VCC NC SIG de haut en bas, donc contacts dans l'ordre des fils (SIG, NC, VCC, GND)
     bouton: { largeur: 20, hauteur: 20, connecteur: { x: 1.0, y: 10, sens: 'gauche', contacts: [13.3, 11.2, 9.1, 7.0] },
            dessin: (x, y) => dessinBouton(x, y) },
+    // Prise soudee dessous au bord haut (comme le potentiometre) : SIG a gauche, GND a droite
+    inter: { largeur: 20, hauteur: 20, deborde: 3.0, connecteur: { x: 10.0, y: -3.0, sens: 'haut', contacts: [6.8, 8.9, 11.0, 12.9] },
+           dessin: (x, y) => dessinInterrupteur(x, y) },
     // Prise J1 a gauche : GND VCC NC SIG de haut en bas
     lumiere: { largeur: 20, hauteur: 20, connecteur: { x: 1.0, y: 9.25, sens: 'gauche', contacts: [12.8, 11.1, 9.5, 7.9] },
            dessin: (x, y) => dessinLumiere(x, y) },

@@ -3428,6 +3428,13 @@ reconstruction reconnaît `_fabrique().methode(...)` (`appelMethodeGrove`).
   écran effacé, affichage normal) mais appel distinct `_grove_oled().reinitialiser()`, sinon la relecture d'un `.py`
   redonnerait le bloc « initialiser ». Les deux sont reconnus à l'import d'un `.hex` / `.py` et ont leur fiche d'aide FR / EN.
 
+**Interrupteur à glissière Grove Switch(P) (déc. 2026)**, dans la sous-catégorie « B.P. / Interrupteur » : « lorsque
+l'interrupteur sur Px passe sur [HIGH | LOW] » (`grove_inter_lorsque`, champs `BROCHE` et `POSITION` = `1` ou `0`) et
+« l'interrupteur sur Px est sur [HIGH | LOW] » (`grove_inter_etat`, logique). Pilote `_grove_inter(broche, position)` et
+`_grove_inter_passe(broche, position)` : vrai une seule fois par changement, la première lecture sert de référence (rien
+au démarrage). Gestionnaires `on_grove_inter_pin0_high` / `_low`. Simulateur : `simu_groveEntree('inter')` lit la case
+`#grove-inter` ; module `inter` de `modules-dessins.js`, curseur basculé d'un clic (`allumerInterrupteur`).
+
 **PIÈGE nº 77 — guillemet dans un nom de catégorie** : `"Écran OLED 0,96""` casse tout `un.js` (la page reste vide). Utiliser
 le signe pouce ″ (U+2033). Vérifier la syntaxe d'un module avec `node --check` sur une copie en `.mjs`.
 

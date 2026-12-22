@@ -2722,3 +2722,17 @@ portail en simulation, montage, scenes Table et Jardin.
     (« Version V1.0 · Blockly 13.5.1 », gris car a jour).
     Les autres editeurs EasyBloc gardent leur version : lib/blockly fait partie du socle commun, ou il est encore
     en 10.4.3 ; l'outil de synchronisation le signalera comme modifie localement dans ce projet.
+
+81. GROVE : INTERRUPTEUR A GLISSIERE (22/12/2026, demande de l'utilisateur ; maquette C choisie)
+    Module Grove Switch(P), SKU 101020004 (numerique, 3,3 ou 5 V, 20 x 20 mm, prise soudee dessous). Il garde sa
+    position : curseur du cote HIGH = 1, du cote LOW = 0 (mots graves sur le module).
+    La sous-categorie Grove « Bouton poussoir » devient « B.P. / Interrupteur » et recoit deux blocs :
+    - « lorsque l'interrupteur sur Px passe sur [HIGH | LOW] » (grove_inter_lorsque) : une fois par changement ;
+      la position au demarrage ne compte pas ;
+    - « l'interrupteur sur Px est sur [HIGH | LOW] » (grove_inter_etat) : valeur logique.
+    Pilote : _grove_inter(broche, position) et _grove_inter_passe(broche, position), une ligne de scrutation par broche
+    et par position. Simulateur : module dessine d'apres les photos du fabricant, un clic fait glisser le curseur ; case
+    « curseur sur HIGH » dans « Reglages des capteurs ». Comme pour le bouton poussoir, un seul etat est partage par
+    tous les interrupteurs du programme. Fiches d'aide FR / EN, exemples, relecture d'un .py.
+    Verifie dans l'editeur : rien ne se declenche au demarrage, passage sur HIGH puis sur LOW, blocs reconstruits depuis
+    le code. Non verifie : module reel sur une vraie carte.

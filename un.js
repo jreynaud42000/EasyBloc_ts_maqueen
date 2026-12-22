@@ -2604,6 +2604,54 @@ try {
         return declarerGestionnaire('on_grove_bouton_' + block.getFieldValue('BROCHE'), P.statementToCode(block, 'DO'));
     };
 
+    // --- Interrupteur a glissiere (Grove Switch(P), SKU 101020004, dec. 2026) : il garde sa position ; niveau haut quand
+    // le curseur est du cote grave HIGH, niveau bas du cote LOW (libelles HIGH / LOW choisis par l'utilisateur) ---
+
+    const POSITIONS_INTER = [["HIGH", "1"], ["LOW", "0"]];
+    function piloteInterrupteur() {
+        importerMicrobit();
+        pilote('interrupteur', [
+            '_grove_inter_avant = {}',
+            '',
+            '# Vrai quand le curseur est du cote demande : 1 = HIGH, 0 = LOW.',
+            'def _grove_inter(broche, position):',
+            '    return broche.read_digital() == position',
+            '',
+            '# Vrai une seule fois, quand le curseur arrive sur la position (la position de depart ne compte pas).',
+            'def _grove_inter_passe(broche, position):',
+            '    etat = broche.read_digital()',
+            '    cle = (id(broche), position)',
+            '    avant = _grove_inter_avant.get(cle, etat)',
+            '    _grove_inter_avant[cle] = etat',
+            '    return etat == position and avant != position',
+        ]);
+    }
+
+    Blockly.Blocks['grove_inter_etat'] = { init: function() {
+        this.appendDummyInput().appendField("l'interrupteur sur").appendField(menuBroche(), "BROCHE")
+            .appendField("est sur").appendField(new Blockly.FieldDropdown(POSITIONS_INTER), "POSITION");
+        this.setOutput(true, "Boolean");
+        this.setColour(COULEUR_GROVE);
+        this.setTooltip("Vrai tant que le curseur de l'interrupteur Grove est du côté choisi (HIGH ou LOW, gravés sur le module).");
+    }};
+    P.forBlock['grove_inter_etat'] = function(block) {
+        piloteInterrupteur();
+        return ['_grove_inter(' + block.getFieldValue('BROCHE') + ', ' + block.getFieldValue('POSITION') + ')', P.ORDER_FUNCTION_CALL];
+    };
+
+    Blockly.Blocks['grove_inter_lorsque'] = { init: function() {
+        this.appendDummyInput().appendField("lorsque l'interrupteur sur").appendField(menuBroche(), "BROCHE")
+            .appendField("passe sur").appendField(new Blockly.FieldDropdown(POSITIONS_INTER), "POSITION");
+        this.appendStatementInput("DO").setCheck(null);
+        this.setColour(COULEUR_GROVE);
+        this.setTooltip("S'exécute une fois chaque fois que le curseur de l'interrupteur Grove arrive du côté choisi.");
+    }};
+    P.forBlock['grove_inter_lorsque'] = function(block) {
+        piloteInterrupteur();
+        return declarerGestionnaire('on_grove_inter_' + block.getFieldValue('BROCHE') +
+            (block.getFieldValue('POSITION') === '1' ? '_high' : '_low'), P.statementToCode(block, 'DO'));
+    };
+
     // --- Capteur de lumiere (Grove Light Sensor : tension plus haute quand il y a plus de lumiere) ---
 
     function piloteLumiere() {
@@ -8631,10 +8679,12 @@ try {
               ]
             },
             {
-            "kind": "category", "name": "Bouton poussoir", "colour": String(COULEUR_GROVE),
+            "kind": "category", "name": "B.P. / Interrupteur", "colour": String(COULEUR_GROVE),
             "contents": [
               { "kind": "block", "type": "grove_bouton_lorsque" },
-              { "kind": "block", "type": "grove_bouton_appuye" }
+              { "kind": "block", "type": "grove_bouton_appuye" },
+              { "kind": "block", "type": "grove_inter_lorsque" },
+              { "kind": "block", "type": "grove_inter_etat" }
               ]
             },
             {
@@ -11761,6 +11811,11 @@ try {
             "« maintenu enfoncé ».",
         grove_bouton_lorsque: "Exécute les blocs une fois à chaque appui sur le bouton poussoir Grove (pas en continu " +
             "tant qu'il reste enfoncé). Marche dans le simulateur et sur la vraie carte.",
+        grove_inter_etat: "Vrai tant que le curseur de l'interrupteur Grove (à glissière) branché sur la broche choisie est du " +
+            "côté HIGH ou LOW, gravés sur le module. L'interrupteur garde sa position. Dans le simulateur : cliquez sur le " +
+            "curseur du module dans le montage.",
+        grove_inter_lorsque: "Exécute les blocs une fois chaque fois que le curseur de l'interrupteur Grove arrive du côté choisi " +
+            "(HIGH ou LOW). La position au démarrage du programme ne compte pas : il faut la changer.",
         grove_lumiere: "Lumière reçue par le capteur de lumière Grove, branché sur une entrée analogique (P0, P1 ou P2) : " +
             "valeur de 0 à 1023 ou pourcentage. Plus il y a de lumière, plus la valeur est grande. Dans le simulateur, " +
             "curseur « Lumière » du panneau Grove.",
@@ -12398,6 +12453,13 @@ try {
              exB('afficher_valeur', null, { VALEUR: { block: exB('variables_get', { VAR: { name: 'compteur' } }) } }))]);
     exemple(['grove_bouton_appuye'], 'Bouton appuyé', "Un cœur s'affiche tant que le bouton poussoir (P0) est enfoncé.",
         [exLoop(exSi(exB('grove_bouton_appuye', { BROCHE: 'pin0' }), exIcone('HEART')))]);
+    exemple(['grove_inter_lorsque'], 'Allumer et éteindre', "Le cœur s'allume quand le curseur de l'interrupteur (P0) passe sur HIGH et s'éteint quand il passe sur LOW.",
+        [exWhen('grove_inter_lorsque', { BROCHE: 'pin0', POSITION: '1' }, exIcone('HEART')),
+         exWhen('grove_inter_lorsque', { BROCHE: 'pin0', POSITION: '0' }, exClear())]);
+    exemple(['grove_inter_etat'], 'Interrupteur sur HIGH', "Un cœur s'affiche tant que le curseur de l'interrupteur (P0) est sur HIGH ; sinon, l'écran est vide.",
+        [exLoop(Object.assign(exB('controls_if', null, { IF0: exV(exB('grove_inter_etat', { BROCHE: 'pin0', POSITION: '1' })),
+                                           DO0: exDans(exIcone('HEART')), ELSE: exDans(exClear()) }),
+                { extraState: { hasElse: true } }))]);
     exemple(['grove_lumiere'], 'Mesurer la lumière', exTexteMesure,
         exMesure(exB('grove_lumiere', { BROCHE: 'pin1', UNITE: 'pourcent' })));
     exemple(['grove_pir', 'grove_buzzer_bip'], 'Alarme', "Le buzzer (P1) bipe quand le détecteur de mouvement (P0) voit bouger.",
@@ -13373,6 +13435,10 @@ try {
         // Bouton poussoir Grove : front montant (un declenchement par appui), une ligne par broche.
         ...BROCHES_GROVE.map(([, broche]) =>
             ['def on_grove_bouton_' + broche + '(', 'if _grove_bouton_front(' + broche + '): on_grove_bouton_' + broche + '()']),
+        // Interrupteur Grove : une ligne par broche et par position (passage sur HIGH, passage sur LOW).
+        ...BROCHES_GROVE.flatMap(([, broche]) => [['high', 1], ['low', 0]].map(([nom, position]) =>
+            ['def on_grove_inter_' + broche + '_' + nom + '(',
+             'if _grove_inter_passe(' + broche + ', ' + position + '): on_grove_inter_' + broche + '_' + nom + '()'])),
         // Capteurs de ligne du Maqueen Lite : condition directement
         // calculable a chaque tour, comme les boutons/broches ci-dessus —
         // pas besoin d'un dispatcher dedie.
@@ -14020,6 +14086,11 @@ try {
                 identifiantNom(noeud.args[0]) !== undefined && typeof valeurConstante(noeud.args[1]) === 'string') {
                 return { type: AVEC_UNITE[nomFonction], fields: { BROCHE: identifiantNom(noeud.args[0]), UNITE: valeurConstante(noeud.args[1]) } };
             }
+            // _grove_inter(pinX, 1 ou 0) : broche nue et position du curseur.
+            if (nomFonction === '_grove_inter' && noeud.args.length === 2 && identifiantNom(noeud.args[0]) !== undefined &&
+                [0, 1].includes(Number(valeurConstante(noeud.args[1])))) {
+                return { type: 'grove_inter_etat', fields: { BROCHE: identifiantNom(noeud.args[0]), POSITION: String(valeurConstante(noeud.args[1])) } };
+            }
             // _grove_bouton(pinX), _grove_pir(pinX) : une broche nue.
             const SUR_BROCHE = { '_grove_bouton': 'grove_bouton_appuye', '_grove_pir': 'grove_pir',
                                  '_grove_coeur_bpm': 'grove_coeur_bpm', '_grove_coeur_battement': 'grove_coeur_battement' };
@@ -14530,6 +14601,9 @@ try {
         if ((m = /^on_grove_bouton_(pin\d+)$/.exec(nom))) {
             return { type: 'grove_bouton_lorsque', fields: { BROCHE: m[1] }, corps: noeud.body };
         }
+        if ((m = /^on_grove_inter_(pin\d+)_(high|low)$/.exec(nom))) {
+            return { type: 'grove_inter_lorsque', fields: { BROCHE: m[1], POSITION: m[2] === 'high' ? '1' : '0' }, corps: noeud.body };
+        }
         if (nom === 'on_ia_qr_lu') {
             return { type: 'ia_qr_lorsque_lu', fields: {}, corps: noeud.body };
         }
@@ -14757,6 +14831,7 @@ try {
                 if (g.type === 'lorsque_logo') return 'on_logo_' + g.fields.ACTION;
                 if (g.type === 'radio_quand_recu') return 'on_radio_' + g.fields.TYPE;
                 if (g.type === 'grove_bouton_lorsque') return 'on_grove_bouton_' + g.fields.BROCHE;
+                if (g.type === 'grove_inter_lorsque') return 'on_grove_inter_' + g.fields.BROCHE + (g.fields.POSITION === '1' ? '_high' : '_low');
                 return '';
             }));
             const corpsBoucleFiltre = boucleNoeud.body.filter(n => !(
@@ -15460,6 +15535,7 @@ try {
     const curseurLumiere = document.getElementById('grove-lumiere');
     const valeurLumiere = document.getElementById('grove-lumiere-val');
     const casePir = document.getElementById('grove-pir');
+    const caseInter = document.getElementById('grove-inter');
     const zoneBuzzer = document.getElementById('grove-buzzer');
     const zoneRelais = document.getElementById('grove-relais');
     const toileOled = document.getElementById('grove-oled');
@@ -16057,6 +16133,7 @@ try {
         ['grove-sec-joystick', /^grove_joystick_/],
         ['grove-sec-potentiometre', /^grove_potentiometre$/],
         ['grove-sec-bouton',   /^grove_bouton_/],
+        ['grove-sec-inter',    /^grove_inter_/],
         ['grove-sec-lumiere',  /^grove_lumiere$/],
         ['grove-sec-pir',      /^grove_pir$/],
         ['grove-sec-coeur',    /^grove_coeur_/],
@@ -17959,6 +18036,7 @@ try {
         if (nom === 'bouton') return boutonPoussoirEnfonce || (caseBoutonPoussoir && caseBoutonPoussoir.checked) ? 1 : 0;
         if (nom === 'lumiere') return curseurLumiere ? Number(curseurLumiere.value) : 512;
         if (nom === 'pir') return casePir && casePir.checked ? 1 : 0;
+        if (nom === 'inter') return caseInter && caseInter.checked ? 1 : 0;   // interrupteur : 1 = HIGH, 0 = LOW
         // Capteur cardiaque : rythme du curseur ; pince retiree, aucun battement. Impulsion de 150 ms par battement.
         if (nom === 'coeur_bpm' || nom === 'coeur') {
             const bpm = window.rythmeCoeurSimule ? window.rythmeCoeurSimule() : 0;
@@ -18121,6 +18199,19 @@ try {
         curseurCoeur.addEventListener('input', majCoeur);
         if (casePinceCoeur) casePinceCoeur.addEventListener('change', majCoeur);
         majCoeur();
+    }
+    // Interrupteur Grove : un clic (ou Entree, Espace) fait glisser le curseur ; la case reste la source de l'etat.
+    const visuelInter = document.getElementById('grove-inter-visuel');
+    if (visuelInter && caseInter) {
+        const majInter = () => {
+            visuelInter.classList.toggle('haut', caseInter.checked);
+            visuelInter.setAttribute('aria-checked', String(caseInter.checked));
+        };
+        const basculer = () => { caseInter.checked = !caseInter.checked; caseInter.dispatchEvent(new Event('change', { bubbles: true })); };
+        visuelInter.addEventListener('click', basculer);
+        visuelInter.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); basculer(); } });
+        caseInter.addEventListener('change', majInter);
+        majInter();
     }
     const visuelPir = document.getElementById('grove-pir-visuel');
     if (visuelPir && casePir) {

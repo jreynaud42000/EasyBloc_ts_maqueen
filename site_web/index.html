@@ -1321,9 +1321,11 @@
     .montage-reglages-bascule[hidden] { display: none; }
     .montage-reglages-bascule:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
     #grove-panneau.montage-reglages > h4 { display: none; }
-    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-coeur):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-kitronik):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-porte):not(#grove-sec-iotbit) { display: none !important; }
+    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-inter):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-coeur):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-kitronik):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-porte):not(#grove-sec-iotbit) { display: none !important; }
     /* Bouton poussoir : il s'actionne dans le montage ; seule la case « maintenu enfonce » reste a regler. */
     #grove-panneau.montage-reglages #grove-bouton-appui { display: none; }
+    /* Interrupteur : son curseur bascule d'un clic dans le montage ; ici, la case suffit. */
+    #grove-panneau.montage-reglages #grove-inter-visuel { display: none; }
     #grove-panneau.montage-reglages.reglages-replies .grove-bloc { display: none !important; }
     /* Extensions Kitronik (feu, lampadaire, barriere) : toujours visibles, placees AVANT le volet « Reglages des
        capteurs » (montage.js, rangerTableau : rangee .tab-extensions) ; le montage ne les dessine pas, les replier
@@ -2118,6 +2120,11 @@
     .rtc-heure { font-family: Consolas, monospace; font-size: 20px; color: #7dffb0; letter-spacing: 1px; }
     .rtc-date { font-family: Consolas, monospace; font-size: 11px; color: #9aa4ad; }
     /* Modules dessines (PIR, relais) : voyant rouge allume quand le module est actif. */
+    /* Interrupteur a glissiere (Grove Switch(P)) : curseur en haut = HIGH, en bas = LOW. */
+    #grove-inter-visuel { display: block; margin: 2px auto; cursor: pointer; }
+    #grove-inter-visuel:focus-visible { outline: 2px solid #ff7a33; outline-offset: 2px; border-radius: 6px; }
+    .inter-curseur { transition: transform .12s; transform: translateY(14px); }
+    #grove-inter-visuel.haut .inter-curseur { transform: none; }
     #grove-pir-visuel { display: block; margin: 2px auto; cursor: pointer; }
     #grove-pir-visuel:focus-visible { outline: 2px solid #ff7a33; outline-offset: 2px; border-radius: 6px; }
     .pir-dome { fill: #e9ecef; }
@@ -3237,6 +3244,22 @@
             </svg>
           </button>
           <label class="grove-case"><input type="checkbox" id="grove-bouton-maintenu"> maintenu enfoncé</label>
+        </div>
+
+        <!-- Interrupteur a glissiere Grove Switch(P) (dec. 2026) : la case est la source de l'etat (un.js). -->
+        <div class="grove-bloc" id="grove-sec-inter">
+          <span class="grove-titre">Interrupteur</span>
+          <svg id="grove-inter-visuel" viewBox="0 0 120 100" width="84" height="70" role="switch" aria-checked="false" tabindex="0"
+               aria-label="Interrupteur Grove : cliquer pour faire glisser le curseur (HIGH ou LOW)">
+            <rect class="pot-carte" x="18" y="8" width="84" height="88" rx="6"/>
+            <circle class="pot-trou" cx="26" cy="16" r="3"/><circle class="pot-trou" cx="94" cy="16" r="3"/>
+            <text class="pot-texte" x="60" y="24" text-anchor="middle">Switch(P)</text>
+            <rect x="44" y="30" width="24" height="56" rx="2" fill="#c4c9cc" stroke="#7d868c"/>
+            <rect x="50" y="42" width="12" height="32" fill="#141414"/>
+            <rect class="inter-curseur" x="49" y="42" width="14" height="18" rx="1" fill="#4a4a4a" stroke="#000"/>
+            <text class="pot-texte" x="72" y="50">HIGH</text><text class="pot-texte" x="72" y="74">LOW</text>
+          </svg>
+          <label class="grove-case"><input type="checkbox" id="grove-inter"> curseur sur HIGH</label>
         </div>
 
         <div class="grove-bloc" id="grove-sec-lumiere">
@@ -4578,6 +4601,15 @@
         avant = _grove_bouton_avant.get(broche.id_pin, False)
         _grove_bouton_avant[broche.id_pin] = etat
         return etat and not avant
+    # Interrupteur a glissiere : curseur du montage ou case « curseur sur HIGH » (1 = HIGH, 0 = LOW).
+    _grove_inter_avant = {}
+    def _grove_inter(broche, position): return int(window.simu_groveEntree('inter')) == position
+    def _grove_inter_passe(broche, position):
+        etat = int(window.simu_groveEntree('inter'))
+        cle = (broche.id_pin, position)
+        avant = _grove_inter_avant.get(cle, etat)
+        _grove_inter_avant[cle] = etat
+        return etat == position and avant != position
     def _grove_lumiere(broche, unite):
         v = int(window.simu_groveEntree('lumiere'))
         return round(v * 100 / 1023) if unite == "pourcent" else v
@@ -5201,6 +5233,7 @@
         except Exception:
             pass
         _grove_bouton_avant.clear()
+        _grove_inter_avant.clear()
         _SERVO_ETAT_SIMU.clear()
         # Les pilotes Grove pilotent de vraies broches : on les retire et ce sont
         # les classes ci-dessus, injectees dans env, qui prennent le relais.
@@ -5243,6 +5276,7 @@
             '_grove_joystick': _grove_joystick,
             '_grove_potentiometre': _grove_potentiometre,
             '_grove_bouton': _grove_bouton, '_grove_bouton_front': _grove_bouton_front,
+            '_grove_inter': _grove_inter, '_grove_inter_passe': _grove_inter_passe,
             '_grove_lumiere': _grove_lumiere, '_grove_pir': _grove_pir,
             '_grove_coeur_bpm': _grove_coeur_bpm, '_grove_coeur_battement': _grove_coeur_battement,
             '_grove_buzzer': _grove_buzzer, '_grove_buzzer_bip': _grove_buzzer_bip, '_grove_relais': _grove_relais,

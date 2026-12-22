@@ -2549,6 +2549,35 @@ window.FICHES_EN = {
     ],
     legende: 'A heart shows while the push button (P0) is held down.',
   },
+  grove_inter_lorsque: {
+    titre: 'when the switch on … changes to …',
+    sert: 'Runs the blocks inside it **each time the slider** of the Grove switch moves to the chosen side.',
+    util: [
+      'Choose the switch\'s pin.',
+      'Choose **HIGH** or **LOW**: these two words are printed on the module, next to the slider.',
+      'Put this block on its own in the workspace: it does not attach to any other block.',
+    ],
+    savoir: [
+      'The block runs **only once** per change, even if the slider stays in place.',
+      'The position when the program starts does not count: to read it, use the ‘the switch on … is on …’ block.',
+      'In the simulator, click the switch drawn in the wiring.',
+    ],
+    legende: 'The heart lights up when the slider (P0) changes to HIGH and goes out when it changes to LOW.',
+  },
+  grove_inter_etat: {
+    titre: 'the switch on … is on …',
+    sert: 'Returns **true** while the slider of the Grove switch is on the chosen side, **false** otherwise.',
+    util: [
+      'Choose the switch\'s pin, then **HIGH** or **LOW**: these two words are printed on the module, next to the slider.',
+      'Put this block in an ‘if’ block, in the ‘forever’ block.',
+    ],
+    savoir: [
+      'Unlike the push button, the switch **keeps its position** when you let go.',
+      'On the HIGH side, the board reads **1**; on the LOW side, it reads **0**.',
+      'In the simulator, click the switch drawn in the wiring, or tick ‘slider on HIGH’ in ‘Sensor settings’, below the simulator.',
+    ],
+    legende: 'A heart shows while the slider (P0) is on HIGH; on LOW, the screen is blank.',
+  },
   grove_lumiere: {
     titre: 'light on … as …',
     sert: 'Returns the **light** received by the Grove light sensor: the more light, the bigger the value.',
