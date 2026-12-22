@@ -2741,3 +2741,7 @@ portail en simulation, montage, scenes Table et Jardin.
     « matrice LED : afficher le motif » et « afficher l'image » (5 x 5) n'etaient pas reconnus : ils revenaient en
     « afficher (Image.HEART) », donc display.show(str(Image.HEART)), qui affiche du texte. Ils redonnent maintenant leur
     bloc. Une image absente du menu (Image.DUCK, luminosites 1 a 8) est gardee dans un bloc de code Python, inchangee.
+
+83. MENU GROVE : CAPTEUR DE LUMIERE RANGE DANS « ENVIRONNEMENT » (22/12/2026, demande de l'utilisateur)
+    La sous-categorie « Capteur de lumiere » disparait ; son bloc est en bas d'« Environnement », sous son propre titre,
+    comme les autres capteurs de cette sous-categorie. Bloc, code et programmes enregistres inchanges.

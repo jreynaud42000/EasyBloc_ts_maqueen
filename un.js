@@ -8688,12 +8688,6 @@ try {
               ]
             },
             {
-            "kind": "category", "name": "Capteur de lumière", "colour": String(COULEUR_GROVE),
-            "contents": [
-              { "kind": "block", "type": "grove_lumiere" }
-              ]
-            },
-            {
             "kind": "category", "name": "Capteur cardiaque (pince d'oreille)", "colour": String(COULEUR_GROVE),
             "contents": [
               { "kind": "block", "type": "grove_coeur_bpm" },
@@ -8716,7 +8710,7 @@ try {
               ]
             },
             {
-            // Capteurs d'environnement reunis (temperature et humidite, DHT11, DHT22, CO2, pression, qualite de l'air) :
+            // Capteurs d'environnement reunis (temperature et humidite, DHT11, DHT22, CO2, pression, qualite de l'air, lumiere) :
             // un titre par module, un trait fin entre deux modules (comme « Affichage »).
             "kind": "category", "name": "Environnement", "colour": String(COULEUR_GROVE),
             "contents": [
@@ -8737,7 +8731,9 @@ try {
               { "kind": "label", "text": "Pression (BMP280)", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_bmp280" },
               { "kind": "label", "text": "Qualité de l'air (SGP30)", "web-class": "groupe-flyout" },
-              { "kind": "block", "type": "grove_sgp30" }
+              { "kind": "block", "type": "grove_sgp30" },
+              { "kind": "label", "text": "Capteur de lumière", "web-class": "groupe-flyout" },   // ancienne sous-categorie (dec. 2026, demande de l'utilisateur)
+              { "kind": "block", "type": "grove_lumiere" }
               ]
             },
             {
