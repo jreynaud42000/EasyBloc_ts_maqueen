@@ -7670,7 +7670,7 @@ try {
     // Une couleur par categorie, UNE seule table : la puce de la colonne de categories (bandeau.js la recopie depuis la
     // couleur de la categorie) ET les blocs de la categorie. Demande de l'utilisateur : les blocs ont exactement la couleur
     // de leur puce. Couleurs de la version Arduino R4 v1.2.9 (COULEUR_CATEGORIE de r4-blocks.js, nov. 2026) : Radio prend
-    // la couleur Wi-Fi, Servos celle de Grove (le modele range les servos dans Grove). Capteurs, Actionneurs, Cartes
+    // la couleur Wi-Fi. Servos a sa propre couleur (celle de Grove jusqu'en dec. 2026 : confondues). Capteurs, Actionneurs, Cartes
     // d'extension et Robots, sans equivalent Arduino : couleurs foncees choisies loin des 14 du modele (texte blanc lisible,
     // contraste 5,7 a 9,2). Les sous-categories (Radio, Grove, Cartes d'extension, Robots) ont la couleur de leur parent.
     // Pour changer une couleur : modifier la ligne ci-dessous.
@@ -7681,7 +7681,7 @@ try {
         'Entrées/Sorties': '#3D4B62',
         'Capteurs': '#00727A',
         'Actionneurs (Audio)': '#7B2E2E',
-        'Servos / Moteurs C.C.': '#356D48',
+        'Servos / Moteurs C.C.': '#99636E',   // vieux rose choisi par l'utilisateur (dec. 2026) : avant, la meme couleur que Grove (#356D48)
         'Cartes d\'extension': '#5C5C1E',
         'DFR0548': '#5C5C1E',
         'Motor:bit': '#5C5C1E',
