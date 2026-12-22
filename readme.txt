@@ -2736,3 +2736,8 @@ portail en simulation, montage, scenes Table et Jardin.
     tous les interrupteurs du programme. Fiches d'aide FR / EN, exemples, relecture d'un .py.
     Verifie dans l'editeur : rien ne se declenche au demarrage, passage sur HIGH puis sur LOW, blocs reconstruits depuis
     le code. Non verifie : module reel sur une vraie carte.
+
+82. RELECTURE DES IMAGES DANS UN .PY (22/12/2026)
+    « matrice LED : afficher le motif » et « afficher l'image » (5 x 5) n'etaient pas reconnus : ils revenaient en
+    « afficher (Image.HEART) », donc display.show(str(Image.HEART)), qui affiche du texte. Ils redonnent maintenant leur
+    bloc. Une image absente du menu (Image.DUCK, luminosites 1 a 8) est gardee dans un bloc de code Python, inchangee.

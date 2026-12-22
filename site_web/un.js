@@ -14396,6 +14396,28 @@ try {
         }
 
         // ---- display.show/scroll/clear ----
+        // Images (dec. 2026) : motif du menu -> « afficher le motif » ; dessin 5 x 5 allume / eteint -> « afficher l'image » ;
+        // toute autre image reste telle quelle (jamais str(Image...), qui afficherait du texte).
+        if (estAppelAttribut(appel, 'display', 'show') && appel.args.length === 1 && !(appel.keywords && appel.keywords.length)) {
+            const image = appel.args[0];
+            if (image._type === 'Attribute' && identifiantNom(image.value) === 'Image') {
+                if (['HEART', 'HAPPY', 'SAD', 'GHOST'].includes(image.attr)) {
+                    return { bloc: { type: 'afficher_icone', fields: { ICONE: image.attr } }, consommees: 1 };
+                }
+                return { bloc: { type: 'code_brut', fields: { CODE: 'display.show(Image.' + image.attr + ')' } }, consommees: 1 };
+            }
+            if (estAppel(image, 'Image')) {
+                const dessin = image.args.length === 1 ? valeurConstante(image.args[0]) : undefined;
+                if (typeof dessin === 'string' && /^[09]{5}(:[09]{5}){4}$/.test(dessin)) {
+                    const fields = {};
+                    dessin.split(':').forEach((ligne, y) => [...ligne].forEach((point, x) => {
+                        fields['LED_' + x + '_' + y] = point === '9' ? 'TRUE' : 'FALSE';
+                    }));
+                    return { bloc: { type: 'afficher_image_matrice', fields }, consommees: 1 };
+                }
+                if (liste[i]._source) return { bloc: { type: 'code_brut', fields: { CODE: liste[i]._source } }, consommees: 1 };
+            }
+        }
         if (estAppelAttribut(appel, 'display', 'show') && appel.args.length === 1) {
             return { bloc: { type: 'afficher_valeur', inputs: { VALEUR: { block: reconstruireExpression(sansStr(appel.args[0])) } } }, consommees: 1 };
         }
