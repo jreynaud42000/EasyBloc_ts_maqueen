@@ -628,6 +628,10 @@ function parcourirBoite(contenus, chemin, sortie) {
     }
 }
 
+// Mots que l'on tape pour un bloc mais que ni ses textes ni son infobulle ne contiennent (francais et anglais, sans accents).
+const SYNONYMES_BLOCS = {
+    math_trig: 'sinus cosinus tangente trigonometrie angle sine cosine tangent trigonometry',
+};
 function construireIndex() {
     const ws = window.workspace;
     const arbre = ws && ws.options && ws.options.languageTree;
@@ -653,7 +657,7 @@ function construireIndex() {
             }
             let bulle = '';
             try { bulle = b.getTooltip ? String(b.getTooltip() || '') : ''; } catch (e) { bulle = ''; }
-            morceaux.push(bulle.replace(/\(par exemple[^)]*\)/gi, ''));
+            morceaux.push(bulle.replace(/\(par exemple[^)]*\)/gi, ''), SYNONYMES_BLOCS[def.type] || '');
             b.dispose(false);
         } catch (erreur) { morceaux.push(def.type.replace(/_/g, ' ')); }
         const noms = chemin.map(c => c === 'Communication' ? 'Radio' : c);

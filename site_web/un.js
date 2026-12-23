@@ -12547,9 +12547,11 @@ try {
     const exCalcul = (id, bloc, titre) => exemple([id], titre, "Affiche le résultat du calcul au démarrage.", [exStart(exAff(bloc))]);
     exCalcul('math_min_max', exB('math_min_max', { OP: 'max' }, { A: exN(3), B: exN(7) }), 'Le plus grand de 3 et 7');
     exCalcul('math_absolue', exB('math_absolue', null, { NUM: exN(-5) }), 'Valeur absolue de −5');
-    exCalcul('math_racine', exB('math_racine', { OP: 'sqrt' }, { NUM: exN(16) }), 'Racine carrée de 16');
+    // Arrondi a l'affichage : « 4.0 » et « 1.0 » finiraient sur un 0 (la matrice montre un caractere a la fois).
+    const exArrondi = bloc => exB('math_arrondi_custom', { OP: 'round' }, { NUM: { block: bloc } });
+    exCalcul('math_racine', exArrondi(exB('math_racine', { OP: 'sqrt' }, { NUM: exN(16) })), 'Racine carrée de 16');
     exCalcul('math_arrondi_custom', exB('math_arrondi_custom', { OP: 'round' }, { NUM: exN(3.7) }), 'Arrondir 3,7');
-    exCalcul('math_trig', exB('math_trig', { OP: 'SIN' }, { NUM: exN(90) }), 'Sinus de 90 degrés');
+    exCalcul('math_trig', exArrondi(exB('math_trig', { OP: 'SIN' }, { NUM: exN(90) })), 'Sinus de 90 degrés');
     exCalcul('math_convert', exB('math_convert', { OP: 'radians' }, { NUM: exN(180) }), '180 degrés en radians');
     exCalcul('text_isEmpty', exB('text_isEmpty', null, { VALUE: exT('') }), 'Un texte vide est-il vide ?');
     exCalcul('texte_nb_caracteres', exB('texte_nb_caracteres', null, { TEXTE: exT('Bonjour !') }), 'Nombre de caractères de « Bonjour ! »');

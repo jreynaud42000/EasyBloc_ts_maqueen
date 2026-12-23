@@ -3722,7 +3722,7 @@ window.FICHES = [
       'La racine carrée, ln et log10 d\'un nombre **négatif** (ou de 0 pour ln et log10) arrêtent le programme avec une erreur.',
       'log10(1000) = 3 et 10^3 = 1000 : ce sont des fonctions inverses, comme ln et e^.',
     ],
-    legende: 'Au démarrage, la racine carrée de 16 (soit 4) s\'affiche.',
+    legende: 'Au démarrage, la racine carrée de 16 est calculée (4.0), puis arrondie : la matrice de LED affiche 4.',
   },
   {
     t: 'math_arrondi_custom',
@@ -3759,7 +3759,7 @@ window.FICHES = [
       'La tangente de 90 n\'existe pas : le bloc donne alors un nombre énorme, sans signification.',
       'Il n\'y a pas besoin du bloc « convertir … des degrés en radians » : les angles sont déjà en degrés.',
     ],
-    legende: 'Au démarrage, le sinus de 90 degrés (soit 1) s\'affiche.',
+    legende: 'Au démarrage, le sinus de 90 degrés est calculé (1.0), puis arrondi : la matrice de LED affiche 1.',
   },
   {
     t: 'math_constrain',

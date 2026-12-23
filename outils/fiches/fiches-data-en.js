@@ -3268,7 +3268,7 @@ window.FICHES_EN = {
       'The square root, ln and log10 of a **negative** number (or of 0 for ln and log10) stop the program with an error.',
       'log10(1000) = 3 and 10^3 = 1000: they are inverse functions, like ln and e^.',
     ],
-    legende: 'At start, the square root of 16 (that is 4) shows.',
+    legende: 'At start, the square root of 16 is calculated (4.0), then rounded: the LED matrix shows 4.',
   },
   math_arrondi_custom: {
     titre: 'round …',
@@ -3301,7 +3301,7 @@ window.FICHES_EN = {
       'The tangent of 90 does not exist: the block then gives a huge, meaningless number.',
       'There is no need for the ‘convert … degrees to radians’ block: the angles are already in degrees.',
     ],
-    legende: 'At start, the sine of 90 degrees (that is 1) shows.',
+    legende: 'At start, the sine of 90 degrees is calculated (1.0), then rounded: the LED matrix shows 1.',
   },
   math_constrain: {
     titre: 'constrain … low … high …',

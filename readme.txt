@@ -2842,4 +2842,6 @@ portail en simulation, montage, scenes Table et Jardin.
 95. MATHS : SIN, COS, TAN ; « CONVERTIR LA VALEUR » (23/12/2026, demande de l'utilisateur)
     Maths > Nombres et calculs, apres « arrondir » : bloc math_trig de Blockly (sin, cos, tan, asin, acos, atan), angles en
     degres. Code : math.sin(math.radians(x)) ou math.degrees(math.asin(x)), relu en bloc depuis un .py. Fiche FR et EN.
+    Exemples des fiches math_trig et math_racine arrondis (« 1.0 » finissait sur 0 a l'affichage). Recherche : mots en plus
+    pour un bloc dans SYNONYMES_BLOCS (bandeau.js).
     Maths > Conversions : « transformer la valeur » (math_map) devient « convertir la valeur ». Code et anglais inchanges.
