@@ -4144,6 +4144,30 @@
         morceaux.append(lignes[fin - 1][:colFin])
         return '\n'.join(morceaux)
 
+    _ECHAPPEMENTS = {'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', 'f': '\f', 'v': '\v', 'a': '\a', '\n': ''}
+
+    def _texte_reel(t):
+        """Brython garde un litteral tel qu'il est ECRIT (l\\'air, avec la barre) : rend le texte lui-meme."""
+        if '\\' not in t: return t
+        t = list(t)   # par caractere : un emoji compte pour deux dans len() sous Brython
+        r, i = [], 0
+        while i < len(t):
+            c = t[i]
+            if c != '\\' or i + 1 >= len(t):
+                r.append(c); i += 1; continue
+            s = t[i + 1]
+            long = {'x': 2, 'u': 4}.get(s, 0)
+            if long:
+                try:
+                    r.append(chr(int(''.join(t[i + 2:i + 2 + long]), 16))); i += 2 + long; continue
+                except ValueError:
+                    pass
+            if s in _ECHAPPEMENTS: r.append(_ECHAPPEMENTS[s])
+            elif s in '\\\'"': r.append(s)
+            else: r.append(c + s)
+            i += 2
+        return ''.join(r)
+
     def _ast_vers_json(noeud, lignes_source):
         """Renvoie (json, etendue) — etendue = (ligne1, col1, ligne2, col2).
 
@@ -4163,6 +4187,7 @@
             etendue = _etendue_propre(noeud)
             for champ in noeud._fields:
                 valeur_json, etendue_enfant = _ast_vers_json(getattr(noeud, champ, None), lignes_source)
+                if champ == 'value' and isinstance(valeur_json, str): valeur_json = _texte_reel(valeur_json)
                 resultat[champ] = valeur_json
                 etendue = _fusionner_etendues(etendue, etendue_enfant)
             # Texte Python d'origine EXACT de ce noeud (pas une reserialisation
@@ -4174,6 +4199,7 @@
                 segment = _segment_source(lignes_source, etendue)
                 if segment is not None:
                     resultat["_source"] = segment
+                    resultat["_pos"] = list(etendue)   # sourceDe (un.js) y rajoute la parenthese ou le crochet de bord
             except Exception:
                 pass
             return resultat, etendue
@@ -4315,7 +4341,13 @@
         def scroll(self, texte): 
             window.simu_scrollTexte(str(texte))
             
-        def set_pixel(self, x, y, val): pass
+        def set_pixel(self, x, y, val):
+            # Memes refus que la carte : entiers seulement, de 0 a 4
+            if not isinstance(x, int) or not isinstance(y, int):
+                raise TypeError("la colonne et la ligne doivent être des nombres entiers")
+            if x < 0 or x > 4 or y < 0 or y > 4:
+                raise ValueError("matrice LED : la colonne et la ligne vont de 0 à 4")
+            window.simu_afficherPoint(x, y, val > 0)
         def get_pixel(self, x, y): return 0
         def read_light_level(self): return 128
 

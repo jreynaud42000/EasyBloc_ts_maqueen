@@ -270,9 +270,26 @@ window.FICHES_EN = {
     savoir: [
       'The grid of the block has the same layout as the matrix: **5 rows of 5 LEDs**.',
       'The ticked LEDs light up at **full brightness**.',
+      'To turn a single LED on or off without changing the others, use the ‘LED matrix: turn on the dot’ block.',
       'The picture stays on until the next thing is shown, or until the ‘LED matrix: clear the matrix’ block.',
     ],
     legende: 'A smile drawn box by box shows at start.',
+  },
+  afficher_point: {
+    titre: 'LED matrix: … the dot at column … row …',
+    sert: 'Turns on or off **a single LED** of the board\'s matrix. The other LEDs do not change.',
+    util: [
+      'Choose ‘turn on’ or ‘turn off’ in the list.',
+      'Give the **column** (left to right) and the **row** (top to bottom), each from **0 to 4**. The dot in the centre is at column 2, row 2.',
+      'You can put a variable or a calculation there, to move a dot.',
+    ],
+    savoir: [
+      'Numbering starts at **0**: the top left corner is at column 0, row 0.',
+      'Below 0 or above 4, the program stops with an error.',
+      'A decimal number loses its decimal part: 2.8 becomes 2.',
+      'The dot lights up at **full brightness** and stays on until the next thing is shown, or until the ‘LED matrix: clear the matrix’ block.',
+    ],
+    legende: 'A lit dot crosses the middle row, from left to right, endlessly.',
   },
   effacer_ecran: {
     titre: 'LED matrix: clear the matrix',

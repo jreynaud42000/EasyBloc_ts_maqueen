@@ -261,6 +261,28 @@ try {
         return 'display.show(Image("' + image + '"))\n';
     };
 
+    // Un seul point de la matrice, les autres ne changent pas (dec. 2026). Colonne et ligne de 0 a 4, comme sur la carte.
+    Blockly.Blocks['afficher_point'] = { init: function() {
+        this.appendValueInput("COLONNE").setCheck("Number").appendField("matrice LED :")
+            .appendField(new Blockly.FieldDropdown([["allumer", "9"], ["éteindre", "0"]]), "ETAT")
+            .appendField("le point colonne");
+        // « line » est deja la traduction de « ligne » (suivi de ligne)
+        this.appendValueInput("LIGNE").setCheck("Number").appendField(window.LANGUE === 'en' ? 'row' : 'ligne');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(160);
+    }};
+    P.forBlock['afficher_point'] = function(block) {
+        importerMicrobit();
+        // set_pixel refuse un nombre a virgule (resultat d'une division) : int(...) sauf pour un entier ecrit tel quel
+        const entier = nom => {
+            const v = P.valueToCode(block, nom, P.ORDER_NONE) || '0';
+            return /^\d+$/.test(v) ? v : 'int(' + v + ')';
+        };
+        return 'display.set_pixel(' + entier('COLONNE') + ', ' + entier('LIGNE') + ', ' + block.getFieldValue('ETAT') + ')\n';
+    };
+
     Blockly.Blocks['effacer_ecran'] = { init: function() {
         this.appendDummyInput().appendField("matrice LED : effacer la matrice");
         this.setPreviousStatement(true, null);
@@ -8190,13 +8212,14 @@ try {
             "kind": "category", "name": "Matrice LED", "colour": "160",
             "contents": [
               // Un texte ou une valeur (nombre, variable, calcul) : les deux exemplaires le montrent (dec. 2026).
+              { "kind": "block", "type": "afficher_image_matrice" },
+              { "kind": "block", "type": "afficher_point", "inputs": { "COLONNE": { "shadow": { "type": "math_number", "fields": { "NUM": "2" } } }, "LIGNE": { "shadow": { "type": "math_number", "fields": { "NUM": "2" } } } } },
+              { "kind": "block", "type": "afficher_icone" },
               { "kind": "block", "type": "afficher_valeur", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } },
-              { "kind": "block", "type": "afficher_valeur", "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "25" } } } } },
               { "kind": "block", "type": "afficher_valeur_pendant", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "OK" } } }, "TEMPS": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
+              { "kind": "block", "type": "afficher_valeur", "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "25" } } } } },
               { "kind": "block", "type": "faire_defiler", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } },
               { "kind": "block", "type": "faire_defiler", "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "25" } } } } },
-              { "kind": "block", "type": "afficher_icone" },
-              { "kind": "block", "type": "afficher_image_matrice" },
               { "kind": "block", "type": "effacer_ecran" }
             ]
           },
@@ -11763,6 +11786,8 @@ try {
         faire_defiler: "Fait défiler un texte ou un nombre de droite à gauche sur la matrice de LED 5×5.",
         afficher_icone: "Affiche une icône prédéfinie (cœur, visage heureux, triste, fantôme) sur la matrice de LED.",
         afficher_image_matrice: "Dessine une image : cochez les cases de la grille 5×5 pour choisir les LED à allumer.",
+        afficher_point: "Allume ou éteint une seule LED de la matrice 5×5, sans toucher aux autres. Les colonnes (de gauche à " +
+            "droite) et les lignes (de haut en bas) vont de 0 à 4 : le centre est colonne 2, ligne 2.",
         effacer_ecran: "Éteint toutes les LED de la matrice 5×5.",
 
         // ---- Entrées / événements ----
@@ -14002,6 +14027,16 @@ try {
     // pour une expression, utilisés partout où l'arbre importé ne correspond
     // à aucun motif reconnu. Une simple boîte de texte, générée telle quelle.
     // ------------------------------------------
+    /** Modules Python cites par un fragment gris : reimportes, sinon le programme relu s'arreterait sur la carte. */
+    function importerModulesDe(code) {
+        const nu = sansTextes(code || '');
+        ['random', 'math', 'time', 'utime', 'music', 'machine', 'neopixel', 'speech', 'gc', 'os'].forEach(m => {
+            if (new RegExp('(^|[^.\\w])' + m + '\\.').test(nu)) importerModule(m);
+        });
+    }
+    /** Code sans le contenu des textes ni les commentaires. */
+    const sansTextes = code => code.replace(MOTIF_TEXTES, t => t[0] === '#' ? '' : '""');
+    const MOTIF_TEXTES = /"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|#.*/g;
     Blockly.Blocks['code_brut'] = { init: function() {
         this.appendDummyInput().appendField("code")
             .appendField(new Blockly.FieldTextInput(''), 'CODE');
@@ -14013,6 +14048,7 @@ try {
             "ce fragment se comportera exactement comme dans le fichier importé.");
     }};
     P.forBlock['code_brut'] = function(block) {
+        importerModulesDe(block.getFieldValue('CODE'));
         return (block.getFieldValue('CODE') || 'pass') + '\n';   // vide : « pass », sinon bloc Python sans corps
     };
 
@@ -14026,7 +14062,12 @@ try {
             "en blocs — le texte Python d'origine est conservé tel quel.");
     }};
     P.forBlock['expression_brute'] = function(block) {
-        return [block.getFieldValue('CODE') || '0', P.ORDER_ATOMIC];
+        const code = block.getFieldValue('CODE') || '0';
+        importerModulesDe(code);
+        // Un nom, un appel ou un element de liste se pose tel quel ; un calcul (a // b) garde ses parentheses si besoin
+        let nu = sansTextes(code), avant;
+        do { avant = nu; nu = nu.replace(/\([^()[\]{}]*\)|\[[^()[\]{}]*\]|\{[^()[\]{}]*\}/g, '""'); } while (nu !== avant);
+        return [code, /^[\w."]+$/.test(nu) ? P.ORDER_ATOMIC : P.ORDER_NONE];
     };
 
     // ------------------------------------------
@@ -14254,7 +14295,7 @@ try {
 
         // Repli : rien reconnu. `_source` (voir _ast_vers_json, index.html)
         // porte le texte Python EXACT de ce noeud, jamais un texte reconstruit.
-        return { type: 'expression_brute', fields: { CODE: noeud._source || '0' } };
+        return { type: 'expression_brute', fields: { CODE: sourceDe(noeud) || '0' } };
     }
 
     // ------------------------------------------
@@ -14593,14 +14634,20 @@ try {
                     }));
                     return { bloc: { type: 'afficher_image_matrice', fields }, consommees: 1 };
                 }
-                if (liste[i]._source) return { bloc: { type: 'code_brut', fields: { CODE: liste[i]._source } }, consommees: 1 };
+                if (liste[i]._source) return { bloc: { type: 'code_brut', fields: { CODE: sourceDe(liste[i]) } }, consommees: 1 };
             }
         }
-        if (estAppelAttribut(appel, 'display', 'show') && appel.args.length === 1) {
+        if (estAppelAttribut(appel, 'display', 'show') && appel.args.length === 1 && !(appel.keywords && appel.keywords.length)) {
             return { bloc: { type: 'afficher_valeur', inputs: { VALEUR: { block: reconstruireExpression(sansStr(appel.args[0])) } } }, consommees: 1 };
         }
-        if (estAppelAttribut(appel, 'display', 'scroll') && appel.args.length === 1) {
+        if (estAppelAttribut(appel, 'display', 'scroll') && appel.args.length === 1 && !(appel.keywords && appel.keywords.length)) {
             return { bloc: { type: 'faire_defiler', inputs: { VALEUR: { block: reconstruireExpression(sansStr(appel.args[0])) } } }, consommees: 1 };
+        }
+        // display.set_pixel(x, y, 9 ou 0) ; une autre luminosite n'a pas de bloc.
+        if (estAppelAttribut(appel, 'display', 'set_pixel') && appel.args.length === 3 && [0, 9].includes(valeurConstante(appel.args[2]))) {
+            const entier = n => ({ block: reconstruireExpression(estAppel(n, 'int') && n.args.length === 1 ? n.args[0] : n) });
+            return { bloc: { type: 'afficher_point', fields: { ETAT: String(valeurConstante(appel.args[2])) },
+                             inputs: { COLONNE: entier(appel.args[0]), LIGNE: entier(appel.args[1]) } }, consommees: 1 };
         }
         if (estAppelAttribut(appel, 'display', 'clear') && appel.args.length === 0) {
             return { bloc: { type: 'effacer_ecran' }, consommees: 1 };
@@ -14897,7 +14944,7 @@ try {
                 // `_source` (voir _ast_vers_json, index.html) porte le texte
                 // Python EXACT de cette instruction, jamais un texte reconstruit :
                 // rien de perdu, ce fragment se comportera comme dans le fichier importé.
-                resultat = { bloc: { type: 'code_brut', fields: { CODE: liste[i]._source || '# (instruction non reconnue)' } }, consommees: 1 };
+                resultat = { bloc: { type: 'code_brut', fields: { CODE: sourceDe(liste[i]) || '# (instruction non reconnue)' } }, consommees: 1 };
             }
             // `bloc: null` (import reconnu, voir reconstruireInstructionUnique) :
             // omis plutôt qu'affiché en "code personnalisé" — c'est du
@@ -14932,6 +14979,66 @@ try {
      * `piloteServo()`, `piloteMaqueen()`...), donc fiables sur un fichier
      * réellement généré par cette appli.
      */
+    /** Texte en cours de relecture : lignes, debut de chaque ligne et paires de parentheses, crochets, accolades. */
+    let sourceImport = null;
+    function preparerSource(code) {
+        const debuts = [0], paires = [], pile = [];
+        for (let i = code.indexOf('\n'); i >= 0; i = code.indexOf('\n', i + 1)) debuts.push(i + 1);
+        for (const m of code.matchAll(new RegExp(MOTIF_TEXTES.source + '|[()[\\]{}]', 'g'))) {
+            if (/^[([{]$/.test(m[0])) pile.push(m.index);
+            else if (/^[)\]}]$/.test(m[0]) && pile.length) paires.push([pile.pop(), m.index]);
+        }
+        sourceImport = { code, debuts, paires };
+    }
+    /** Texte Python exact d'un noeud. Brython oublie le bord de certains (« liste[0 », « 7 + 2) % 3 ») : la paire est completee. */
+    function sourceDe(noeud) {
+        if (!noeud._pos || !sourceImport) return noeud._source;
+        const { code, debuts, paires } = sourceImport, [l1, c1, l2, c2] = noeud._pos;
+        let d = debuts[l1 - 1] + c1, f = debuts[l2 - 1] + c2, change = true;
+        // « [x for x in liste] » : Brython oublie les deux bords
+        const bord = { ListComp: '[', List: '[', SetComp: '{', Set: '{', DictComp: '{', Dict: '{' }[noeud._type];
+        if (bord && !paires.some(([o, x]) => o === d && x >= f - 1 && code[o] === bord)) {
+            const autour = paires.filter(([o, x]) => o < d && x >= f && code[o] === bord).sort((p, q) => q[0] - p[0])[0];
+            if (autour) { d = autour[0]; f = autour[1] + 1; }
+        }
+        while (change) {
+            change = false;
+            for (const [o, x] of paires) {
+                if (o >= d && o < f && x >= f) { f = x + 1; change = true; }
+                else if (x >= d && x < f && o < d) { d = o; change = true; }
+            }
+        }
+        // Instruction sur plusieurs lignes dans une boucle : le bloc remet lui-meme le retrait
+        const marge = code.slice(debuts[l1 - 1], d);
+        return /^ +$/.test(marge) ? code.slice(d, f).split('\n').map((l, i) => i && l.startsWith(marge) ? l.slice(marge.length) : l).join('\n') : code.slice(d, f);
+    }
+
+    /**
+     * Le programme relu a-t-il perdu quelque chose ? Seulement s'il reste des fragments gris : un pilote, un import ou une
+     * fonction dont ils ont besoin n'est pas regenere (dec. 2026, trouve par la relecture avant envoi).
+     */
+    function relectureIncomplete(origine) {
+        if (!window.workspace.getAllBlocks(false).some(b => b.type === 'code_brut' || b.type === 'expression_brute')) return false;
+        const refait = genererCodeDepuisBlocs();
+        if (!JSON.parse(window.analyserCodePython(retirerPilotes(refait))).ok) return true;
+        const pilotes = c => { const p = {}; c.replace(/# >>> pilote (\S+)\r?\n([\s\S]*?)\r?\n# <<< pilote \S+/g, (t, nom, corps) => { p[nom] = corps; return t; }); return p; };
+        const noms = c => {
+            const n = new Set();
+            for (const l of sansTextes(c).split(/\r?\n/)) {
+                let m;
+                if ((m = /^\s*from\s+(\S+)\s+import\s+(.+)/.exec(l))) m[2].split(',').forEach(x => n.add(x.trim() === '*' ? '*' + m[1] : x.trim().split(/\s+as\s+/).pop()));
+                else if ((m = /^\s*import\s+(.+)/.exec(l))) m[1].split(',').forEach(x => n.add(x.trim().split(/\s+as\s+/).pop()));
+                else if ((m = /^(?:def|class)\s+(\w+)/.exec(l)) || (m = /^(\w+)\s*[=.]/.exec(l))) n.add(m[1]);
+            }
+            return n;
+        };
+        const corps = sansTextes(retirerPilotes(origine)).replace(/^\s*(from|import)\s.*$/gm, '');
+        const sert = n => n[0] === '*' || new RegExp('(^|[^.\\w])' + n + '\\b').test(corps);
+        const refaits = noms(refait), pilotesRefaits = pilotes(refait), avant = pilotes(origine);
+        return [...noms(origine)].some(n => !refaits.has(n) && sert(n)) ||
+            Object.keys(avant).some(p => !(p in pilotesRefaits) && [...noms(avant[p])].some(n => n[0] !== '*' && sert(n)));
+    }
+
     function retirerPilotes(code) {
         return code.replace(/# >>> pilote \S+\r?\n[\s\S]*?\r?\n# <<< pilote \S+\r?\n?/g, '');
     }
@@ -14989,7 +15096,11 @@ try {
             const feu = new RegExp('_STOPBIT' + (n > 1 ? n : '') + ' = \\((pin\\d+), (pin\\d+), (pin\\d+)\\)').exec(code);
             return feu ? feu.slice(1) : n === 1 ? ['pin0', 'pin1', 'pin2'] : [];
         });
-        const resultatJson = window.analyserCodePython(retirerPilotes(code));
+        const sansPilotes = retirerPilotes(code).replace(/\r\n?/g, '\n');
+        preparerSource(sansPilotes);
+        // Brython ecrit un emoji « \u1f600\ude00 » : illisible pour JSON.parse
+        const resultatJson = window.analyserCodePython(sansPilotes)
+            .replace(/\\u(1[0-9a-f]{4}|10[0-9a-f]{4})\\ud[c-f][0-9a-f]{2}/gi, (t, code) => String.fromCodePoint(parseInt(code, 16)));
         const resultat = JSON.parse(resultatJson);
         if (!resultat.ok) return null;
 
@@ -15082,7 +15193,7 @@ try {
 
     // Expose pour les verifications : reconstruire un texte sans passer par
     // un vrai import de fichier (input file non simulable depuis la console).
-    window.reconstructionTest = { reconstruireDepuisCode, SIGNATURE_EXPORT, SIGNATURE_MARQUEUR };
+    window.reconstructionTest = { reconstruireDepuisCode, relectureIncomplete, SIGNATURE_EXPORT, SIGNATURE_MARQUEUR };
 
     // ------------------------------------------
     // IMPORT D'UN FICHIER .py OU .hex — menu "Fichier"
@@ -15117,6 +15228,7 @@ try {
             try { restaurerPiste(JSON.parse(lignePiste[1])); } catch (erreur) { /* piste illisible : ignoree */ }
             texte = texte.replace(/^# piste : \{.*\}[ \t]*\r?\n?/m, '');
         }
+        let enTexte = ' importé — édition manuelle activée.';
         if (texte.trimStart().startsWith(SIGNATURE_MARQUEUR)) {
             try {
                 const workspaceJson = reconstruireDepuisCode(texte);
@@ -15125,6 +15237,11 @@ try {
                     window.workspace.clear();
                     window.workspace.clearUndo();
                     Blockly.serialization.workspaces.load(workspaceJson, window.workspace);
+                    if (relectureIncomplete(texte)) {
+                        window.workspace.clear();
+                        enTexte = ' ouvert en texte : certains blocs ne sont pas encore relus. Le programme est complet.';
+                        throw new Error('relecture incomplete : programme garde en texte');
+                    }
                     Blockly.svgResize(window.workspace);
                     const nbBrut = window.workspace.getAllBlocks(false).filter(b => b.type === 'code_brut' || b.type === 'expression_brute').length;
                     afficherEtat(origine + ' reconstruit en blocs' +
@@ -15132,14 +15249,14 @@ try {
                     return;
                 }
             } catch (erreur) {
-                console.error('Reconstruction en blocs échouée, repli sur édition manuelle :', erreur);
+                console.warn('Reconstruction en blocs échouée, repli sur édition manuelle :', erreur);
             }
         }
         if (!editionManuelleActive) entrerEditionManuelle();
         zoneCodeTexte.value = texte;
         definirCodeActuel(texte);
         afficherTranscription(texte);
-        afficherEtat(origine + ' importé — édition manuelle activée.', false);
+        afficherEtat(origine + enTexte, false);
     }
 
     const importHexBtn = document.getElementById('import-hex-btn');
@@ -15415,6 +15532,7 @@ try {
     /** Demande une remise à zéro de la carte depuis le programme (bloc reset()). */
     window.simu_resetCarte = function() { window.simuQueue.push({ type: 'reset' }); };
     window.simu_effacerEcran = function() { window.simuQueue.push({ type: 'clear' }); };
+    window.simu_afficherPoint = function(x, y, allume) { window.simuQueue.push({ type: 'pixel', index: y * 5 + x, allume: allume }); };
     window.simu_afficherIcone = function(icone) { window.simuQueue.push({ type: 'show', value: icone }); };
     window.simu_sleep = function(ms) { window.simuQueue.push({ type: 'sleep', value: ms }); };
     // Utilise par sleep() (index.html) quand une boucle "attendre jusqu'à"
@@ -18488,6 +18606,11 @@ try {
         if (action.type === 'clear') {
             leds.forEach(led => led.classList.remove('on'));
             if(textContainer) textContainer.style.display = 'none';
+            window.simu_playQueue();
+        }
+        else if (action.type === 'pixel') {
+            if (textContainer) textContainer.style.display = 'none';
+            if (leds[action.index]) leds[action.index].classList.toggle('on', action.allume);
             window.simu_playQueue();
         }
         else if (action.type === 'show') {

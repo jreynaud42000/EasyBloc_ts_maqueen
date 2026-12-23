@@ -5,10 +5,12 @@
 //     await verifierBlocs({ motif: /^grove_buzzer/ })   // une partie ; { choix: false } : reglages du menu seulement
 //     await verifierSimulateur({ motif: ... })       // chaque bloc execute par le simulateur
 // Durees : 10 s sans les choix, 40 s avec, 30 s pour le simulateur : lancer sans attendre, puis lire le resultat.
-// verifierBlocs     : { blocs, essais, generation, syntaxe, priorite, relecture, bruts, connus, nonEssayes }
+// verifierBlocs     : { blocs, essais, generation, syntaxe, priorite, relecture, perdu, bruts, connus, enTexte, nonEssayes }
 //   generation : le generateur leve une erreur, ou ne produit aucun code ;   syntaxe : Python invalide ;
 //   priorite   : « 7001 + 7002 » pose dans une entree perd ses parentheses (7001 + 7002 * 1000) ;
 //   relecture  : le .py relu ne redonne pas le meme programme, ou n'est pas relu du tout (« Echec ») ; bruts : relu en bloc de code gris ;
+//   perdu      : le .py rouvert avec un bloc gris (seul, ou dans un texte assemble) ne redonne pas tout le code, sans s'ouvrir en texte ;
+//   enTexte    : essais que l'editeur garde en texte, car un pilote ou un import manquerait (normal) ;
 //   connus     : essais qui tombent dans les limites deja connues (relecture-connue.json), comptes seulement.
 // verifierSimulateur : { blocs, erreurs, sansEffet, attentes, horsContexte }
 //   erreurs    : message du simulateur ;  sansEffet : aucune action ni lecture du simulateur (a juger : normal pour un calcul) ;
@@ -68,8 +70,23 @@ const compte = b => { const n = {}; b.forEach(t => { n[t] = (n[t] || 0) + 1; });
 const nu = c => c.replace(/^\s*#.*$/gm, '').replace(/\s+/g, ' ').trim();
 const types = () => compte(window.workspace.getAllBlocks(false).map(b => b.type));
 
+/** Rouvre un code comme l'editeur. Rend 'texte' (garde entier), 'ok', ou la premiere ligne perdue. */
+function rouvrir(code) {
+    const T = window.reconstructionTest, relu = T.reconstruireDepuisCode(T.SIGNATURE_EXPORT + '\n' + code);
+    if (!relu) return 'texte';
+    window.workspace.clear();
+    try { Blockly.serialization.workspaces.load(relu, window.workspace); } catch (e) { return 'texte'; }
+    return complet(code);
+}
+function complet(code) {
+    if (window.reconstructionTest.relectureIncomplete(code)) return 'texte';
+    const code2 = window.genererCodeTest();
+    if (nu(code2) === nu(code)) return 'ok';
+    const l2 = new Set(code2.split('\n').map(x => x.trim()));
+    return code.split('\n').map(x => x.trim()).find(x => x && x[0] !== '#' && !l2.has(x)) || 'ok';
+}
 window.verifierBlocs = ({ motif = /./, choix = true, maxChoix = 40 } = {}) => avecErreurs(async () => {
-    const r = { blocs: 0, essais: 0, generation: [], syntaxe: [], priorite: [], relecture: [], bruts: [], connus: 0, nonEssayes: [] };
+    const r = { blocs: 0, essais: 0, generation: [], syntaxe: [], priorite: [], relecture: [], perdu: [], bruts: [], connus: 0, enTexte: 0, nonEssayes: [] };
     const connus = await (await fetch('/outils/controles/relecture-connue.json', { cache: 'no-store' })).json();
     const T = window.reconstructionTest;
     let dernier = performance.now();
@@ -114,6 +131,16 @@ window.verifierBlocs = ({ motif = /./, choix = true, maxChoix = 40 } = {}) => av
                 }
             }
         } catch (erreur) { r.nonEssayes.push(entree.type + ' : calcul dans une entree (forme variable du bloc)'); }
+        // Le bloc de valeur dans un texte assemble : « créer un texte avec » n'est jamais gris, son contenu peut l'etre
+        try {
+            const e = JSON.parse(JSON.stringify(etatDe(entree))); delete e.x; delete e.y;
+            const b0 = window.workspace.newBlock(entree.type), valeur = !!b0.outputConnection; b0.dispose();
+            if (valeur) {
+                charger(programme({ type: 'text_join', extraState: { itemCount: 2 }, inputs: { ADD0: { block: { type: 'text', fields: { TEXT: "l'eau" } } }, ADD1: { block: e } } }));
+                const c = rouvrir(window.genererCodeTest());
+                if (c === 'texte') r.enTexte++; else if (c !== 'ok') r.perdu.push(entree.type + ' dans un texte : « ' + c.slice(0, 90) + ' »');
+            }
+        } catch (erreur) { r.perdu.push(entree.type + ' dans un texte : Echec, ' + erreur.message.slice(0, 120)); }
         for (const [nom, etat] of variantes) {
             const titre = entree.type + (nom ? ' [' + nom + ']' : '');
             r.essais++;
@@ -132,7 +159,11 @@ window.verifierBlocs = ({ motif = /./, choix = true, maxChoix = 40 } = {}) => av
                 window.workspace.clear();
                 Blockly.serialization.workspaces.load(relu, window.workspace);
                 const apres = types(), code2 = window.genererCodeTest();
-                if (apres.code_brut || apres.expression_brute) { if (connus.bruts.includes(entree.type) || connus.bruts.includes(titre)) r.connus++; else r.bruts.push(titre); }
+                if (apres.code_brut || apres.expression_brute) {
+                    const c = complet(code);
+                    if (c === 'texte') r.enTexte++; else if (c !== 'ok') r.perdu.push(titre + ' : « ' + c.slice(0, 90) + ' »');
+                    if (connus.bruts.includes(entree.type) || connus.bruts.includes(titre)) r.connus++; else r.bruts.push(titre);
+                }
                 else if (!apres[entree.type] && connus.equivalents.includes(entree.type)) r.connus++;
                 else if (!apres[entree.type]) r.relecture.push(titre + ' : relu en ' + Object.keys(apres).filter(t => !avant[t]).join(', '));
                 else if (nu(code2) !== nu(code) && connus.equivalents.includes(titre)) r.connus++;

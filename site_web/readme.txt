@@ -2790,3 +2790,18 @@ portail en simulation, montage, scenes Table et Jardin.
     Relecture d'un .py corrigee (dec. 2026, trouve par blocs-python) : l'ultrason Grove garde sa broche ; les textes assembles
     (« creer un texte avec »), « envoyer la valeur ... par radio », « tracer » et « ajouter le point » reviennent en blocs
     (avant, un seul d'entre eux ouvrait tout le programme en edition manuelle).
+
+89. MATRICE LED : ORDRE DES BLOCS ET BLOC « POINT » (23/12/2026, demande de l'utilisateur)
+    Ordre du menu : afficher l'image, allumer / eteindre le point, afficher le motif, afficher « Bonjour ! », afficher ...
+    pendant ... puis effacer, afficher 25, faire defiler « Bonjour ! », faire defiler 25, effacer la matrice.
+    Nouveau bloc afficher_point : « matrice LED : [allumer | eteindre] le point colonne 2 ligne 2 ». Colonne et ligne de 0 a 4,
+    comme sur la carte ; code : display.set_pixel(2, 2, 9) (0 pour eteindre), int(...) autour d'une variable ou d'un calcul.
+    Le simulateur dessine le point et refuse, comme la carte, une valeur hors de 0 a 4. Relu depuis un .py.
+
+90. REOUVERTURE D'UN .py : AUCUNE PERTE DE CODE (23/12/2026, trouve par la relecture avant envoi)
+    Un programme rouvert avec des blocs gris pouvait perdre un import ou un pilote, un crochet ou une parenthese de bord
+    (liste[0), et gagner une barre devant une apostrophe. Maintenant : textes, emojis et bords sont relus exactement ; les
+    blocs gris reimportent les modules Python qu'ils citent (random, math...) ; s'il manque encore un pilote, un import ou une
+    fonction, ou si le code n'est plus valide, le programme s'ouvre en texte, complet (relectureIncomplete, un.js).
+    Environ 210 blocs du menu ouvrent donc le programme en texte : la relecture ne sait pas encore les rendre en blocs.
+    verifier-blocs.js le controle (listes « perdu » et « enTexte »), aussi avec chaque bloc de valeur dans un texte assemble.

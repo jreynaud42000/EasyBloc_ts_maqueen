@@ -18,7 +18,7 @@ Vous êtes responsable du code produit par les blocs d'EasyBloc micro:bit. Un pr
    - `verifierBlocs()` : tous les blocs du menu, avec chaque choix de leurs listes (environ 40 secondes, 1 500 essais) ;
    - `verifierBlocs({ motif: /^type_du_bloc/ })` : une partie seulement.
 
-   `generation`, `syntaxe` (code invalide ou illisible) et `priorite` doivent être vides. `priorite` : un calcul posé dans une entrée perd ses parenthèses. `relecture` : le programme relu diffère ou n'est pas relu (« Échec » : tout le fichier s'ouvre alors en texte). `bruts` : le bloc revient en bloc de code gris. Ces deux listes ne montrent que ce qui n'est pas déjà dans `outils/controles/relecture-connue.json`. Une broche ou un réglage perdu à la relecture est grave : l'élève ne voit aucun message.
+   `generation`, `syntaxe` (code invalide ou illisible) et `priorite` doivent être vides. `perdu` doit l'être aussi : un `.py` rouvert avec un bloc gris y perd du code sans s'ouvrir en texte. `priorite` : un calcul posé dans une entrée perd ses parenthèses. `relecture` : le programme relu diffère ou n'est pas relu (« Échec » : tout le fichier s'ouvre alors en texte). `bruts` : le bloc revient en bloc de code gris. Ces deux listes ne montrent que ce qui n'est pas déjà dans `outils/controles/relecture-connue.json`. Une broche ou un réglage perdu à la relecture est grave : l'élève ne voit aucun message.
 3. Pour chaque bloc concerné, lisez ensemble le générateur, le pilote et l'infobulle :
    - **unités et bornes :** secondes ou millisecondes, pourcentage ou 0 à 1023, angle, valeurs hors limites ramenées dans les bornes ;
    - **priorité des calculs :** une valeur donnée par un autre bloc garde ses parenthèses ;

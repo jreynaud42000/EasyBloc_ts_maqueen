@@ -346,9 +346,30 @@ window.FICHES = [
     savoir: [
       'La grille du bloc a la même disposition que la matrice : **5 lignes de 5 LED**.',
       'Les LED cochées s\'allument à **pleine luminosité**.',
+      'Pour allumer ou éteindre une seule LED sans changer les autres, utilisez le bloc « matrice LED : allumer le point ».',
       'L\'image reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice LED : effacer la matrice ».',
     ],
     legende: 'Un sourire dessiné case par case s\'affiche au démarrage.',
+  },
+  {
+    t: 'afficher_point',
+    titre: 'matrice LED : … le point colonne … ligne …',
+    sert: 'Allume ou éteint **une seule LED** de la matrice de la carte. Les autres LED ne changent pas.',
+    util: [
+      'Choisissez « allumer » ou « éteindre » dans la liste.',
+      'Indiquez la **colonne** (de gauche à droite) et la **ligne** (de haut en bas), chacune de **0 à 4**. Le point au centre est à la colonne 2, ligne 2.',
+      'Vous pouvez y mettre une variable ou un calcul, pour déplacer un point.',
+    ],
+    savoir: [
+      'La numérotation commence à **0** : le coin en haut à gauche est à la colonne 0, ligne 0.',
+      'En dessous de 0 ou au-dessus de 4, le programme s\'arrête avec une erreur.',
+      'Un nombre à virgule perd sa partie décimale : 2,8 devient 2.',
+      'Le point allumé l\'est à **pleine luminosité** et le reste jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice LED : effacer la matrice ».',
+    ],
+    exemple: [LOOP(B('controls_for', { VAR: { name: 'i' } }, { FROM: N(0), TO: N(4), BY: N(1),
+      DO: S(B('afficher_point', { ETAT: '9' }, { COLONNE: V(VAR('i')), LIGNE: N(2) }), ATT(0.3),
+            B('afficher_point', { ETAT: '0' }, { COLONNE: V(VAR('i')), LIGNE: N(2) })) }))],
+    legende: 'Un point allumé traverse la ligne du milieu, de gauche à droite, sans fin.',
   },
   {
     t: 'effacer_ecran',
