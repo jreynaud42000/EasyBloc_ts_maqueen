@@ -4628,6 +4628,13 @@
         window.simu_groveSortie('buzzer', broche.id_pin, 1)
         sleep(int(duree))
         window.simu_groveSortie('buzzer', broche.id_pin, 0)
+    def _grove_buzzer_frequence(broche, frequence, duree=None):
+        window.simu_groveBuzzerHz(broche.id_pin, max(0, int(frequence)))
+        if duree is not None:
+            sleep(max(0, int(duree * 1000)))
+            window.simu_groveBuzzerHz(broche.id_pin, 0)
+    def _grove_buzzer_note(broche, frequence, duree=None): _grove_buzzer_frequence(broche, frequence, duree)
+    def _grove_buzzer_stop(broche): window.simu_groveSortie('buzzer', broche.id_pin, 0)
     def _grove_relais(broche, etat): window.simu_groveSortie('relais', broche.id_pin, 1 if etat else 0)
     # Extensions Kitronik (nov. 2026) : LAMP:bit (lampe P0, lumiere ambiante du curseur) et ACCESS:bit (barriere, bips)
     # Plusieurs exemplaires (dec. 2026) : numero n en dernier argument (1 par defaut)
@@ -5279,7 +5286,9 @@
             '_grove_inter': _grove_inter, '_grove_inter_passe': _grove_inter_passe,
             '_grove_lumiere': _grove_lumiere, '_grove_pir': _grove_pir,
             '_grove_coeur_bpm': _grove_coeur_bpm, '_grove_coeur_battement': _grove_coeur_battement,
-            '_grove_buzzer': _grove_buzzer, '_grove_buzzer_bip': _grove_buzzer_bip, '_grove_relais': _grove_relais,
+            '_grove_buzzer': _grove_buzzer, '_grove_buzzer_bip': _grove_buzzer_bip,
+            '_grove_buzzer_frequence': _grove_buzzer_frequence, '_grove_buzzer_note': _grove_buzzer_note, '_grove_buzzer_stop': _grove_buzzer_stop,
+            '_grove_relais': _grove_relais,
             '_lampbit_lampe': _lampbit_lampe, '_lampbit_lumiere': _lampbit_lumiere,
             '_iot_etat': _iot_etat, '_iot_wifi': _iot_wifi, '_iot_thingspeak': _iot_thingspeak, '_iot_mqtt': _iot_mqtt,
             '_iot_abonner': _iot_abonner, '_iot_publier': _iot_publier, '_iot_message': _iot_message,

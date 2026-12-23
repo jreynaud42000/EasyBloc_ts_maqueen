@@ -2261,16 +2261,86 @@ window.FICHES = [
   },
   {
     t: 'grove_buzzer_etat',
-    titre: 'buzzer sur … …',
-    sert: 'Fait **sonner** le buzzer Grove (**marche**) ou le fait **taire** (**arrêt**).',
+    titre: 'mettre le buzzer sur … à l\'état …',
+    sert: 'Fait **sonner** le buzzer Grove (**HAUT**) ou le fait **taire** (**BAS**).',
     util: [
-      'Choisissez la broche du buzzer, puis **marche** ou **arrêt**.',
+      'Choisissez la broche du buzzer, puis **HAUT** ou **BAS**.',
     ],
     savoir: [
-      'En marche, le buzzer **sonne sans s\'arrêter** jusqu\'au bloc « buzzer sur … arrêt ».',
-      'Le buzzer Grove fait toujours le **même son** : pour jouer des notes, il faut un haut-parleur (blocs de la catégorie « Actionneurs (Audio) »).',
+      'À l\'état HAUT, un buzzer **actif** **sonne sans s\'arrêter** jusqu\'à l\'état BAS ou au bloc « arrêter le son ». Un buzzer **passif** reste muet : utilisez les blocs « jouer la note » ou « jouer la fréquence ».',
     ],
     legende: 'Le buzzer branché sur P0 sonne une seconde, se tait une seconde, et ainsi de suite.',
+  },
+  {
+    t: 'grove_buzzer_note',
+    titre: 'jouer la note … sur la broche …',
+    sert: 'Joue une **note** sur le buzzer Grove : **Do**, **Ré**, **Mi**…',
+    util: [
+      'Choisissez la note, puis la broche du buzzer.',
+    ],
+    savoir: [
+      'Le programme **continue** pendant que la note sonne. Elle s\'arrête au bloc « arrêter le son », ou quand une autre note commence.',
+      'Les notes et les fréquences demandent un buzzer **passif**, qui suit la hauteur demandée. Un buzzer **actif** garde à peu près son propre son.',
+      'La carte ne joue qu\'**une note à la fois**, et son propre haut-parleur la joue aussi.',
+    ],
+    legende: 'Le bouton A joue la note La sur le buzzer branché sur P0 ; le bouton B arrête le son.',
+  },
+  {
+    t: 'grove_buzzer_note_duree',
+    titre: 'jouer la note … pendant … s sur la broche …',
+    sert: 'Joue une **note** sur le buzzer Grove pendant la **durée** choisie, puis l\'arrête.',
+    util: [
+      'Choisissez la note, écrivez la durée en **secondes** (0.5 = une demi-seconde), puis choisissez la broche du buzzer.',
+      'Mettez plusieurs blocs à la suite pour faire une **mélodie**.',
+    ],
+    savoir: [
+      'Le programme **attend la fin de la note** avant de passer au bloc suivant.',
+      'Les notes et les fréquences demandent un buzzer **passif**, qui suit la hauteur demandée. Un buzzer **actif** garde à peu près son propre son.',
+      'La carte ne joue qu\'**une note à la fois**, et son propre haut-parleur la joue aussi.',
+    ],
+    legende: 'Le bouton A joue trois notes à la suite sur le buzzer branché sur P0 : Do, Mi, Sol.',
+  },
+  {
+    t: 'grove_buzzer_frequence',
+    titre: 'jouer la fréquence … Hz sur la broche …',
+    sert: 'Joue un son de la **fréquence** choisie, en hertz (Hz), sur le buzzer Grove.',
+    util: [
+      'Écrivez la fréquence, puis choisissez la broche du buzzer.',
+      'Plus la fréquence est **grande**, plus le son est **aigu**. La note La correspond à 440 Hz.',
+    ],
+    savoir: [
+      'Le programme **continue** pendant que le son dure. Il s\'arrête au bloc « arrêter le son », ou quand un autre son commence.',
+      'Les notes et les fréquences demandent un buzzer **passif**, qui suit la hauteur demandée. Un buzzer **actif** garde à peu près son propre son.',
+      'La carte ne joue qu\'**une note à la fois**, et son propre haut-parleur la joue aussi.',
+    ],
+    legende: 'Le bouton A joue un son grave sur le buzzer branché sur P0, le bouton B un son aigu.',
+  },
+  {
+    t: 'grove_buzzer_frequence_duree',
+    titre: 'jouer la fréquence … Hz pendant … s sur la broche …',
+    sert: 'Joue un son de la **fréquence** choisie, en hertz (Hz), pendant la **durée** choisie, puis l\'arrête.',
+    util: [
+      'Écrivez la fréquence et la durée en **secondes**, puis choisissez la broche du buzzer.',
+      'Plus la fréquence est **grande**, plus le son est **aigu**.',
+    ],
+    savoir: [
+      'Le programme **attend la fin du son** avant de passer au bloc suivant.',
+      'Les notes et les fréquences demandent un buzzer **passif**, qui suit la hauteur demandée. Un buzzer **actif** garde à peu près son propre son.',
+      'La carte ne joue qu\'**une note à la fois**, et son propre haut-parleur la joue aussi.',
+    ],
+    legende: 'Le buzzer branché sur P0 joue sans fin un son aigu, puis un son plus grave, comme une sirène.',
+  },
+  {
+    t: 'grove_buzzer_arret',
+    titre: 'arrêter le son sur la broche …',
+    sert: 'Fait **taire** le buzzer Grove.',
+    util: [
+      'Choisissez la broche du buzzer à arrêter.',
+    ],
+    savoir: [
+      'Ce bloc arrête la note, la fréquence ou l\'état **HAUT** en cours.',
+    ],
+    legende: 'Le bouton A joue la note La sur le buzzer branché sur P0 ; le bouton B arrête le son.',
   },
   {
     t: 'grove_buzzer_bip',

@@ -2761,3 +2761,14 @@ portail en simulation, montage, scenes Table et Jardin.
 86. BARRE DE LED RENOMMEE « BARGRAPHE » (23/12/2026, demande de l'utilisateur)
     Menu, blocs (« bargraphe sur ... »), infobulles, simulateur, montage et fiches d'aide. L'anglais garde « LED Bar »,
     nom du module (Grove LED Bar v2.0, TS 275781). Types de blocs (grove_barre_*) et code Python inchanges.
+
+87. BUZZER GROVE : NOTES ET FREQUENCES (23/12/2026, demande de l'utilisateur, blocs de l'editeur EasyBloc R4)
+    Grove > Musique > Buzzer :
+    - « mettre le buzzer sur Px a l'etat [HAUT | BAS] » (grove_buzzer_etat, ex « buzzer sur Px marche / arret ») ;
+    - « jouer la note [Do ... Do aigu] sur la broche Px » (grove_buzzer_note), « ... pendant 0.5 s ... » (..._note_duree) ;
+    - « jouer la frequence 1000 Hz sur la broche Px » (grove_buzzer_frequence), « ... pendant 0.5 s ... » (..._frequence_duree) ;
+    - « arreter le son sur la broche Px » (grove_buzzer_arret). Le bloc « bip du buzzer » est garde (deux exercices).
+    Pilote buzzernotes : music.pitch(..., wait=False) sans duree, bloquant avec duree. Les blocs etat et bip appellent
+    d'abord music.stop : une broche ou une note joue encore refuse write_digital. Simulateur : hauteur reelle, frequence
+    affichee sous le module et dans Peripheriques, une seule note a la fois. Relecture des .py : note ou frequence selon
+    la fonction appelee. A verifier avec le materiel : buzzer passif (notes) ou actif (HAUT / BAS, bip).

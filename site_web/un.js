@@ -2755,13 +2755,17 @@ try {
 
     // --- Buzzer (Grove Buzzer, actif : il sonne tant que sa broche est au niveau haut) ---
 
+    // music.stop d'abord : une broche ou une note joue encore refuse write_digital.
     function piloteBuzzer() {
         importerMicrobit();
+        importerModule('music');
         pilote('buzzer', [
             'def _grove_buzzer(broche, etat):',
+            '    music.stop(broche)',
             '    broche.write_digital(1 if etat else 0)',
             '',
             'def _grove_buzzer_bip(broche, duree):',
+            '    music.stop(broche)',
             '    broche.write_digital(1)',
             '    sleep(int(duree))',
             '    broche.write_digital(0)',
@@ -2769,12 +2773,12 @@ try {
     }
 
     Blockly.Blocks['grove_buzzer_etat'] = { init: function() {
-        this.appendDummyInput().appendField("buzzer sur").appendField(menuBroche(), "BROCHE")
-            .appendField(new Blockly.FieldDropdown([["marche", "1"], ["arrêt", "0"]]), "ETAT");
+        this.appendDummyInput().appendField("mettre le buzzer sur").appendField(menuBroche(), "BROCHE")
+            .appendField("à l'état").appendField(new Blockly.FieldDropdown([["HAUT", "1"], ["BAS", "0"]]), "ETAT");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_GROVE);
-        this.setTooltip("Fait sonner le buzzer Grove (marche) ou le fait taire (arrêt).");
+        this.setTooltip("Fait sonner le buzzer Grove (état HAUT) ou le fait taire (état BAS).");
     }};
     P.forBlock['grove_buzzer_etat'] = function(block) {
         piloteBuzzer();
@@ -2795,6 +2799,97 @@ try {
         piloteBuzzer();
         return '_grove_buzzer_bip(' + block.getFieldValue('BROCHE') + ', ' +
                (P.valueToCode(block, 'DUREE', P.ORDER_NONE) || '200') + ')\n';
+    };
+
+    // --- Notes et frequences du buzzer (dec. 2026, demande de l'utilisateur : memes blocs que l'editeur EasyBloc R4) ---
+    //
+    // music.pitch(..., wait=False) : le son continue pendant la suite du programme, jusqu'a « arreter le son ». Un buzzer
+    // passif suit la frequence ; un buzzer actif garde a peu pres son propre son. La carte ne joue qu'une note a la fois.
+    // Le nom de la fonction (note / frequence) permet de retrouver le bon bloc a la relecture d'un .py.
+    function piloteBuzzerNotes() {
+        importerMicrobit();
+        importerModule('music');
+        pilote('buzzernotes', [
+            'def _grove_buzzer_frequence(broche, frequence, duree=None):',
+            '    frequence = max(0, int(frequence))',
+            '    if duree is None:',
+            '        music.pitch(frequence, pin=broche, wait=False)',
+            '    else:',
+            '        music.pitch(frequence, max(0, int(duree * 1000)), pin=broche)',
+            '',
+            'def _grove_buzzer_note(broche, frequence, duree=None):',
+            '    _grove_buzzer_frequence(broche, frequence, duree)',
+            '',
+            'def _grove_buzzer_stop(broche):',
+            '    music.stop(broche)',
+            '    broche.write_digital(0)',
+        ]);
+    }
+    const NOTES_BUZZER = [["Do", "262"], ["Do#", "277"], ["Ré", "294"], ["Ré#", "311"], ["Mi", "330"], ["Fa", "349"],
+        ["Fa#", "370"], ["Sol", "392"], ["Sol#", "415"], ["La", "440"], ["La#", "466"], ["Si", "494"], ["Do aigu", "523"]];
+    /** Fin commune aux blocs du buzzer : empilables, couleur Grove, infobulle. */
+    function finirBlocBuzzer(bloc, infobulle) {
+        bloc.setInputsInline(true);
+        bloc.setPreviousStatement(true, null);
+        bloc.setNextStatement(true, null);
+        bloc.setColour(COULEUR_GROVE);
+        bloc.setTooltip(infobulle);
+    }
+
+    Blockly.Blocks['grove_buzzer_note'] = { init: function() {
+        this.appendDummyInput().appendField("jouer la note").appendField(new Blockly.FieldDropdown(NOTES_BUZZER), "NOTE")
+            .appendField("sur la broche").appendField(menuBroche(), "BROCHE");
+        finirBlocBuzzer(this, "Joue une note sur le buzzer Grove. Elle continue jusqu'au bloc « arrêter le son » ou à la note suivante.");
+    }};
+    P.forBlock['grove_buzzer_note'] = function(block) {
+        piloteBuzzerNotes();
+        return '_grove_buzzer_note(' + block.getFieldValue('BROCHE') + ', ' + block.getFieldValue('NOTE') + ')\n';
+    };
+
+    Blockly.Blocks['grove_buzzer_note_duree'] = { init: function() {
+        this.appendValueInput("DUREE").setCheck("Number").appendField("jouer la note")
+            .appendField(new Blockly.FieldDropdown(NOTES_BUZZER), "NOTE").appendField("pendant");
+        this.appendDummyInput().appendField("s sur la broche").appendField(menuBroche(), "BROCHE");
+        finirBlocBuzzer(this, "Joue une note sur le buzzer Grove pendant la durée indiquée (en secondes), puis l'arrête.");
+    }};
+    P.forBlock['grove_buzzer_note_duree'] = function(block) {
+        piloteBuzzerNotes();
+        return '_grove_buzzer_note(' + block.getFieldValue('BROCHE') + ', ' + block.getFieldValue('NOTE') + ', ' +
+               (P.valueToCode(block, 'DUREE', P.ORDER_NONE) || '0.5') + ')\n';
+    };
+
+    Blockly.Blocks['grove_buzzer_frequence'] = { init: function() {
+        this.appendValueInput("FREQUENCE").setCheck("Number").appendField("jouer la fréquence");
+        this.appendDummyInput().appendField("Hz sur la broche").appendField(menuBroche(), "BROCHE");
+        finirBlocBuzzer(this, "Joue un son de la fréquence indiquée (en hertz) sur le buzzer Grove : plus elle est grande, plus le son est aigu. " +
+            "Il continue jusqu'au bloc « arrêter le son » ou au son suivant.");
+    }};
+    P.forBlock['grove_buzzer_frequence'] = function(block) {
+        piloteBuzzerNotes();
+        return '_grove_buzzer_frequence(' + block.getFieldValue('BROCHE') + ', ' +
+               (P.valueToCode(block, 'FREQUENCE', P.ORDER_NONE) || '1000') + ')\n';
+    };
+
+    Blockly.Blocks['grove_buzzer_frequence_duree'] = { init: function() {
+        this.appendValueInput("FREQUENCE").setCheck("Number").appendField("jouer la fréquence");
+        this.appendValueInput("DUREE").setCheck("Number").appendField("Hz pendant");
+        this.appendDummyInput().appendField("s sur la broche").appendField(menuBroche(), "BROCHE");
+        finirBlocBuzzer(this, "Joue un son de la fréquence indiquée (en hertz) sur le buzzer Grove pendant la durée indiquée (en secondes), puis l'arrête.");
+    }};
+    P.forBlock['grove_buzzer_frequence_duree'] = function(block) {
+        piloteBuzzerNotes();
+        return '_grove_buzzer_frequence(' + block.getFieldValue('BROCHE') + ', ' +
+               (P.valueToCode(block, 'FREQUENCE', P.ORDER_NONE) || '1000') + ', ' +
+               (P.valueToCode(block, 'DUREE', P.ORDER_NONE) || '0.5') + ')\n';
+    };
+
+    Blockly.Blocks['grove_buzzer_arret'] = { init: function() {
+        this.appendDummyInput().appendField("arrêter le son sur la broche").appendField(menuBroche(), "BROCHE");
+        finirBlocBuzzer(this, "Fait taire le buzzer Grove : arrête la note, la fréquence ou l'état HAUT en cours.");
+    }};
+    P.forBlock['grove_buzzer_arret'] = function(block) {
+        piloteBuzzerNotes();
+        return '_grove_buzzer_stop(' + block.getFieldValue('BROCHE') + ')\n';
     };
 
     // --- Lecteur MP3 Grove v3.0 (puce WT2003S, liaison serie 9600 bauds ; nov. 2026) ---
@@ -8591,6 +8686,11 @@ try {
             "contents": [
               { "kind": "label", "text": "Buzzer", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_buzzer_etat" },
+              { "kind": "block", "type": "grove_buzzer_note" },
+              { "kind": "block", "type": "grove_buzzer_note_duree", "inputs": { "DUREE": { "shadow": { "type": "math_number", "fields": { "NUM": "0.5" } } } } },
+              { "kind": "block", "type": "grove_buzzer_frequence", "inputs": { "FREQUENCE": { "shadow": { "type": "math_number", "fields": { "NUM": "1000" } } } } },
+              { "kind": "block", "type": "grove_buzzer_frequence_duree", "inputs": { "FREQUENCE": { "shadow": { "type": "math_number", "fields": { "NUM": "1000" } } }, "DUREE": { "shadow": { "type": "math_number", "fields": { "NUM": "0.5" } } } } },
+              { "kind": "block", "type": "grove_buzzer_arret" },
               { "kind": "block", "type": "grove_buzzer_bip", "inputs": { "DUREE": { "shadow": { "type": "math_number", "fields": { "NUM": "200" } } } } },
               { "kind": "label", "text": "Lecteur MP3-V3", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_mp3_piste", "inputs": { "PISTE": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
@@ -11823,7 +11923,16 @@ try {
             "sert à faire clignoter une LED ou biper au rythme du cœur.",
         grove_pir: "Vrai quand le détecteur de mouvement PIR Grove voit bouger une personne ou un animal (il reste vrai " +
             "quelques secondes après le mouvement). Dans le simulateur, case « mouvement détecté » du panneau Grove.",
-        grove_buzzer_etat: "Fait sonner le buzzer Grove (marche) ou le fait taire (arrêt). Il sonne tant qu'on ne l'arrête " +
+        grove_buzzer_note: "Joue la note choisie sur le buzzer Grove. Le programme continue pendant que la note sonne : elle " +
+            "s'arrête au bloc « arrêter le son », ou quand une autre note commence.",
+        grove_buzzer_note_duree: "Joue la note choisie sur le buzzer Grove pendant la durée indiquée en secondes, puis l'arrête. Le " +
+            "programme attend la fin de la note avant de continuer : plusieurs blocs à la suite font une mélodie.",
+        grove_buzzer_frequence: "Joue un son de la fréquence indiquée en hertz (Hz) sur le buzzer Grove : plus elle est grande, plus le " +
+            "son est aigu. Le son continue jusqu'au bloc « arrêter le son », ou jusqu'au son suivant.",
+        grove_buzzer_frequence_duree: "Joue un son de la fréquence indiquée en hertz (Hz) pendant la durée indiquée en secondes, puis " +
+            "l'arrête. Le programme attend la fin du son avant de continuer.",
+        grove_buzzer_arret: "Fait taire le buzzer Grove : arrête la note, la fréquence ou l'état HAUT en cours.",
+        grove_buzzer_etat: "Fait sonner le buzzer Grove (état HAUT) ou le fait taire (état BAS). Il sonne tant qu'on ne l'arrête " +
             "pas. Dans le simulateur, une pastille orange vibre et un bip retentit.",
         grove_buzzer_bip: "Fait sonner le buzzer Grove pendant la durée indiquée en millisecondes (1000 ms = 1 s), puis " +
             "l'arrête. Le programme attend la fin du bip avant de continuer.",
@@ -12461,6 +12570,18 @@ try {
         exMesure(exB('grove_lumiere', { BROCHE: 'pin1', UNITE: 'pourcent' })));
     exemple(['grove_pir', 'grove_buzzer_bip'], 'Alarme', "Le buzzer (P1) bipe quand le détecteur de mouvement (P0) voit bouger.",
         [exLoop(exSi(exB('grove_pir', { BROCHE: 'pin0' }), exB('grove_buzzer_bip', { BROCHE: 'pin1' }, { DUREE: exN(300) })))]);
+    exemple(['grove_buzzer_note', 'grove_buzzer_arret'], 'Une note sur commande', "Le bouton A joue la note La sur le buzzer (P0) ; le bouton B arrête le son.",
+        [exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('grove_buzzer_note', { NOTE: '440', BROCHE: 'pin0' })),
+         exWhen('lorsque_bouton', { BOUTON: 'b' }, exB('grove_buzzer_arret', { BROCHE: 'pin0' }))]);
+    exemple(['grove_buzzer_note_duree'], 'Do, Mi, Sol', "Le bouton A joue trois notes à la suite sur le buzzer (P0) : Do, Mi, Sol.",
+        [exWhen('lorsque_bouton', { BOUTON: 'a' }, ...['262', '330', '392'].map(n =>
+            exB('grove_buzzer_note_duree', { NOTE: n, BROCHE: 'pin0' }, { DUREE: exN(0.5) })))]);
+    exemple(['grove_buzzer_frequence'], 'Grave ou aigu', "Le bouton A joue un son grave (300 Hz) sur le buzzer (P0), le bouton B un son aigu (2000 Hz).",
+        [exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('grove_buzzer_frequence', { BROCHE: 'pin0' }, { FREQUENCE: exN(300) })),
+         exWhen('lorsque_bouton', { BOUTON: 'b' }, exB('grove_buzzer_frequence', { BROCHE: 'pin0' }, { FREQUENCE: exN(2000) }))]);
+    exemple(['grove_buzzer_frequence_duree'], 'Sirène', "Le buzzer (P0) joue sans fin un son aigu (900 Hz), puis un son plus grave (600 Hz).",
+        [exLoop(...[900, 600].map(f =>
+            exB('grove_buzzer_frequence_duree', { BROCHE: 'pin0' }, { FREQUENCE: exN(f), DUREE: exN(0.5) })))]);
     exemple(['grove_buzzer_etat'], 'Bip toutes les secondes', "Le buzzer (P0) sonne une seconde, se tait une seconde, et ainsi de suite.",
         [exLoop(exB('grove_buzzer_etat', { BROCHE: 'pin0', ETAT: '1' }), exWait(1),
                 exB('grove_buzzer_etat', { BROCHE: 'pin0', ETAT: '0' }), exWait(1))]);
@@ -14363,6 +14484,24 @@ try {
                 if (methode === 'effacer' && !a.length) return bloc('grove_4d_effacer');
             }
         }
+        // ---- Notes et frequences du buzzer : _grove_buzzer_note / _frequence(pinX, hertz[, secondes]), _stop(pinX). Une
+        // hauteur absente du menu des notes devient un bloc « frequence ». ----
+        if (estAppel(appel, '_grove_buzzer_stop') && appel.args.length === 1 && identifiantNom(appel.args[0]) !== undefined) {
+            return { bloc: { type: 'grove_buzzer_arret', fields: { BROCHE: identifiantNom(appel.args[0]) } }, consommees: 1 };
+        }
+        if ((estAppel(appel, '_grove_buzzer_note') || estAppel(appel, '_grove_buzzer_frequence')) &&
+            (appel.args.length === 2 || appel.args.length === 3) && identifiantNom(appel.args[0]) !== undefined) {
+            const hertz = String(valeurConstante(appel.args[1]));
+            const note = estAppel(appel, '_grove_buzzer_note') && NOTES_BUZZER.some(n => n[1] === hertz);
+            const bloc = { type: note ? 'grove_buzzer_note' : 'grove_buzzer_frequence', fields: { BROCHE: identifiantNom(appel.args[0]) }, inputs: {} };
+            if (note) bloc.fields.NOTE = hertz;
+            else bloc.inputs.FREQUENCE = { block: reconstruireExpression(appel.args[1]) };
+            if (appel.args.length === 3) {
+                bloc.type += '_duree';
+                bloc.inputs.DUREE = { block: reconstruireExpression(appel.args[2]) };
+            }
+            return { bloc, consommees: 1 };
+        }
         if (appel._type === 'Call' && appel.func._type === 'Name' && appel.args.length === 2 &&
             identifiantNom(appel.args[0]) !== undefined) {
             const broche = identifiantNom(appel.args[0]), etat = valeurConstante(appel.args[1]);
@@ -16254,18 +16393,22 @@ try {
     let oledActif = false;
     let oledInverse = false;   // bloc « OLED : affichage inversé » (commande 0xA7) : tous les points inverses
 
-    // Son du buzzer actif : un seul oscillateur (2,3 kHz, faible volume) tant qu'au moins un buzzer sonne.
-    let sonBuzzer = null;
+    // Son du buzzer : un seul oscillateur (faible volume) tant qu'au moins un buzzer sonne. Etat d'une broche : 0 (silence),
+    // 1 (etat HAUT : 2,3 kHz) ou la frequence jouee en hertz (dec. 2026).
+    let sonBuzzer = null, oscBuzzer = null;
     function majSonBuzzer() {
-        const sonne = Object.values(etatSortiesGrove.buzzer).some(v => v);
-        if (sonne && !sonBuzzer) {
+        const sonne = Math.max(0, ...Object.values(etatSortiesGrove.buzzer));
+        const hauteur = sonne > 1 ? sonne : 2300;
+        if (sonne && sonBuzzer) {
+            oscBuzzer.frequency.value = hauteur;
+        } else if (sonne) {
             try {
                 const Contexte = window.AudioContext || window.webkitAudioContext;
                 const contexte = new Contexte();
                 const osc = contexte.createOscillator(), gain = contexte.createGain();
-                osc.type = 'square'; osc.frequency.value = 2300; gain.gain.value = 0.03;
+                osc.type = 'square'; osc.frequency.value = hauteur; gain.gain.value = 0.03;
                 osc.connect(gain); gain.connect(contexte.destination); osc.start();
-                sonBuzzer = contexte;
+                sonBuzzer = contexte; oscBuzzer = osc;
             } catch (erreur) { sonBuzzer = null; }
         } else if (!sonne && sonBuzzer) {
             sonBuzzer.close().catch(() => {});
@@ -16408,7 +16551,7 @@ try {
         if (zoneBuzzer) {
             zoneBuzzer.innerHTML = lignes(etatSortiesGrove.buzzer, (nom, on) =>
                 '<div class="grove-sortie"><span class="buzzer-pastille' + (on ? ' on' : '') + '"></span>' + nom + ' : ' +
-                (on ? 'sonne' : 'silencieux') + '</div>');
+                (on ? 'sonne' + (on > 1 ? ' (' + on + ' Hz)' : '') : 'silencieux') + '</div>');
         }
         if (zoneRelais) {
             // Relais : module Grove dessine (modele A, choix de l'utilisateur), voyant rouge quand le contact est ferme.
@@ -18068,6 +18211,11 @@ try {
     window.simu_groveSortie = function(nom, broche, valeur) {
         window.simuQueue.push({ type: 'groveSortie', nom: String(nom), broche: String(broche), valeur: Number(valeur) });
     };
+    /** Note ou frequence du buzzer Grove, en hertz (0 : silence). La carte n'en joue qu'une a la fois. */
+    window.simu_groveBuzzerHz = function(broche, hertz) {
+        const f = Math.round(Number(hertz));
+        window.simuQueue.push({ type: 'groveSortie', nom: 'buzzer', broche: String(broche), valeur: f > 0 ? Math.max(2, f) : 0 });
+    };
     window.simu_oled = function(action, texte, x, y) {
         window.simuQueue.push({ type: 'oled', action: String(action), texte: String(texte), x: Number(x), y: Number(y) });
     };
@@ -18425,7 +18573,10 @@ try {
             window.simu_playQueue();
         }
         else if (action.type === 'groveSortie') {
-            if (etatSortiesGrove[action.nom]) etatSortiesGrove[action.nom][action.broche] = action.valeur ? 1 : 0;
+            const sorties = etatSortiesGrove[action.nom];
+            // Une seule note a la fois, comme sur la carte : tout ordre au buzzer coupe la note d'une autre broche.
+            if (action.nom === 'buzzer') Object.keys(sorties).forEach(b => { if (sorties[b] > 1) sorties[b] = 0; });
+            if (sorties) sorties[action.broche] = Math.max(0, action.valeur);
             dessinerSortiesGrove();
             window.simu_playQueue();
         }

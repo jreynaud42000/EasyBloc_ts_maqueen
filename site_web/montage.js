@@ -2479,9 +2479,11 @@ const LECTEURS = {
     },
     buzzer(g, cle) {
         const ligne = $$('#grove-buzzer .grove-sortie').find(x => x.textContent.startsWith(cle + ' :'));
-        const sonne = !!ligne && /sonne/.test(ligne.textContent);
+        // La classe, pas le mot « sonne » : le panneau peut etre traduit. Une note affiche sa frequence.
+        const sonne = !!ligne && !!ligne.querySelector('.buzzer-pastille.on');
+        const hertz = sonne && /\d+ Hz/.exec(ligne.textContent);
         g.querySelector('.mv-onde').classList.toggle('actif', sonne);
-        return ligne ? (sonne ? 'sonne' : 'silencieux') : '';
+        return ligne ? (hertz ? hertz[0] : sonne ? 'sonne' : 'silencieux') : '';
     },
     relais(g, cle) {
         // Le texte du dessin (« RELAY ») precede celui de l'etat : seule l'etiquette compte.

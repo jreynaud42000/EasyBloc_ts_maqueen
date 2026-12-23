@@ -1982,16 +1982,81 @@ window.FICHES_EN = {
     legende: 'A strip of 16 LEDs is set on P0, its brightness is set to 50 %, then it lights up in red.',
   },
   grove_buzzer_etat: {
-    titre: 'buzzer on … …',
-    sert: 'Makes the Grove buzzer **sound** (**on**) or **stop** (**off**).',
+    titre: 'set the buzzer on … to …',
+    sert: 'Makes the Grove buzzer **sound** (**HIGH**) or **stop** (**LOW**).',
     util: [
-      'Choose the buzzer\'s pin, then **on** or **off**.',
+      'Choose the buzzer\'s pin, then **HIGH** or **LOW**.',
     ],
     savoir: [
-      'When on, the buzzer **keeps sounding** until the ‘buzzer on … off’ block.',
-      'The Grove buzzer always makes the **same sound**: to play notes, you need a speaker (blocks of the ‘Actuators (Audio)’ category).',
+      'When HIGH, an **active** buzzer **keeps sounding** until it is set to LOW or until the ‘stop the sound’ block. A **passive** buzzer stays silent: use the ‘play note’ or ‘play frequency’ blocks.',
     ],
     legende: 'The buzzer plugged into P0 sounds for one second, is quiet for one second, and so on.',
+  },
+  grove_buzzer_note: {
+    titre: 'play note … on pin …',
+    sert: 'Plays a **note** on the Grove buzzer: **C**, **D**, **E**…',
+    util: [
+      'Choose the note, then the buzzer\'s pin.',
+    ],
+    savoir: [
+      'The program **goes on** while the note sounds. It stops at the ‘stop the sound’ block, or when another note starts.',
+      'Notes and frequencies need a **passive** buzzer, which follows the requested pitch. An **active** buzzer more or less keeps its own sound.',
+      'The board plays only **one note at a time**, and its own speaker plays it too.',
+    ],
+    legende: 'Button A plays the note A on the buzzer plugged into P0; button B stops the sound.',
+  },
+  grove_buzzer_note_duree: {
+    titre: 'play note … for … s on pin …',
+    sert: 'Plays a **note** on the Grove buzzer for the chosen **time**, then stops it.',
+    util: [
+      'Choose the note, type the time in **seconds** (0.5 = half a second), then choose the buzzer\'s pin.',
+      'Put several blocks one after another to make a **melody**.',
+    ],
+    savoir: [
+      'The program **waits for the end of the note** before moving on to the next block.',
+      'Notes and frequencies need a **passive** buzzer, which follows the requested pitch. An **active** buzzer more or less keeps its own sound.',
+      'The board plays only **one note at a time**, and its own speaker plays it too.',
+    ],
+    legende: 'Button A plays three notes in a row on the buzzer plugged into P0: C, E, G.',
+  },
+  grove_buzzer_frequence: {
+    titre: 'play frequency … Hz on pin …',
+    sert: 'Plays a sound of the chosen **frequency**, in hertz (Hz), on the Grove buzzer.',
+    util: [
+      'Type the frequency, then choose the buzzer\'s pin.',
+      'The **greater** the frequency, the **higher** the sound. The note A is 440 Hz.',
+    ],
+    savoir: [
+      'The program **goes on** while the sound lasts. It stops at the ‘stop the sound’ block, or when another sound starts.',
+      'Notes and frequencies need a **passive** buzzer, which follows the requested pitch. An **active** buzzer more or less keeps its own sound.',
+      'The board plays only **one note at a time**, and its own speaker plays it too.',
+    ],
+    legende: 'Button A plays a low sound on the buzzer plugged into P0, button B a high sound.',
+  },
+  grove_buzzer_frequence_duree: {
+    titre: 'play frequency … Hz for … s on pin …',
+    sert: 'Plays a sound of the chosen **frequency**, in hertz (Hz), for the chosen **time**, then stops it.',
+    util: [
+      'Type the frequency and the time in **seconds**, then choose the buzzer\'s pin.',
+      'The **greater** the frequency, the **higher** the sound.',
+    ],
+    savoir: [
+      'The program **waits for the end of the sound** before moving on to the next block.',
+      'Notes and frequencies need a **passive** buzzer, which follows the requested pitch. An **active** buzzer more or less keeps its own sound.',
+      'The board plays only **one note at a time**, and its own speaker plays it too.',
+    ],
+    legende: 'The buzzer plugged into P0 endlessly plays a high sound, then a lower one, like a siren.',
+  },
+  grove_buzzer_arret: {
+    titre: 'stop the sound on pin …',
+    sert: '**Silences** the Grove buzzer.',
+    util: [
+      'Choose the pin of the buzzer to stop.',
+    ],
+    savoir: [
+      'This block stops the note, the frequency or the **HIGH** state in progress.',
+    ],
+    legende: 'Button A plays the note A on the buzzer plugged into P0; button B stops the sound.',
   },
   grove_buzzer_bip: {
     titre: 'beep the buzzer on … for … ms',

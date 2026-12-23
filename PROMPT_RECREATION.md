@@ -3428,6 +3428,12 @@ reconstruction reconnaît `_fabrique().methode(...)` (`appelMethodeGrove`).
   écran effacé, affichage normal) mais appel distinct `_grove_oled().reinitialiser()`, sinon la relecture d'un `.py`
   redonnerait le bloc « initialiser ». Les deux sont reconnus à l'import d'un `.hex` / `.py` et ont leur fiche d'aide FR / EN.
 
+**Notes et fréquences du buzzer (déc. 2026)**, dans « Musique », titre « Buzzer » : « mettre le buzzer sur Px à l'état
+[HAUT | BAS] », « jouer la note », « jouer la fréquence » (avec ou sans durée en secondes), « arrêter le son » et le bip
+(`grove_buzzer_etat`, `_note`, `_note_duree`, `_frequence`, `_frequence_duree`, `_arret`, `_bip`). Pilote `buzzernotes` :
+`music.pitch(…, wait=False)` sans durée ; `music.stop` avant tout `write_digital`. Simulateur : `simu_groveBuzzerHz`, une
+seule note à la fois, fréquence affichée sous le module.
+
 **Interrupteur à glissière Grove Switch(P) (déc. 2026)**, dans la sous-catégorie « B.P. / Interrupteur » : « lorsque
 l'interrupteur sur Px passe sur [HIGH | LOW] » (`grove_inter_lorsque`, champs `BROCHE` et `POSITION` = `1` ou `0`) et
 « l'interrupteur sur Px est sur [HIGH | LOW] » (`grove_inter_etat`, logique). Pilote `_grove_inter(broche, position)` et
