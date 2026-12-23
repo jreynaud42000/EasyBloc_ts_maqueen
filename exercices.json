@@ -529,10 +529,10 @@
           "indices": [
             "Les blocs sont dans « Cartes d'extension », sous-catégorie « DFR0548 ».",
             "Un moteur tourne jusqu'à un autre ordre : il faut un bloc pour le démarrer, attendre, puis un bloc pour l'arrêter.",
-            "Au démarrage : « moteur C.C. M1 sur DFR0548 sens horaire vitesse 60 % », « attendre 2 s », « arrêter le moteur C.C. M1 sur DFR0548 »."
+            "Au démarrage : « DFR0548 : moteur M1 sens horaire vitesse 60 % », « attendre 2 s », « DFR0548 : arrêter le moteur M1 »."
           ],
           "regle": {"tous": [{"bloc": "dfr_moteur", "dans": ["au_demarrage"]}, {"bloc": "attendre_temps", "dans": ["au_demarrage"]}, {"bloc": "dfr_moteur_arreter", "dans": ["au_demarrage"]}]},
-          "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "mcc_moteur", "fields": {"CARTE": "dfr", "MOTEUR": "1", "SENS": "1"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 60}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 2}}}}, "next": {"block": {"type": "mcc_arreter", "fields": {"CARTE": "dfr", "MOTEUR": "1"}}}}}}}}, "x": 40, "y": 40}]}
+          "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "dfr_moteur_pct", "fields": {"MOTEUR": "1", "SENS": "1"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 60}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 2}}}}, "next": {"block": {"type": "dfr_moteur_arreter", "fields": {"MOTEUR": "1"}}}}}}}}, "x": 40, "y": 40}]}
         },
         {
           "id": "7.2",
@@ -556,7 +556,7 @@
             "Au démarrage : M1 et M2 à 60 %, attendre 2 s, arrêter M2, attendre 1 s, arrêter « les deux » moteurs."
           ],
           "regle": {"tous": [{"bloc": "motorbit_moteur", "min": 2}, {"bloc": "attendre_temps", "min": 2}, {"bloc": "motorbit_moteur_arreter"}]},
-          "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "mcc_moteur", "fields": {"CARTE": "motorbit", "MOTEUR": "1", "SENS": "1"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 60}}}}, "next": {"block": {"type": "mcc_moteur", "fields": {"CARTE": "motorbit", "MOTEUR": "2", "SENS": "1"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 60}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 2}}}}, "next": {"block": {"type": "mcc_arreter", "fields": {"CARTE": "motorbit", "MOTEUR": "2"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}, "next": {"block": {"type": "mcc_arreter", "fields": {"CARTE": "motorbit", "MOTEUR": "tous"}}}}}}}}}}}}}}, "x": 40, "y": 40}]}
+          "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "motorbit_moteur_pct", "fields": {"MOTEUR": "1", "SENS": "1"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 60}}}}, "next": {"block": {"type": "motorbit_moteur_pct", "fields": {"MOTEUR": "2", "SENS": "1"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 60}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 2}}}}, "next": {"block": {"type": "motorbit_moteur_arreter", "fields": {"MOTEUR": "2"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}, "next": {"block": {"type": "motorbit_moteur_arreter", "fields": {"MOTEUR": "tous"}}}}}}}}}}}}}}, "x": 40, "y": 40}]}
         },
         {
           "id": "7.4",
@@ -568,7 +568,7 @@
             "Au démarrage : M1 ↺ antihoraire vitesse 60 %, M2 ↺ antihoraire vitesse 60 %, attendre 2 s, arrêter « les deux » moteurs."
           ],
           "regle": {"tous": [{"bloc": "motorbit_moteur", "champ": {"SENS": "-1"}, "min": 2}, {"bloc": "attendre_temps"}, {"bloc": "motorbit_moteur_arreter", "champ": {"MOTEUR": "tous"}}]},
-          "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "mcc_moteur", "fields": {"CARTE": "motorbit", "MOTEUR": "1", "SENS": "-1"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 60}}}}, "next": {"block": {"type": "mcc_moteur", "fields": {"CARTE": "motorbit", "MOTEUR": "2", "SENS": "-1"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 60}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 2}}}}, "next": {"block": {"type": "mcc_arreter", "fields": {"CARTE": "motorbit", "MOTEUR": "tous"}}}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}]}
+          "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "motorbit_moteur_pct", "fields": {"MOTEUR": "1", "SENS": "-1"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 60}}}}, "next": {"block": {"type": "motorbit_moteur_pct", "fields": {"MOTEUR": "2", "SENS": "-1"}, "inputs": {"VITESSE": {"block": {"type": "math_number", "fields": {"NUM": 60}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 2}}}}, "next": {"block": {"type": "motorbit_moteur_arreter", "fields": {"MOTEUR": "tous"}}}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}]}
         },
         {
           "id": "7.5",

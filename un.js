@@ -1828,6 +1828,8 @@ try {
     // donnent la vitesse en % (0 a 100) ; ils produisent le meme code que les blocs de chaque carte (0 a 255 pour la DFR0548
     // et la Motor:bit, -63 a 63 pour le pilote Grove). Le montage et « Peripheriques » les traitent comme ces blocs
     // (montage.js : typeEquivalent ; un.js : SECTIONS_GROVE).
+    // Depuis le 23/12/2026 (maquette B choisie par l'utilisateur) : plus dans les menus, gardes pour les anciens programmes ;
+    // chaque carte a ses propres blocs en % (dfr_moteur_pct, motorbit_moteur_pct, grove_moteur_pct, plus bas).
     const MENU_CARTES_MCC = [["DFR0548", "dfr"], ["Motor:bit", "motorbit"], ["pilote I2C Grove", "grove"]];
     /** Moteurs de la carte choisie : M1 a M4 sur la DFR0548, M1 et M2 ailleurs (canaux 1 et 2 du pilote Grove). */
     function menuMoteursMcc(avecTous) {
@@ -1861,8 +1863,9 @@ try {
                         "ou pilote I2C Grove : M1 et M2), dans le sens choisi, à la vitesse voulue en % (0 à 100). Le moteur " +
                         "tourne jusqu'à un autre ordre.");
     }};
-    P.forBlock['mcc_moteur'] = function(block) {
-        const carte = block.getFieldValue('CARTE'), n = block.getFieldValue('MOTEUR'), sens = block.getFieldValue('SENS');
+    /** Code « faire tourner », commun a mcc_moteur et aux blocs en % de chaque carte. */
+    function codeMoteurMcc(block, carte) {
+        const n = block.getFieldValue('MOTEUR'), sens = block.getFieldValue('SENS');
         const v = P.valueToCode(block, 'VITESSE', P.ORDER_NONE) || '0';
         if (carte === 'grove') {
             piloteMoteur();
@@ -1871,7 +1874,8 @@ try {
         if (carte === 'motorbit') { piloteMotorbit(); return '_motorbit().moteur(' + n + ', ' + sens + ', ' + vitesseMcc(v, 255) + ')\n'; }
         piloteDfr0548();
         return '_dfr0548().moteur(' + n + ', ' + sens + ', ' + vitesseMcc(v, 255) + ')\n';
-    };
+    }
+    P.forBlock['mcc_moteur'] = block => codeMoteurMcc(block, block.getFieldValue('CARTE'));
 
     Blockly.Blocks['mcc_arreter'] = { init: function() {
         this.appendDummyInput().appendField("arrêter le moteur C.C.").appendField(new Blockly.FieldDropdown(menuMoteursMcc(true)), "MOTEUR")
@@ -1880,15 +1884,51 @@ try {
         this.setNextStatement(true, null);
         this.setTooltip("Arrête un moteur à courant continu de la carte choisie, ou tous ses moteurs.");
     }};
-    P.forBlock['mcc_arreter'] = function(block) {
-        const carte = block.getFieldValue('CARTE'), n = block.getFieldValue('MOTEUR');
+    function codeArretMcc(block, carte) {
+        const n = block.getFieldValue('MOTEUR');
         if (carte === 'grove') {
             piloteMoteur();
             return n === 'tous' ? '_grove_moteur_arret(1)\n_grove_moteur_arret(2)\n' : '_grove_moteur_arret(' + n + ')\n';
         }
         const objet = carte === 'motorbit' ? (piloteMotorbit(), '_motorbit()') : (piloteDfr0548(), '_dfr0548()');
         return n === 'tous' ? objet + '.arreter_tout()\n' : objet + '.arreter(' + n + ')\n';
-    };
+    }
+    P.forBlock['mcc_arreter'] = block => codeArretMcc(block, block.getFieldValue('CARTE'));
+
+    // ---------- Moteurs C.C. : un bloc par carte, vitesse en % (23/12/2026, demande de l'utilisateur) ----------
+    // Meme code que le bloc commun regle sur la carte. Types nouveaux : dfr_moteur et motorbit_moteur comptent de 0 a 255 et
+    // grove_moteur_vitesse de -63 a 63, changer leur unite aurait change la vitesse des anciens programmes.
+    [['dfr_moteur_pct', 'dfr', 'DFR0548 : moteur', [1, 2, 3, 4],
+      "Fait tourner le moteur à courant continu branché sur la sortie choisie (M1 à M4) de la carte DFR0548, dans le sens " +
+      "choisi, à la vitesse voulue en % (0 à 100). Le moteur tourne jusqu'à un autre ordre."],
+     ['motorbit_moteur_pct', 'motorbit', 'Motor:bit : moteur', [1, 2],
+      "Fait tourner le moteur à courant continu branché sur M1 ou M2 de la carte Motor:bit, dans le sens choisi, à la vitesse " +
+      "voulue en % (0 à 100). Le moteur tourne jusqu'à un autre ordre."],
+     ['grove_moteur_pct', 'grove', 'pilote I2C : moteur', [1, 2],
+      "Fait tourner le moteur à courant continu branché sur M1 ou M2 du pilote de moteurs I2C Grove, dans le sens choisi, à la " +
+      "vitesse voulue en % (0 à 100). Le moteur tourne jusqu'à un autre ordre."]
+    ].forEach(([type, carte, nom, moteurs, aide]) => {
+        Blockly.Blocks[type] = { init: function() {
+            this.appendDummyInput().appendField(nom)
+                .appendField(new Blockly.FieldDropdown(moteurs.map(n => ['M' + n, String(n)])), "MOTEUR")
+                .appendField("sens").appendField(new Blockly.FieldDropdown(MENU_SENS_DFR), "SENS").appendField("vitesse");
+            this.appendValueInput("VITESSE").setCheck("Number");
+            this.appendDummyInput().appendField("%");
+            this.setInputsInline(true);
+            this.setPreviousStatement(true, null);
+            this.setNextStatement(true, null);
+            this.setTooltip(aide);
+        }};
+        P.forBlock[type] = block => codeMoteurMcc(block, carte);
+    });
+    Blockly.Blocks['grove_moteur_arreter'] = { init: function() {
+        this.appendDummyInput().appendField("pilote I2C : arrêter")
+            .appendField(new Blockly.FieldDropdown([["le moteur M1", "1"], ["le moteur M2", "2"], ["les deux moteurs", "tous"]]), "MOTEUR");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setTooltip("Arrête un moteur du pilote de moteurs I2C Grove, ou les deux.");
+    }};
+    P.forBlock['grove_moteur_arreter'] = block => codeArretMcc(block, 'grove');
 
     // ---------- Grove Shield V2.0 et BitMaker V2 (nov. 2026) ----------
     // Bloc « carte d'extension : … » : dit au montage quelle carte dessiner (montage.js, cartesImposees), comme les blocs
@@ -7969,7 +8009,7 @@ try {
             // les champs manquants plutot que de planter au premier acces.
             if (!config.categories.colors) config.categories.colors = {};
             // Categorie « Affichage » renommee « Matrice LED » (oct. 2026) : une config enregistree avant garde ses reglages.
-            const RENOMMEES = { 'Affichage': 'Matrice LED' };
+            const RENOMMEES = { 'Affichage': 'Matrice LED', 'Servos / Moteurs C.C.': 'Servomoteurs' };
             const c = config.categories;
             for (const [ancien, nouveau] of Object.entries(RENOMMEES)) {
                 c.order = (c.order || []).map(n => (n === ancien ? nouveau : n));
@@ -8060,7 +8100,7 @@ try {
         'Entrées/Sorties': '#3D4B62',
         'Capteurs': '#00727A',
         'Actionneurs (Audio)': '#7B2E2E',
-        'Servos / Moteurs C.C.': '#99636E',   // vieux rose choisi par l'utilisateur (dec. 2026) : avant, la meme couleur que Grove (#356D48)
+        'Servomoteurs': '#99636E',   // vieux rose choisi par l'utilisateur (dec. 2026) : avant, la meme couleur que Grove (#356D48)
         'Cartes d\'extension': '#5C5C1E',
         'DFR0548': '#5C5C1E',
         'Motor:bit': '#5C5C1E',
@@ -8113,6 +8153,11 @@ try {
     // Blocs de categories dynamiques de Blockly (absents de la liste du tiroir).
     const BLOCS_PALETTE_SUPPLEMENTAIRES = {
         'Variables': ['variables_get', 'variables_set', 'math_change'],
+        // Blocs moteur retires des menus (23/12/2026) : couleur gardee dans les anciens programmes.
+        'Servomoteurs': ['mcc_moteur', 'mcc_arreter'],
+        'DFR0548': ['dfr_moteur'],
+        'Motor:bit': ['motorbit_moteur'],
+        'Grove': ['grove_moteur_vitesse'],
         'Fonctions': ['procedures_defnoreturn', 'procedures_defreturn', 'procedures_callnoreturn',
                       'procedures_callreturn', 'procedures_ifreturn'],
     };
@@ -8124,7 +8169,7 @@ try {
     // Servos (demandes de l'utilisateur, nov. 2026).
     // Kitronik, Robots et Technologie Services : en dernier, apres IA, par ordre alphabetique (demande de l'utilisateur,
     // dec. 2026 ; regroupement et tri faits dans reordonnerToolbox).
-    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos / Moteurs C.C.', 'Cartes d\'extension', 'Grove', 'Scène',
+    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servomoteurs', 'Cartes d\'extension', 'Grove', 'Scène',
                               'Variables', 'Maths', 'Texte', 'Fonctions', 'Listes', 'Graphique', 'IA'];
     const CATEGORIES_FIN = ['Kitronik', 'Robots', 'Technologie Services'];
     const NOMS_ROBOTS = ['Maqueen Plus', 'Maqueen Lite', 'Kitrobot v2', 'LiDAR'];   // regroupes dans « Robots »
@@ -8551,7 +8596,7 @@ try {
             ]
           },
           {
-            "kind": "category", "name": "Servos / Moteurs C.C.", "colour": String(COULEUR_SERVO),
+            "kind": "category", "name": "Servomoteurs", "colour": String(COULEUR_SERVO),
             "contents": [
               { "kind": "label", "text": "Positionnel", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "servo_angle", "inputs": { "ANGLE": { "shadow": { "type": "math_number", "fields": { "NUM": "90" } } } } },
@@ -8563,13 +8608,7 @@ try {
               { "kind": "label", "text": "Configuration", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "servo_arret_neutre" },
               { "kind": "block", "type": "servo_intervalle", "inputs": { "MINI": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "MAXI": { "shadow": { "type": "math_number", "fields": { "NUM": "180" } } } } },
-              { "kind": "block", "type": "servo_impulsion", "inputs": { "MICROS": { "shadow": { "type": "math_number", "fields": { "NUM": "1500" } } } } },
-
-              // Moteurs C.C. (dec. 2026, demande de l'utilisateur) : blocs communs a la DFR0548, a la Motor:bit et au pilote
-              // Grove, dans la meme categorie que les servos (« Servos / Moteurs C.C. », couleur des Servos).
-              { "kind": "label", "text": "Moteurs C.C.", "web-class": "groupe-flyout" },
-              { "kind": "block", "type": "mcc_moteur", "fields": { "CARTE": "dfr" }, "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "50" } } } } },
-              { "kind": "block", "type": "mcc_arreter", "fields": { "CARTE": "dfr" } }
+              { "kind": "block", "type": "servo_impulsion", "inputs": { "MICROS": { "shadow": { "type": "math_number", "fields": { "NUM": "1500" } } } } }
             ]
           },
           {
@@ -8582,10 +8621,9 @@ try {
               { "kind": "label", "text": "Servomoteurs (S1 à S8)", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "dfr_servo", "inputs": { "ANGLE": { "shadow": { "type": "math_number", "fields": { "NUM": "90" } } } } },
               { "kind": "label", "text": "Moteurs (M1 à M4)", "web-class": "groupe-flyout" },
-              // Blocs communs « moteur C.C. » reglés sur la carte (dec. 2026) : plus de doublon avec dfr_moteur, qui reste
-              // connu pour les anciens programmes mais n'est plus propose.
-              { "kind": "block", "type": "mcc_moteur", "fields": { "CARTE": "dfr" }, "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "50" } } } } },
-              { "kind": "block", "type": "mcc_arreter", "fields": { "CARTE": "dfr" } },
+              // Blocs de la carte, en % (23/12/2026) ; dfr_moteur (0 a 255) et mcc_moteur restent connus, sans etre proposes.
+              { "kind": "block", "type": "dfr_moteur_pct", "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "50" } } } } },
+              { "kind": "block", "type": "dfr_moteur_arreter" },
               { "kind": "label", "text": "Moteurs pas à pas", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "dfr_pas_a_pas", "inputs": { "QUANTITE": { "shadow": { "type": "math_number", "fields": { "NUM": "90" } } } } }
             ]
@@ -8611,9 +8649,9 @@ try {
             "kind": "category", "name": "Motor:bit", "colour": "210",
             "contents": [
               { "kind": "label", "text": "Moteurs (M1 et M2)", "web-class": "groupe-flyout" },
-              // Blocs communs « moteur C.C. » reglés sur la carte (dec. 2026) ; motorbit_moteur n'est plus propose.
-              { "kind": "block", "type": "mcc_moteur", "fields": { "CARTE": "motorbit" }, "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "50" } } } } },
-              { "kind": "block", "type": "mcc_arreter", "fields": { "CARTE": "motorbit" } }
+              // Blocs de la carte, en % (23/12/2026) ; motorbit_moteur (0 a 255) reste connu, sans etre propose.
+              { "kind": "block", "type": "motorbit_moteur_pct", "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "50" } } } } },
+              { "kind": "block", "type": "motorbit_moteur_arreter" }
             ]
             },
             {
@@ -8957,9 +8995,9 @@ try {
               { "kind": "label", "text": "Relais", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_relais" },
               { "kind": "label", "text": "Pilote moteur", "web-class": "groupe-flyout" },
-              // Tourner / arreter : blocs communs « moteur C.C. » ; ici restent le frein et le defaut, propres au DRV8830 (dec. 2026).
-              { "kind": "block", "type": "mcc_moteur", "fields": { "CARTE": "grove" }, "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "50" } } } } },
-              { "kind": "block", "type": "mcc_arreter", "fields": { "CARTE": "grove" } },
+              // Tourner / arreter en % (23/12/2026), puis le frein et le defaut, propres au DRV8830.
+              { "kind": "block", "type": "grove_moteur_pct", "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "50" } } } } },
+              { "kind": "block", "type": "grove_moteur_arreter" },
               { "kind": "block", "type": "grove_moteur_action", "fields": { "ACTION": "frein" } },
               { "kind": "block", "type": "grove_moteur_defaut" },
               { "kind": "label", "text": "Pilote 16 servos (PCA9685)", "web-class": "groupe-flyout" },
@@ -12164,6 +12202,14 @@ try {
         motorbit_moteur: "Fait tourner le moteur à courant continu branché sur M1 ou M2 de la carte ELECFREAKS Motor:bit, dans le " +
             "sens horaire ou antihoraire, à une vitesse de 0 à 255. Il tourne jusqu'à un autre ordre. Les broches P1, P2, P8 et P12 " +
             "pilotent les moteurs : n'y branche pas d'autre module.",
+        dfr_moteur_pct: "Fait tourner le moteur à courant continu branché sur l'une des 4 sorties moteur (M1 à M4) de la carte " +
+            "DFR0548, dans le sens horaire ou antihoraire, à une vitesse de 0 à 100 %. Il tourne jusqu'à un autre ordre.",
+        motorbit_moteur_pct: "Fait tourner le moteur à courant continu branché sur M1 ou M2 de la carte ELECFREAKS Motor:bit, dans le " +
+            "sens horaire ou antihoraire, à une vitesse de 0 à 100 %. Il tourne jusqu'à un autre ordre. Les broches P1, P2, P8 et P12 " +
+            "pilotent les moteurs : n'y branche pas d'autre module.",
+        grove_moteur_pct: "Fait tourner le moteur à courant continu branché sur M1 ou M2 du pilote de moteurs I2C Grove, dans le sens " +
+            "horaire ou antihoraire, à une vitesse de 0 à 100 %. Il tourne jusqu'à un autre ordre.",
+        grove_moteur_arreter: "Arrête un moteur du pilote de moteurs I2C Grove (M1 ou M2), ou les deux à la fois.",
         motorbit_moteur_arreter: "Arrête un moteur de la carte Motor:bit (M1 ou M2), ou les deux à la fois.",
         mcc_moteur: "Fait tourner un moteur à courant continu (motoréducteur jaune) branché sur la carte choisie : DFR0548 " +
             "(M1 à M4), Motor:bit (M1 et M2) ou pilote de moteurs I2C Grove (M1 et M2, sur la Grove Shield ou la BitMaker). " +
@@ -12635,10 +12681,18 @@ try {
         [exStart(exB('grove_lcdrgb_fond_couleur', { COULEUR: '0x0000FF' }),
                  exB('grove_lcdrgb_texte', null, { TEXTE: exT('Bonjour'), X: exN(0), Y: exN(0) }), exWait(2),
                  exB('grove_lcdrgb_retro', { ETAT: 'False' }))]);
-    exemple(['grove_moteur_vitesse', 'grove_moteur_action'], 'Moteur 2 secondes',
+    exemple(['grove_moteur_vitesse'], 'Moteur 2 secondes',
         "Le moteur du canal 1 tourne à la vitesse 50 pendant deux secondes, puis s'arrête.",
         [exStart(exB('grove_moteur_vitesse', { CANAL: '1' }, { VITESSE: exN(50) }), exWait(2),
                  exB('grove_moteur_action', { ACTION: 'arret', CANAL: '1' }))]);
+    exemple(['grove_moteur_pct', 'grove_moteur_arreter'], 'Moteur 2 secondes (pilote I2C)',
+        "Le moteur M1 du pilote Grove tourne deux secondes à mi-vitesse dans le sens horaire, puis s'arrête.",
+        [exStart(exB('grove_moteur_pct', { MOTEUR: '1', SENS: '1' }, { VITESSE: exN(50) }), exWait(2),
+                 exB('grove_moteur_arreter', { MOTEUR: '1' }))]);
+    exemple(['grove_moteur_action'], 'Freiner un moteur (pilote I2C)',
+        "Le moteur M1 du pilote Grove tourne deux secondes à mi-vitesse, puis freine.",
+        [exStart(exB('grove_moteur_pct', { MOTEUR: '1', SENS: '1' }, { VITESSE: exN(50) }), exWait(2),
+                 exB('grove_moteur_action', { ACTION: 'frein', CANAL: '1' }))]);
 
     // ---- Maqueen Plus, Maqueen Lite ----
     exemple(['maqueen_moteur', 'maqueen_arreter'], 'Avancer 2 secondes',
@@ -12831,11 +12885,21 @@ try {
         "chaque seconde.",
         [exLoop(exB('dfr_servo', { SERVO: '1' }, { ANGLE: exN(0) }), exWait(1),
                 exB('dfr_servo', { SERVO: '1' }, { ANGLE: exN(180) }), exWait(1))]);
-    exemple(['dfr_moteur', 'dfr_moteur_arreter'], 'Moteur 2 secondes (DFR0548)', "Le moteur M1 tourne deux secondes dans le " +
+    exemple(['dfr_moteur_pct', 'dfr_moteur_arreter'], 'Moteur 2 secondes (DFR0548, en %)', "Le moteur M1 de la carte DFR0548 " +
+        "tourne deux secondes à mi-vitesse dans le sens horaire, puis s'arrête.",
+        [exStart(exB('dfr_moteur_pct', { MOTEUR: '1', SENS: '1' }, { VITESSE: exN(50) }), exWait(2),
+                 exB('dfr_moteur_arreter', { MOTEUR: '1' }))]);
+    exemple(['motorbit_moteur_pct', 'motorbit_moteur_arreter'], 'Deux moteurs à tour de rôle (Motor:bit, en %)', "Les moteurs " +
+        "M1 et M2 de la carte Motor:bit tournent chacun deux secondes à mi-vitesse, l'un après l'autre.",
+        [exLoop(exB('motorbit_moteur_pct', { MOTEUR: '1', SENS: '1' }, { VITESSE: exN(50) }), exWait(2),
+                exB('motorbit_moteur_arreter', { MOTEUR: '1' }),
+                exB('motorbit_moteur_pct', { MOTEUR: '2', SENS: '1' }, { VITESSE: exN(50) }), exWait(2),
+                exB('motorbit_moteur_arreter', { MOTEUR: '2' }))]);
+    exemple(['dfr_moteur'], 'Moteur 2 secondes (DFR0548)', "Le moteur M1 tourne deux secondes dans le " +
         "sens horaire à la vitesse 150, puis s'arrête.",
         [exStart(exB('dfr_moteur', { MOTEUR: '1', SENS: '1' }, { VITESSE: exN(150) }), exWait(2),
                  exB('dfr_moteur_arreter', { MOTEUR: '1' }))]);
-    exemple(['motorbit_moteur', 'motorbit_moteur_arreter'], 'Deux moteurs à tour de rôle (Motor:bit)', "Les moteurs M1 et M2 " +
+    exemple(['motorbit_moteur'], 'Deux moteurs à tour de rôle (Motor:bit)', "Les moteurs M1 et M2 " +
         "de la carte Motor:bit tournent chacun deux secondes à la vitesse 150, l'un après l'autre.",
         [exLoop(exB('motorbit_moteur', { MOTEUR: '1', SENS: '1' }, { VITESSE: exN(150) }), exWait(2),
                 exB('motorbit_moteur_arreter', { MOTEUR: '1' }),
@@ -16862,8 +16926,11 @@ try {
         ['grove-sec-radio',    /^radio_quand_recu$/],
     ];
 
-    /** Bloc commun « moteur C.C. » vu comme le bloc de sa carte (dfr_moteur, motorbit_moteur, grove_moteur_vitesse...). */
+    /** Bloc commun « moteur C.C. », ou bloc en %, vu comme le bloc de sa carte (dfr_moteur, motorbit_moteur, grove_moteur_vitesse...). */
     function typeEquivalentMcc(b) {
+        if (/^(dfr|motorbit)_moteur_pct$/.test(b.type)) return b.type.slice(0, -4);
+        if (b.type === 'grove_moteur_pct') return 'grove_moteur_vitesse';
+        if (b.type === 'grove_moteur_arreter') return 'grove_moteur_action';
         if (b.type !== 'mcc_moteur' && b.type !== 'mcc_arreter') return b.type;
         const carte = b.getFieldValue('CARTE'), arret = b.type === 'mcc_arreter';
         return carte === 'grove' ? (arret ? 'grove_moteur_action' : 'grove_moteur_vitesse')

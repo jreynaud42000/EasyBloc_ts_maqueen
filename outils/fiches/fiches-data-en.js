@@ -786,6 +786,21 @@ window.FICHES_EN = {
     ],
     legende: 'The servomotor plugged into S1 goes from 0° to 180°, then back, every second.',
   },
+  dfr_moteur_pct: {
+    titre: 'DFR0548: motor … direction … speed … %',
+    sert: 'Turns the **DC motor** plugged into one of the 4 motor outputs (**M1 to M4**) of the **DFR0548** board.',
+    util: [
+      'Choose the motor\'s output (M1 to M4) and the direction: **clockwise** or **anticlockwise**.',
+      'Type the speed in **%**, from **0** (stop) to **100** (top speed).',
+    ],
+    savoir: [
+      'The motor **keeps turning** until another order: remember the ‘DFR0548: stop’ block.',
+      'A speed outside 0 to 100 is brought back to 0 or 100.',
+      'The real direction depends on how the two motor wires are plugged: if it turns the wrong way, swap its wires or choose the other direction.',
+      'Motors need the board\'s **power supply** (batteries): the micro:bit alone is not enough.',
+    ],
+    legende: 'Motor M1 of the DFR0548 board turns clockwise at half speed for two seconds, then stops.',
+  },
   dfr_moteur: {
     titre: 'DFR0548: motor … direction … speed … (0 to 255)',
     sert: 'Turns the **DC motor** plugged into one of the 4 motor outputs (**M1 to M4**) of the **DFR0548** board.',
@@ -809,7 +824,7 @@ window.FICHES_EN = {
     savoir: [
       'It only acts on the DC motors: the servomotors keep their position.',
     ],
-    legende: 'Motor M1 turns clockwise for two seconds at speed 150, then stops.',
+    legende: 'Motor M1 of the DFR0548 board turns clockwise at half speed for two seconds, then stops.',
   },
   dfr_pas_a_pas: {
     titre: 'DFR0548: stepper motor … on … direction … of … …',
@@ -825,6 +840,22 @@ window.FICHES_EN = {
       'A stepper motor uses **two motor outputs**: they can no longer be used for a DC motor.',
     ],
     legende: 'The 28BYJ-48 stepper motor plugged into M1-M2 makes one turn clockwise, then half a turn the other way.',
+  },
+  motorbit_moteur_pct: {
+    titre: 'Motor:bit: motor … direction … speed … %',
+    sert: 'Turns the **DC motor** plugged into output **M1** or **M2** of the **Motor:bit** board (ELECFREAKS).',
+    util: [
+      'Choose the motor\'s output (M1 or M2) and the direction: **clockwise** or **anticlockwise**.',
+      'Type the speed in **%**, from **0** (stop) to **100** (top speed).',
+    ],
+    savoir: [
+      'The motor **keeps turning** until another order: remember the ‘Motor:bit: stop’ block.',
+      'The Motor:bit board drives the motors with pins **P1, P2, P8 and P12**: do not plug another module into them.',
+      'A speed outside 0 to 100 is brought back to 0 or 100.',
+      'The real direction depends on how the two motor wires are plugged: if it turns the wrong way, swap its wires or choose the other direction.',
+      'Motors need the board\'s **power supply** (batteries): the micro:bit alone is not enough.',
+    ],
+    legende: 'Motors M1 and M2 each turn for two seconds at half speed, one after the other.',
   },
   motorbit_moteur: {
     titre: 'Motor:bit: motor … direction … speed … (0 to 255)',
@@ -849,7 +880,7 @@ window.FICHES_EN = {
     savoir: [
       'To stop both motors at once, choose **both motors**.',
     ],
-    legende: 'Motors M1 and M2 each turn for two seconds at speed 150, one after the other.',
+    legende: 'Motors M1 and M2 each turn for two seconds at half speed, one after the other.',
   },
   // ═══════════════ Extension boards: Maqueen Lite ═══════════════
   maqueenlite_moteur: {
@@ -2258,6 +2289,33 @@ window.FICHES_EN = {
     ],
     legende: 'The relay plugged into P0 turns the lamp on for two seconds, then off for two seconds, forever.',
   },
+  grove_moteur_pct: {
+    titre: 'I2C driver: motor … direction … speed … %',
+    sert: 'Turns the **DC motor** plugged into **M1** or **M2** of the **Grove I2C motor driver**.',
+    util: [
+      'Choose the motor (M1 or M2) and the direction: **clockwise** or **anticlockwise**.',
+      'Type the speed in **%**, from **0** (stop) to **100** (top speed).',
+    ],
+    savoir: [
+      'The motor **keeps turning** until another order: remember the ‘I2C driver: stop’ block.',
+      '**M1** is channel 1 of the driver, **M2** is channel 2. The driver (DRV8830) plugs into an **I2C** port.',
+      'A speed outside 0 to 100 is brought back to 0 or 100.',
+      'The real direction depends on how the two motor wires are plugged: if it turns the wrong way, swap its wires or choose the other direction.',
+    ],
+    legende: 'Motor M1 of the Grove driver turns clockwise at half speed for two seconds, then stops.',
+  },
+  grove_moteur_arreter: {
+    titre: 'I2C driver: stop …',
+    sert: '**Stops** a motor of the **Grove I2C motor driver** (M1 or M2), or both at once.',
+    util: [
+      'Choose **motor M1**, **motor M2** or **both motors**.',
+    ],
+    savoir: [
+      'The motor slows down by itself. To stop it faster, use the ‘brake motor channel …’ block.',
+      '**M1** is channel 1 of the driver, **M2** is channel 2.',
+    ],
+    legende: 'Motor M1 of the Grove driver turns clockwise at half speed for two seconds, then stops.',
+  },
   grove_moteur_vitesse: {
     titre: 'motor channel … speed …',
     sert: 'Turns the motor plugged into channel **1** or **2** of the **Grove motor driver**, at the chosen speed.',
@@ -2309,10 +2367,10 @@ window.FICHES_EN = {
     ],
     savoir: [
       '**Stop** lets the motor slow down by itself; **brake** stops it faster.',
-      'After an overload (a blocked motor, for example), the driver protects itself: **clear the fault** to be able to start the motor again. The ‘motor channel … speed …’ block also does it every time.',
+      'After an overload (a blocked motor, for example), the driver protects itself: **clear the fault** to be able to start the motor again. The ‘I2C driver: motor …’ block also does it every time.',
       'The Grove motor driver (DRV8830) plugs into an **I2C** port and drives **two motors**, on channels 1 and 2.',
     ],
-    legende: 'The channel 1 motor turns at speed 50 for two seconds, then stops.',
+    legende: 'Motor M1 of the Grove driver (channel 1) turns at half speed for two seconds, then brakes.',
   },
   grove_moteur_defaut: {
     titre: 'fault of motor channel …',

@@ -919,6 +919,22 @@ window.FICHES = [
     legende: 'Le servomoteur branché sur S1 passe de 0° à 180°, puis revient, chaque seconde.',
   },
   {
+    t: 'dfr_moteur_pct',
+    titre: 'DFR0548 : moteur … sens … vitesse … %',
+    sert: 'Fait tourner le **moteur à courant continu** branché sur une des 4 sorties moteur (**M1 à M4**) de la carte **DFR0548**.',
+    util: [
+      'Choisissez la sortie du moteur (M1 à M4) et le sens : **horaire** ou **antihoraire**.',
+      'Écrivez la vitesse en **%**, de **0** (arrêt) à **100** (vitesse maximale).',
+    ],
+    savoir: [
+      'Le moteur **continue de tourner** jusqu\'à un autre ordre : pensez au bloc « DFR0548 : arrêter ».',
+      'Une vitesse hors de 0 à 100 est ramenée à 0 ou à 100.',
+      'Le sens réel dépend du branchement des deux fils du moteur : s\'il tourne à l\'envers, inversez ses fils ou choisissez l\'autre sens.',
+      'Les moteurs ont besoin de l\'**alimentation** de la carte (piles ou batterie) : la micro:bit seule ne suffit pas.',
+    ],
+    legende: 'Le moteur M1 de la carte DFR0548 tourne à mi-vitesse dans le sens horaire pendant deux secondes, puis s\'arrête.',
+  },
+  {
     t: 'dfr_moteur',
     titre: 'DFR0548 : moteur … sens … vitesse … (0 à 255)',
     sert: 'Fait tourner le **moteur à courant continu** branché sur une des 4 sorties moteur (**M1 à M4**) de la carte **DFR0548**.',
@@ -943,7 +959,7 @@ window.FICHES = [
     savoir: [
       'Il n\'agit que sur les moteurs à courant continu : les servomoteurs gardent leur position.',
     ],
-    legende: 'Le moteur M1 tourne deux secondes dans le sens horaire à la vitesse 150, puis s\'arrête.',
+    legende: 'Le moteur M1 de la carte DFR0548 tourne à mi-vitesse dans le sens horaire pendant deux secondes, puis s\'arrête.',
   },
   {
     t: 'dfr_pas_a_pas',
@@ -960,6 +976,23 @@ window.FICHES = [
       'Un moteur pas à pas occupe **deux sorties moteur** : elles ne peuvent plus servir à un moteur à courant continu.',
     ],
     legende: 'Le moteur pas à pas 28BYJ-48 branché sur M1-M2 fait un tour dans le sens horaire, puis un demi-tour dans l\'autre sens.',
+  },
+  {
+    t: 'motorbit_moteur_pct',
+    titre: 'Motor:bit : moteur … sens … vitesse … %',
+    sert: 'Fait tourner le **moteur à courant continu** branché sur la sortie **M1** ou **M2** de la carte **Motor:bit** (ELECFREAKS).',
+    util: [
+      'Choisissez la sortie du moteur (M1 ou M2) et le sens : **horaire** ou **antihoraire**.',
+      'Écrivez la vitesse en **%**, de **0** (arrêt) à **100** (vitesse maximale).',
+    ],
+    savoir: [
+      'Le moteur **continue de tourner** jusqu\'à un autre ordre : pensez au bloc « Motor:bit : arrêter ».',
+      'La carte Motor:bit commande les moteurs avec les broches **P1, P2, P8 et P12** : n\'y branchez pas d\'autre module.',
+      'Une vitesse hors de 0 à 100 est ramenée à 0 ou à 100.',
+      'Le sens réel dépend du branchement des deux fils du moteur : s\'il tourne à l\'envers, inversez ses fils ou choisissez l\'autre sens.',
+      'Les moteurs ont besoin de l\'**alimentation** de la carte (piles ou batterie) : la micro:bit seule ne suffit pas.',
+    ],
+    legende: 'Les moteurs M1 et M2 tournent chacun deux secondes à mi-vitesse, l\'un après l\'autre.',
   },
   {
     t: 'motorbit_moteur',
@@ -986,7 +1019,7 @@ window.FICHES = [
     savoir: [
       'Pour arrêter les deux moteurs d\'un coup, choisissez **les deux moteurs**.',
     ],
-    legende: 'Les moteurs M1 et M2 tournent chacun deux secondes à la vitesse 150, l\'un après l\'autre.',
+    legende: 'Les moteurs M1 et M2 tournent chacun deux secondes à mi-vitesse, l\'un après l\'autre.',
   },
   // ═══════════════ Cartes d'extension : Maqueen Lite ═══════════════
   {
@@ -2562,6 +2595,35 @@ window.FICHES = [
     legende: 'Le relais branché sur P0 allume la lampe deux secondes, puis l\'éteint deux secondes, sans fin.',
   },
   {
+    t: 'grove_moteur_pct',
+    titre: 'pilote I2C : moteur … sens … vitesse … %',
+    sert: 'Fait tourner le **moteur à courant continu** branché sur **M1** ou **M2** du **pilote de moteurs I2C Grove**.',
+    util: [
+      'Choisissez le moteur (M1 ou M2) et le sens : **horaire** ou **antihoraire**.',
+      'Écrivez la vitesse en **%**, de **0** (arrêt) à **100** (vitesse maximale).',
+    ],
+    savoir: [
+      'Le moteur **continue de tourner** jusqu\'à un autre ordre : pensez au bloc « pilote I2C : arrêter ».',
+      '**M1** est le canal 1 du pilote, **M2** le canal 2. Le pilote (DRV8830) se branche sur un port **I2C**.',
+      'Une vitesse hors de 0 à 100 est ramenée à 0 ou à 100.',
+      'Le sens réel dépend du branchement des deux fils du moteur : s\'il tourne à l\'envers, inversez ses fils ou choisissez l\'autre sens.',
+    ],
+    legende: 'Le moteur M1 du pilote Grove tourne à mi-vitesse dans le sens horaire pendant deux secondes, puis s\'arrête.',
+  },
+  {
+    t: 'grove_moteur_arreter',
+    titre: 'pilote I2C : arrêter …',
+    sert: '**Arrête** un moteur du **pilote de moteurs I2C Grove** (M1 ou M2), ou les deux à la fois.',
+    util: [
+      'Choisissez **le moteur M1**, **le moteur M2** ou **les deux moteurs**.',
+    ],
+    savoir: [
+      'Le moteur ralentit tout seul. Pour l\'arrêter plus vite, utilisez le bloc « freiner le moteur canal … ».',
+      '**M1** est le canal 1 du pilote, **M2** le canal 2.',
+    ],
+    legende: 'Le moteur M1 du pilote Grove tourne à mi-vitesse dans le sens horaire pendant deux secondes, puis s\'arrête.',
+  },
+  {
     t: 'grove_moteur_vitesse',
     titre: 'moteur canal … vitesse …',
     sert: 'Fait tourner le moteur branché sur le canal **1** ou **2** du **pilote de moteurs Grove**, à la vitesse choisie.',
@@ -2618,10 +2680,10 @@ window.FICHES = [
     ],
     savoir: [
       '**Arrêter** laisse le moteur ralentir tout seul ; **freiner** l\'arrête plus vite.',
-      'Après une surcharge (moteur bloqué, par exemple), le pilote se protège : **effacez le défaut** pour pouvoir redémarrer le moteur. Le bloc « moteur canal … vitesse … » le fait aussi à chaque fois.',
+      'Après une surcharge (moteur bloqué, par exemple), le pilote se protège : **effacez le défaut** pour pouvoir redémarrer le moteur. Le bloc « pilote I2C : moteur … » le fait aussi à chaque fois.',
       'Le pilote de moteurs Grove (DRV8830) se branche sur un port **I2C** et commande **deux moteurs**, sur les canaux 1 et 2.',
     ],
-    legende: 'Le moteur du canal 1 tourne à la vitesse 50 pendant deux secondes, puis s\'arrête.',
+    legende: 'Le moteur M1 du pilote Grove (canal 1) tourne à mi-vitesse pendant deux secondes, puis freine.',
   },
   {
     t: 'grove_moteur_defaut',

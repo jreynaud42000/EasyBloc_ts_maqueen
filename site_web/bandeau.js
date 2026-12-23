@@ -631,6 +631,12 @@ function parcourirBoite(contenus, chemin, sortie) {
 // Mots que l'on tape pour un bloc mais que ni ses textes ni son infobulle ne contiennent (francais et anglais, sans accents).
 const SYNONYMES_BLOCS = {
     math_trig: 'sinus cosinus tangente trigonometrie angle sine cosine tangent trigonometry',
+    dfr_moteur_pct: 'moteur c.c. cc motoreducteur dc motor',
+    dfr_moteur_arreter: 'moteur c.c. cc stopper dc motor',
+    motorbit_moteur_pct: 'moteur c.c. cc motoreducteur dc motor',
+    motorbit_moteur_arreter: 'moteur c.c. cc stopper dc motor',
+    grove_moteur_pct: 'moteur c.c. cc motoreducteur dc motor',
+    grove_moteur_arreter: 'moteur c.c. cc stopper dc motor',
 };
 function construireIndex() {
     const ws = window.workspace;

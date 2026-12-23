@@ -3557,7 +3557,15 @@ Après génération : recopier les pages dans `site_web/aide/` (et dans les autr
 - **Réouverture d'un `.hex` ou d'un `.py`** : les écrans LCD 1602 et LCD RGB et l'afficheur 4 chiffres redeviennent des
   blocs. Leurs reconnaissances sont placées **avant** celle du buzzer Grove, plus générale.
 
-## 33. Moteurs à courant continu : blocs communs
+## 33. Moteurs à courant continu : un bloc par carte
+
+**Depuis le 23/12/2026**, chaque carte a ses propres blocs, à son nom et à la couleur de son menu, vitesse en % :
+`dfr_moteur_pct` et `dfr_moteur_arreter`, `motorbit_moteur_pct` et `motorbit_moteur_arreter`, `grove_moteur_pct` et
+`grove_moteur_arreter` (« pilote I2C »). Le menu « Servos / Moteurs C.C. » s'appelle « Servomoteurs ». Les blocs communs
+décrits ci-dessous ne sont plus dans les menus, mais restent définis pour les anciens programmes ; ils partagent leur code
+(`codeMoteurMcc`, `codeArretMcc`) avec les nouveaux. Exercices 7.1, 7.3 et 7.4 : solutions avec les blocs de chaque carte.
+
+### Anciens blocs communs
 
 `mcc_moteur` (« moteur C.C. … sur … sens … vitesse … % ») et `mcc_arreter` remplacent les doublons par carte dans la boîte
 à outils. Ils comprennent un menu de carte (`MENU_CARTES_MCC` : DFR0548, Motor:bit, pilote I2C Grove) et un menu de moteur
@@ -3566,7 +3574,7 @@ l'arrêt). `verifierCarteMcc` ramène M3 ou M4 à M1 si la carte change. La vite
 carte (`vitesseMcc` : 255 ou 63). Les anciens blocs par carte (`dfr_moteur`, `motorbit_moteur`, `grove_moteur_vitesse`…)
 restent définis pour relire les anciens programmes. `typeEquivalentMcc` fait voir un bloc commun comme le bloc de sa carte
 au montage et au panneau, et dans `correspond()` des exercices : le bloc commun réglé sur la bonne carte vaut le bloc de
-cette carte. Les exercices 7.1, 7.3 et 7.4 sont écrits avec les blocs communs (indices en %, 60 % pour l'ancien 150 sur 255).
+cette carte. Les indices des exercices 7.1, 7.3 et 7.4 sont en % (60 % pour l'ancien 150 sur 255).
 
 ### Mission guidée « Mon premier programme » (menu Aide, `tuto.js`, déc. 2026)
 

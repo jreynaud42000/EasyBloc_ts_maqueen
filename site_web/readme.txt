@@ -2845,3 +2845,12 @@ portail en simulation, montage, scenes Table et Jardin.
     Exemples des fiches math_trig et math_racine arrondis (« 1.0 » finissait sur 0 a l'affichage). Recherche : mots en plus
     pour un bloc dans SYNONYMES_BLOCS (bandeau.js).
     Maths > Conversions : « transformer la valeur » (math_map) devient « convertir la valeur ». Code et anglais inchanges.
+
+96. MOTEURS C.C. : UN BLOC PAR CARTE (23/12/2026, demande de l'utilisateur, maquette B)
+    Les blocs communs « moteur C.C. ... sur ... » (mcc_moteur, mcc_arreter), repetes dans quatre menus, ne sont plus proposes.
+    Chaque carte a ses blocs, a son nom et a sa couleur, vitesse en % : DFR0548 (dfr_moteur_pct, dfr_moteur_arreter),
+    Motor:bit (motorbit_moteur_pct, motorbit_moteur_arreter), Grove > Moteurs et relais (grove_moteur_pct,
+    grove_moteur_arreter : « pilote I2C »). « Servos / Moteurs C.C. » devient « Servomoteurs ». Code Python inchange.
+    Anciens programmes : mcc_*, dfr_moteur (0 a 255), motorbit_moteur (0 a 255) et grove_moteur_vitesse (-63 a 63) restent
+    connus, avec leur unite et leur couleur. Exercices 7.1, 7.3 et 7.4 : solutions avec les nouveaux blocs ; les anciens
+    sont toujours acceptes. Relecture d'un .py : comme avant, un programme avec ces moteurs s'ouvre en texte.
