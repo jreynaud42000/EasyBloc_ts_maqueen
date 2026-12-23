@@ -2757,3 +2757,7 @@ portail en simulation, montage, scenes Table et Jardin.
     « lecteur MP3-V3 » / « MP3-V3 player ». Les « fichiers MP3 » (format) gardent leur nom. Module vise : Grove - MP3 v3.0
     de Seeed, reference 107020069 (puce WT2003S), signale « Discontinued » par Seeed ; v2.0 (KT403A) et v4.0 (WT2605C) ont
     une autre puce : blocs non prevus pour elles. Types de blocs et code Python inchanges.
+
+86. BARRE DE LED RENOMMEE « BARGRAPHE » (23/12/2026, demande de l'utilisateur)
+    Menu, blocs (« bargraphe sur ... »), infobulles, simulateur, montage et fiches d'aide. L'anglais garde « LED Bar »,
+    nom du module (Grove LED Bar v2.0, TS 275781). Types de blocs (grove_barre_*) et code Python inchanges.

@@ -4696,14 +4696,14 @@ try {
     }
 
     Blockly.Blocks['grove_barre_niveau'] = { init: function() {
-        this.appendValueInput("NIVEAU").setCheck("Number").appendField("barre de LED sur")
+        this.appendValueInput("NIVEAU").setCheck("Number").appendField("bargraphe sur")
             .appendField(champPortGrove(), "PORT").appendField("niveau");
         this.appendDummyInput().appendField("(0 à 10)");
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_GROVE);
-        this.setTooltip("Allume les LED de la barre de 1 jusqu'au niveau indiqué (0 : toutes éteintes, 10 : toutes allumées).");
+        this.setTooltip("Allume les LED du bargraphe de 1 jusqu'au niveau indiqué (0 : toutes éteintes, 10 : toutes allumées).");
     }};
     P.forBlock['grove_barre_niveau'] = function(block) {
         piloteBarreLed();
@@ -4712,14 +4712,14 @@ try {
     };
 
     Blockly.Blocks['grove_barre_led'] = { init: function() {
-        this.appendValueInput("LED").setCheck("Number").appendField("barre de LED sur")
+        this.appendValueInput("LED").setCheck("Number").appendField("bargraphe sur")
             .appendField(champPortGrove(), "PORT").appendField("LED n°");
         this.appendDummyInput().appendField(new Blockly.FieldDropdown([["allumée", "1"], ["éteinte", "0"]]), "ETAT");
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_GROVE);
-        this.setTooltip("Allume ou éteint une seule LED de la barre (numéro de 1 à 10).");
+        this.setTooltip("Allume ou éteint une seule LED du bargraphe (numéro de 1 à 10).");
     }};
     P.forBlock['grove_barre_led'] = function(block) {
         piloteBarreLed();
@@ -8570,7 +8570,7 @@ try {
               { "kind": "label", "text": "LED", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_led_etat" },
               { "kind": "block", "type": "grove_led_luminosite", "inputs": { "NIVEAU": { "shadow": { "type": "math_number", "fields": { "NUM": "1023" } } } } },
-              { "kind": "label", "text": "Barre de LED", "web-class": "groupe-flyout" },
+              { "kind": "label", "text": "Bargraphe", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_barre_niveau", "inputs": { "NIVEAU": { "shadow": { "type": "math_number", "fields": { "NUM": "5" } } } } },
               { "kind": "block", "type": "grove_barre_led", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
               { "kind": "label", "text": "Ruban RGB (WS2813)", "web-class": "groupe-flyout" },
@@ -11766,10 +11766,10 @@ try {
         grove_ultrason_pouces: "Distance mesurée par le capteur à ultrasons branché sur la broche choisie, en pouces.",
         grove_joystick_direction: "Vrai si le joystick est poussé dans la direction choisie (ou au centre). " +
             "Choisir les broches sur lesquelles sont branchés ses axes X et Y.",
-        grove_barre_niveau: "Allume les LED de la barre Grove (10 LED : 1 rouge, 1 orange, 8 vertes) de la première jusqu'au " +
+        grove_barre_niveau: "Allume les LED du bargraphe Grove (10 LED : 1 rouge, 1 orange, 8 vertes) de la première jusqu'au " +
             "niveau indiqué, de 0 (toutes éteintes) à 10 (toutes allumées). Pratique pour montrer une mesure, par exemple la " +
-            "lumière divisée par 100. Choisir le port Grove où la barre est branchée (deux broches).",
-        grove_barre_led: "Allume ou éteint une seule LED de la barre Grove, numérotée de 1 à 10, sans toucher aux autres.",
+            "lumière divisée par 100. Choisir le port Grove où le bargraphe est branché (deux broches).",
+        grove_barre_led: "Allume ou éteint une seule LED du bargraphe Grove, numérotée de 1 à 10, sans toucher aux autres.",
         grove_bmp280: "Mesure du capteur Grove BMP280 (port I²C) : pression de l'air en hectopascals (environ 1013 hPa au " +
             "niveau de la mer), température en °C, ou altitude estimée en mètres d'après la pression. Dans le simulateur : " +
             "curseurs « Pression » et « Température » du panneau Grove.",
@@ -12389,11 +12389,11 @@ try {
                  exB('grove_4d_nombre', null, { VALEUR: exN(1234) }))]);
     exemple(['grove_joystick_valeur'], 'Valeur de l\'axe X', exTexteMesure,
         exMesure(exB('grove_joystick_valeur', { BROCHE: 'pin0' })));
-    exemple(['grove_barre_niveau'], 'Barre de lumière', "La barre de LED (port P0 / P14) montre la lumière mesurée sur P1 : " +
+    exemple(['grove_barre_niveau'], 'Bargraphe de lumière', "Le bargraphe (port P0 / P14) montre la lumière mesurée sur P1 : " +
         "plus il y a de lumière, plus il y a de LED allumées.",
         [exLoop(exB('grove_barre_niveau', { PORT: 'pin0, pin14' }, { NIVEAU: exV(exB('math_arithmetic', { OP: 'DIVIDE' },
             { A: exV(exB('grove_lumiere', { BROCHE: 'pin1', UNITE: 'brut' })), B: exN(100) })) }), exWait(0.2))]);
-    exemple(['grove_barre_led'], 'Chenillard', "Les LED de la barre s'allument l'une après l'autre.",
+    exemple(['grove_barre_led'], 'Chenillard', "Les LED du bargraphe s'allument l'une après l'autre.",
         [exLoop(exB('controls_for', { VAR: { name: 'i' } }, { FROM: exN(1), TO: exN(10), BY: exN(1),
             DO: exDans(exB('grove_barre_led', { PORT: 'pin0, pin14', ETAT: '1' }, { LED: exV(exB('variables_get', { VAR: { name: 'i' } })) }),
                        exB('attendre_temps', { UNITE: 'ms' }, { TEMPS: exN(100) }),

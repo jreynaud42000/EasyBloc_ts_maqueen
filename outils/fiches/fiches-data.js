@@ -2130,32 +2130,32 @@ window.FICHES = [
   },
   {
     t: 'grove_barre_niveau',
-    titre: 'barre de LED sur … niveau … (0 à 10)',
-    sert: 'Allume les LED de la **barre de LED Grove** de la première jusqu\'au **niveau** choisi, de **0** (toutes éteintes) à **10** (toutes allumées), comme une jauge.',
+    titre: 'bargraphe sur … niveau … (0 à 10)',
+    sert: 'Allume les LED du **bargraphe Grove** de la première jusqu\'au **niveau** choisi, de **0** (toutes éteintes) à **10** (toutes allumées), comme une jauge.',
     util: [
-      'Choisissez le **port Grove** où la barre est branchée (P0 / P14, P1 / P15…).',
+      'Choisissez le **port Grove** où le bargraphe est branché (P0 / P14, P1 / P15…).',
       'Mettez dans la case un nombre, ou une mesure ramenée entre 0 et 10 (par exemple la lumière divisée par 100).',
     ],
     savoir: [
-      'La barre occupe **deux broches** : celles du port choisi.',
+      'Le bargraphe occupe **deux broches** : celles du port choisi.',
       'Elle compte 10 LED : 8 vertes, 1 orange et 1 rouge.',
       'Un nombre à virgule est arrondi à l\'entier inférieur ; au-delà de 10, toutes les LED sont allumées.',
     ],
-    legende: 'La barre de LED (port P0 / P14) montre la lumière mesurée sur P1 : plus il y a de lumière, plus il y a de LED allumées.',
+    legende: 'Le bargraphe (port P0 / P14) montre la lumière mesurée sur P1 : plus il y a de lumière, plus il y a de LED allumées.',
   },
   {
     t: 'grove_barre_led',
-    titre: 'barre de LED sur … LED n° … …',
-    sert: 'Allume ou éteint **une seule LED** de la barre de LED Grove, sans toucher aux autres.',
+    titre: 'bargraphe sur … LED n° … …',
+    sert: 'Allume ou éteint **une seule LED** du bargraphe Grove, sans toucher aux autres.',
     util: [
-      'Choisissez le port de la barre, puis écrivez le numéro de la LED, de **1 à 10**.',
+      'Choisissez le port du bargraphe, puis écrivez le numéro de la LED, de **1 à 10**.',
       'Choisissez **allumée** ou **éteinte**.',
     ],
     savoir: [
       'Un numéro en dehors de 1 à 10 ne fait rien.',
-      'La barre occupe **deux broches** : celles du port choisi.',
+      'Le bargraphe occupe **deux broches** : celles du port choisi.',
     ],
-    legende: 'Les LED de la barre s\'allument l\'une après l\'autre, comme un chenillard.',
+    legende: 'Les LED du bargraphe s\'allument l\'une après l\'autre, comme un chenillard.',
   },
   {
     t: 'grove_ruban_definir',

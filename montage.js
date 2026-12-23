@@ -61,7 +61,7 @@ const MODULES = [
     { motif: /^grove_dht22_definir$/,         nom: 'DHT22',                 champs: ['BROCHE'], picto: 'dht22' },
     { motif: /^grove_dht11_mesure$/,          nom: 'DHT11',                 picto: 'dht11', defaut: ['pin1'], definir: 'grove_dht11_definir' },
     { motif: /^grove_dht22_mesure$/,          nom: 'DHT22',                 picto: 'dht22', defaut: ['pin1'], definir: 'grove_dht22_definir' },
-    { motif: /^grove_barre_/,                 nom: 'Barre de LED',          champs: ['PORT'], picto: 'barre', large: true },
+    { motif: /^grove_barre_/,                 nom: 'Bargraphe',             champs: ['PORT'], picto: 'barre', large: true },
     { motif: /^servo_/,                       nom: 'Servomoteur',           champs: ['BROCHE'], picto: 'servo', servo: true },
     { motif: /^grove_oled_/,                  nom: 'Écran OLED',            i2c: true, picto: 'oled', large: true },
     { motif: /^grove_lcd_/,                   nom: 'Écran LCD 16×2',        i2c: true, picto: 'lcd', large: true },
