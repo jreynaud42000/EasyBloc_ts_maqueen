@@ -2138,7 +2138,7 @@ window.FICHES = [
     ],
     savoir: [
       'Le bargraphe occupe **deux broches** : celles du port choisi.',
-      'Elle compte 10 LED : 8 vertes, 1 orange et 1 rouge.',
+      'Il compte 10 LED : 8 vertes, 1 orange et 1 rouge.',
       'Un nombre à virgule est arrondi à l\'entier inférieur ; au-delà de 10, toutes les LED sont allumées.',
     ],
     legende: 'Le bargraphe (port P0 / P14) montre la lumière mesurée sur P1 : plus il y a de lumière, plus il y a de LED allumées.',

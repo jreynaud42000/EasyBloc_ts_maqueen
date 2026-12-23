@@ -2772,3 +2772,11 @@ portail en simulation, montage, scenes Table et Jardin.
     d'abord music.stop : une broche ou une note joue encore refuse write_digital. Simulateur : hauteur reelle, frequence
     affichee sous le module et dans Peripheriques, une seule note a la fois. Relecture des .py : note ou frequence selon
     la fonction appelee. A verifier avec le materiel : buzzer passif (notes) ou actif (HAUT / BAS, bip).
+
+88. AGENTS DE CONTROLE (23/12/2026, demande de l'utilisateur)
+    .claude/agents : fiches-aide, traduction-anglais, exercices. Ils controlent sans rien modifier, sauf demande contraire.
+    outils/controles/controle.js : controles automatiques (fiches, anglais, exercices) ; verifier-solutions.js : chaque
+    solution d'exercice essayee contre sa regle, dans l'editeur. Configuration « easybloc_controle » (port 8047).
+    Corrections issues de leur premier essai : 112 textes anglais ajoutes (exercices Reseau, IoT:bit, infobulles, fenetre
+    du nom de programme, etat du buzzer et du relais), « Il compte 10 LED » (fiche du bargraphe), regles des exercices
+    6.2 et 6.4 : broches, seuil et sens de la comparaison verifies ; notes et frequences avec duree acceptees.

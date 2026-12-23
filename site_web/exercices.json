@@ -440,7 +440,7 @@
             "Le bouton a un bloc « lorsque … est appuyé » qui se pose seul dans la zone, comme « au démarrage ».",
             "Pose « lorsque le bouton poussoir sur P0 est appuyé » et mets dedans « bip du buzzer sur P1 pendant 300 ms »."
           ],
-          "regle": {"bloc": "grove_bouton_lorsque", "contient": "grove_buzzer_bip"},
+          "regle": {"bloc": "grove_bouton_lorsque", "champ": {"BROCHE": "pin0"}, "contient": {"bloc": ["grove_buzzer_bip", "grove_buzzer_note_duree", "grove_buzzer_frequence_duree"], "champ": {"BROCHE": "pin1"}}},
           "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40}, {"type": "grove_bouton_lorsque", "fields": {"BROCHE": "pin0"}, "inputs": {"DO": {"block": {"type": "grove_buzzer_bip", "fields": {"BROCHE": "pin1"}, "inputs": {"DUREE": {"block": {"type": "math_number", "fields": {"NUM": 300}}}}}}}, "x": 40, "y": 240}]}
         },
         {
@@ -464,7 +464,7 @@
             "La condition compare deux nombres : bloc « < » de la catégorie « Logique », avec la distance et 10.",
             "Si « distance (cm) sur P0 » < 10, alors « bip du buzzer sur P1 pendant 200 ms »."
           ],
-          "regle": {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["grove_ultrason_cm", "logic_compare", "grove_buzzer_bip"]},
+          "regle": {"ou": [{"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": [{"bloc": "logic_compare", "champ": {"OP": "LT"}, "entrees": {"B": 10}, "contient": {"bloc": "grove_ultrason_cm", "champ": {"BROCHE": "pin0"}}}, {"bloc": ["grove_buzzer_bip", "grove_buzzer_note_duree", "grove_buzzer_frequence_duree"], "champ": {"BROCHE": "pin1"}}]}, {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": [{"bloc": "logic_compare", "champ": {"OP": "GT"}, "entrees": {"A": 10}, "contient": {"bloc": "grove_ultrason_cm", "champ": {"BROCHE": "pin0"}}}, {"bloc": ["grove_buzzer_bip", "grove_buzzer_note_duree", "grove_buzzer_frequence_duree"], "champ": {"BROCHE": "pin1"}}]}]},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "inputs": {"IF0": {"block": {"type": "logic_compare", "fields": {"OP": "LT"}, "inputs": {"A": {"block": {"type": "grove_ultrason_cm", "fields": {"BROCHE": "pin0"}}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 10}}}}}}, "DO0": {"block": {"type": "grove_buzzer_bip", "fields": {"BROCHE": "pin1"}, "inputs": {"DUREE": {"block": {"type": "math_number", "fields": {"NUM": 200}}}}}}}}}}}}, "x": 40, "y": 40}]}
         },
         {

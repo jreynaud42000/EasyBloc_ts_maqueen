@@ -226,8 +226,8 @@ const ETAPES_TRANSFERT = [
     },
     {
         titre: 'Un programme prêt',
-        texte: 'On transfère le programme de l\'espace de travail, tel qu\'il est. Il faut au moins un bloc dans « au démarrage ' +
-            'de la carte » ou « répéter indéfiniment » : un bloc posé seul est grisé et n\'est pas envoyé.',
+        texte: 'On transfère le programme de l\'espace de travail, tel qu\'il est. Il faut au moins un bloc dans « au démarrage » ' +
+            'ou « répéter indéfiniment » : un bloc posé seul est grisé et n\'est pas envoyé.',
         cible: '#blocklyDiv',
     },
     {
