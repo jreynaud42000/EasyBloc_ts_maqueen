@@ -1193,6 +1193,7 @@ window.DICO_EN = {
   "luminosité {n}": "brightness {n}",
   "{n} LED allumée sur {t}": "{n} LED on out of {t}",
   "{n} LED allumées sur {t}": "{n} LEDs on out of {t}",
+  "{n} LED en chaîne": "{n} LEDs in a chain",
   "niveau {n} / 10": "level {n} / 10",
   "sonne": "sounding",
   "silencieux": "silent",

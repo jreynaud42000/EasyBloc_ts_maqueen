@@ -4866,7 +4866,7 @@ try {
         pilote('ledsrgb', [
             '# numero : 0 = toutes les LED, sinon de 1 a nombre.',
             'def _grove_ws2813(broche, nombre, numero, couleur):',
-            '    leds = _grove_obj("ws2813" + str(id(broche)), lambda: neopixel.NeoPixel(broche, nombre))',
+            '    leds = _grove_obj("ws2813_" + str(nombre) + "_" + str(id(broche)), lambda: neopixel.NeoPixel(broche, nombre))',
             '    for i in range(nombre):',
             '        if numero == 0 or i == numero - 1:',
             '            leds[i] = ((couleur >> 16) & 255, (couleur >> 8) & 255, couleur & 255)',
