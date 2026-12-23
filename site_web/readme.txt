@@ -2780,3 +2780,5 @@ portail en simulation, montage, scenes Table et Jardin.
     Corrections issues de leur premier essai : 112 textes anglais ajoutes (exercices Reseau, IoT:bit, infobulles, fenetre
     du nom de programme, etat du buzzer et du relais), « Il compte 10 LED » (fiche du bargraphe), regles des exercices
     6.2 et 6.4 : broches, seuil et sens de la comparaison verifies ; notes et frequences avec duree acceptees.
+    Quatrieme agent : relecture-avant-envoi (avis avant chaque envoi, n'envoie rien), avec outils/controles/avant-envoi.py
+    (Git, copies du site, syntaxe, contenu de l'exe ; --en-ligne apres l'envoi : compare tout le site public).

@@ -70,6 +70,9 @@ function fiches() {
     bilan('ERREUR', 'page francaise pas regeneree apres un changement de texte', FR.filter(f => pf.has(f.t) && perimee(f, 'aide/', f)).map(f => f.t));
     bilan('ERREUR', 'page anglaise pas regeneree apres un changement de texte', FR.filter(f => EN[f.t] && pe.has(f.t) && perimee(f, 'aide/en/', EN[f.t])).map(f => f.t));
     bilan('ERREUR', 'copie du site differente', copies([...pf].map(t => 'aide/' + t + '.html').concat([...pe].map(t => 'aide/en/' + t + '.html'))));
+    // Titre « jouer la note … sur … » : chaque morceau doit etre un texte de bloc de un.js (bloc renomme sans sa fiche ?)
+    const morceaux = f => f.titre.split(/…|\(|\)|:|\d+/).map(x => x.trim()).filter(x => /[a-zà-ÿ]{3}/i.test(x));
+    bilan('A VOIR', 'titre de fiche avec des mots absents de un.js (bloc renomme ?)', FR.filter(f => definis.has(f.t)).flatMap(f => morceaux(f).filter(x => !un.includes(x) && !un.includes(x.replace(/'/g, "\\'"))).map(x => f.t + ' : « ' + x + ' »')));
     bilan('A VOIR', 'page sans description dans fiches-data.js', [...pf].filter(t => !ids.includes(t)));
 }
 
