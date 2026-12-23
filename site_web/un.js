@@ -8014,6 +8014,8 @@ try {
             for (const [ancien, nouveau] of Object.entries(RENOMMEES)) {
                 c.order = (c.order || []).map(n => (n === ancien ? nouveau : n));
                 c.hidden = (c.hidden || []).map(n => (n === ancien ? nouveau : n));
+                for (const s of config.sousMenus) if (s.parent === ancien) s.parent = nouveau;   // sous-menus crees par l'administrateur
+                if (ancien in config.groupes && !(nouveau in config.groupes)) { config.groupes[nouveau] = config.groupes[ancien]; delete config.groupes[ancien]; }
                 for (const table of [c.labels, c.colors]) {
                     if (table && ancien in table && !(nouveau in table)) { table[nouveau] = table[ancien]; delete table[ancien]; }
                 }
@@ -9490,7 +9492,7 @@ try {
                 contents: s.blocs
                     .map(type => catOriginale.contents.find(e => e.kind === 'block' && e.type === type))
                     .filter(Boolean)
-            }));
+            })).filter(s => s.contents.length);   // sous-menu dont tous les blocs ont quitte les menus : pas de menu vide
             contenuFinal = [...restants, ...sousPersonnalises];
         }
 
