@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploiement.outputs.page_url }}
+      url: ${{ steps.deploiement.outputs.page_url || steps.deploiement2.outputs.page_url || steps.deploiement3.outputs.page_url }}
     steps:
       - name: Recuperer le depot
         uses: actions/checkout@v4
@@ -37,6 +37,25 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: site_web
+      # GitHub ne retrouve pas toujours le paquet qui vient d'etre prepare (« No artifacts named "github-pages" », publications
+      # n° 22 et 26, dec. 2026) : deux nouveaux essais, apres 30 s puis 90 s. Le meme paquet sert aux trois essais. Seul un echec
+      # du troisieme fait echouer la publication ; alors, « Run workflow » et non « Re-run jobs » (qui creerait un 2e paquet).
       - name: Publier
         id: deploiement
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Attendre 30 s avant le 2e essai
+        if: steps.deploiement.outcome == 'failure'
+        run: sleep 30
+      - name: Publier (2e essai)
+        id: deploiement2
+        if: steps.deploiement.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Attendre 90 s avant le 3e essai
+        if: steps.deploiement2.outcome == 'failure'
+        run: sleep 90
+      - name: Publier (3e essai)
+        id: deploiement3
+        if: steps.deploiement2.outcome == 'failure'
         uses: actions/deploy-pages@v4
