@@ -3489,8 +3489,8 @@ window.FICHES_EN = {
   },
   // ═══════════════ Grove › MP3 player v3.0 (Nov. 2026) ═══════════════
   grove_mp3_piste: {
-    titre: 'MP3 player on … : play track no. …',
-    sert: 'Makes the **Grove MP3 player (v3.0)** play a track from its microSD card: track 1 is the first MP3 file copied to the card, track 2 the second, and so on.',
+    titre: 'MP3-V3 player on … : play track no. …',
+    sert: 'Makes the **Grove MP3-V3 player** play a track from its microSD card: track 1 is the first MP3 file copied to the card, track 2 the second, and so on.',
     util: [
       'Copy the MP3 files **straight to the root** of the microSD card (not into a folder), in the order you want. Slide the card into the back of the module.',
       'Plug the module into a Grove port of the board (P0/P14, P1/P15 or P2/P16) and choose this port in the block. Plug in a speaker (SPK socket) or headphones (PHONE socket).',
@@ -3504,8 +3504,8 @@ window.FICHES_EN = {
     legende: 'On start, the volume is set to 20, then track 1 of the microSD card is played.',
   },
   grove_mp3_ordre: {
-    titre: 'MP3 player on … : Play / Pause, Stop, Next…',
-    sert: 'Controls the **Grove MP3 player (v3.0)**: pause or resume, stop, go to the next or previous track, turn the volume up or down.',
+    titre: 'MP3-V3 player on … : Play / Pause, Stop, Next…',
+    sert: 'Controls the **Grove MP3-V3 player**: pause or resume, stop, go to the next or previous track, turn the volume up or down.',
     util: [
       '‘Play / Pause’ is a **toggle**: the same command pauses if it is playing, and resumes if it is paused.',
       '‘Volume +’ and ‘Volume −’ change the volume by 2 steps (out of 31).',
@@ -3518,8 +3518,8 @@ window.FICHES_EN = {
     legende: 'Track 1 starts when the program runs. Button A pauses or resumes, button B goes to the next track.',
   },
   grove_mp3_volume: {
-    titre: 'MP3 player on … : set the volume to … (0 to 31)',
-    sert: 'Sets the **volume** of the Grove MP3 player (v3.0), from **0** (silent) to **31** (loudest).',
+    titre: 'MP3-V3 player on … : set the volume to … (0 to 31)',
+    sert: 'Sets the **volume** of the Grove MP3-V3 player, from **0** (silent) to **31** (loudest).',
     util: [
       'Put it in ‘on start’, before playing a track, to start from a known volume.',
       'Attach a number, or a value that changes: for example a potentiometer turned into a number from 0 to 31.',
@@ -3530,8 +3530,8 @@ window.FICHES_EN = {
     legende: 'The volume is set to 10, track 2 is played, then the volume goes up to 25 after 5 seconds.',
   },
   grove_mp3_mode: {
-    titre: 'MP3 player on … : play mode …',
-    sert: 'Chooses what the Grove MP3 player (v3.0) does **at the end of a track**: stop (**once**), **repeat the track**, **repeat all** (all the tracks in a loop) or play the tracks in random order (**shuffle**).',
+    titre: 'MP3-V3 player on … : play mode …',
+    sert: 'Chooses what the Grove MP3-V3 player does **at the end of a track**: stop (**once**), **repeat the track**, **repeat all** (all the tracks in a loop) or play the tracks in random order (**shuffle**).',
     util: [
       'Put it in ‘on start’, before playing a track.',
     ],

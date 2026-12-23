@@ -2880,7 +2880,7 @@ try {
             if (opt && f.selectedOption && f.selectedOption[0] !== opt[0]) { f.selectedOption = opt; f.forceRerender(); }
         }
     };
-    const debutMp3 = (bloc, texte) => bloc.appendField("lecteur MP3 sur")
+    const debutMp3 = (bloc, texte) => bloc.appendField("lecteur MP3-V3 sur")
         .appendField(champPortGrove(), "PORT").appendField(texte);
     const portMp3 = block => block.getFieldValue('PORT');   // « pin0, pin14 » : rx (fil jaune), tx (fil blanc)
 
@@ -2891,7 +2891,7 @@ try {
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_GROVE);
-        this.setTooltip("Commande le lecteur MP3 Grove (v3.0) : « Lecture / Pause » met en pause ou relance, « Stop » " +
+        this.setTooltip("Commande le lecteur MP3-V3 Grove : « Lecture / Pause » met en pause ou relance, « Stop » " +
                         "arrête, « Suivant » et « Précédent » changent de piste, « Volume + » et « Volume − » changent le volume.");
     }};
     P.forBlock['grove_mp3_ordre'] = function(block) {
@@ -2920,7 +2920,7 @@ try {
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_GROVE);
-        this.setTooltip("Règle le volume du lecteur MP3, de 0 (muet) à 31 (le plus fort).");
+        this.setTooltip("Règle le volume du lecteur MP3-V3, de 0 (muet) à 31 (le plus fort).");
     }};
     P.forBlock['grove_mp3_volume'] = function(block) {
         piloteMp3();
@@ -2933,7 +2933,7 @@ try {
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_GROVE);
-        this.setTooltip("Choisit ce que fait le lecteur MP3 à la fin d'une piste : s'arrêter (une fois), rejouer la " +
+        this.setTooltip("Choisit ce que fait le lecteur MP3-V3 à la fin d'une piste : s'arrêter (une fois), rejouer la " +
                         "même piste, jouer toutes les pistes en boucle, ou les jouer au hasard.");
     }};
     P.forBlock['grove_mp3_mode'] = function(block) {
@@ -8592,7 +8592,7 @@ try {
               { "kind": "label", "text": "Buzzer", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_buzzer_etat" },
               { "kind": "block", "type": "grove_buzzer_bip", "inputs": { "DUREE": { "shadow": { "type": "math_number", "fields": { "NUM": "200" } } } } },
-              { "kind": "label", "text": "Lecteur MP3", "web-class": "groupe-flyout" },
+              { "kind": "label", "text": "Lecteur MP3-V3", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_mp3_piste", "inputs": { "PISTE": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
               { "kind": "block", "type": "grove_mp3_ordre" },
               { "kind": "block", "type": "grove_mp3_volume", "inputs": { "VOLUME": { "shadow": { "type": "math_number", "fields": { "NUM": "20" } } } } },

@@ -4037,8 +4037,8 @@ window.FICHES = [
   // ═══════════════ Grove › Lecteur MP3 v3.0 (nov. 2026) ═══════════════
   {
     t: 'grove_mp3_piste',
-    titre: 'lecteur MP3 sur … : jouer la piste n° …',
-    sert: 'Fait jouer au **lecteur MP3 Grove (v3.0)** un morceau de sa carte microSD : la piste 1 est le premier fichier MP3 copié sur la carte, la piste 2 le deuxième, etc.',
+    titre: 'lecteur MP3-V3 sur … : jouer la piste n° …',
+    sert: 'Fait jouer au **lecteur MP3-V3 Grove** un morceau de sa carte microSD : la piste 1 est le premier fichier MP3 copié sur la carte, la piste 2 le deuxième, etc.',
     util: [
       'Copiez les fichiers MP3 **directement à la racine** de la carte microSD (pas dans un dossier), dans l\'ordre voulu. Glissez la carte au dos du module.',
       'Branchez le module sur un port Grove de la carte (P0/P14, P1/P15 ou P2/P16) et choisissez ce port dans le bloc. Branchez un haut-parleur (prise SPK) ou un casque (prise PHONE).',
@@ -4055,8 +4055,8 @@ window.FICHES = [
   },
   {
     t: 'grove_mp3_ordre',
-    titre: 'lecteur MP3 sur … : Lecture / Pause, Stop, Suivant…',
-    sert: 'Commande le **lecteur MP3 Grove (v3.0)** : mettre en pause ou relancer, arrêter, passer au morceau suivant ou précédent, monter ou baisser le volume.',
+    titre: 'lecteur MP3-V3 sur … : Lecture / Pause, Stop, Suivant…',
+    sert: 'Commande le **lecteur MP3-V3 Grove** : mettre en pause ou relancer, arrêter, passer au morceau suivant ou précédent, monter ou baisser le volume.',
     util: [
       '« Lecture / Pause » est une **bascule** : le même ordre met en pause si ça joue, et relance si c\'est en pause.',
       '« Volume + » et « Volume − » changent le volume de 2 crans (sur 31).',
@@ -4073,8 +4073,8 @@ window.FICHES = [
   },
   {
     t: 'grove_mp3_volume',
-    titre: 'lecteur MP3 sur … : régler le volume à … (0 à 31)',
-    sert: 'Règle le **volume** du lecteur MP3 Grove (v3.0), de **0** (muet) à **31** (le plus fort).',
+    titre: 'lecteur MP3-V3 sur … : régler le volume à … (0 à 31)',
+    sert: 'Règle le **volume** du lecteur MP3-V3 Grove, de **0** (muet) à **31** (le plus fort).',
     util: [
       'Placez-le dans « au démarrage », avant de jouer une piste, pour partir d\'un volume connu.',
       'Accrochez un nombre, ou une valeur qui change : par exemple un potentiomètre transformé en nombre de 0 à 31.',
@@ -4089,8 +4089,8 @@ window.FICHES = [
   },
   {
     t: 'grove_mp3_mode',
-    titre: 'lecteur MP3 sur … : mode de lecture …',
-    sert: 'Choisit ce que fait le lecteur MP3 Grove (v3.0) **à la fin d\'une piste** : s\'arrêter (**une fois**), **répéter la piste**, **tout répéter** (toutes les pistes en boucle) ou jouer les pistes au hasard (**aléatoire**).',
+    titre: 'lecteur MP3-V3 sur … : mode de lecture …',
+    sert: 'Choisit ce que fait le lecteur MP3-V3 Grove **à la fin d\'une piste** : s\'arrêter (**une fois**), **répéter la piste**, **tout répéter** (toutes les pistes en boucle) ou jouer les pistes au hasard (**aléatoire**).',
     util: [
       'Placez-le dans « au démarrage », avant de jouer une piste.',
     ],

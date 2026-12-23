@@ -2751,3 +2751,9 @@ portail en simulation, montage, scenes Table et Jardin.
     « Joystick » sont reunis, un titre par module. « B.P. / Interrupteur » recoit aussi un titre par module. Blocs, code et programmes enregistres inchanges.
     Consignes de exercices.json (et traductions) mises a jour : ultrason, potentiometre, et capteur de lumiere, qui
     citait encore son ancienne sous-categorie. A FAIRE a chaque changement de menu : relire exercices.json.
+
+85. LECTEUR MP3 RENOMME « MP3-V3 » (23/12/2026, demande de l'utilisateur)
+    Partout ou « MP3 » designait le module (menu, blocs, simulateur, montage, fiches d'aide, exercice, anglais) :
+    « lecteur MP3-V3 » / « MP3-V3 player ». Les « fichiers MP3 » (format) gardent leur nom. Module vise : Grove - MP3 v3.0
+    de Seeed, reference 107020069 (puce WT2003S), signale « Discontinued » par Seeed ; v2.0 (KT403A) et v4.0 (WT2605C) ont
+    une autre puce : blocs non prevus pour elles. Types de blocs et code Python inchanges.
