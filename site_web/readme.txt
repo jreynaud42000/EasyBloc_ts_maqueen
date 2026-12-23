@@ -2782,3 +2782,11 @@ portail en simulation, montage, scenes Table et Jardin.
     6.2 et 6.4 : broches, seuil et sens de la comparaison verifies ; notes et frequences avec duree acceptees.
     Quatrieme agent : relecture-avant-envoi (avis avant chaque envoi, n'envoie rien), avec outils/controles/avant-envoi.py
     (Git, copies du site, syntaxe, contenu de l'exe ; --en-ligne apres l'envoi : compare tout le site public).
+    Trois autres agents : blocs-python, simulateur-montage, charte-accessibilite. Scripts dans l'editeur : verifier-blocs.js
+    (chaque bloc et chaque choix de liste : code valide, .py relu a l'identique ; chaque bloc execute par le simulateur) et
+    verifier-contrastes.js (contrastes, noms et tailles des commandes dans dix affichages) ; en ligne de commande :
+    controle-simulateur.js (pilotes de la carte et substituts du simulateur, modules du montage). relecture-connue.json :
+    blocs que la relecture d'un .py ne sait pas encore rendre (bloc de code gris).
+    Relecture d'un .py corrigee (dec. 2026, trouve par blocs-python) : l'ultrason Grove garde sa broche ; les textes assembles
+    (« creer un texte avec »), « envoyer la valeur ... par radio », « tracer » et « ajouter le point » reviennent en blocs
+    (avant, un seul d'entre eux ouvrait tout le programme en edition manuelle).

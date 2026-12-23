@@ -133,6 +133,12 @@ if r.returncode:
     erreurs += int(n[1]) if n else 1
     print('    détail : node outils/controles/controle.js tout depuis=github/main')
 
+print('\n== Simulateur et montage (controle-simulateur.js) ==')
+r = subprocess.run(['node', 'outils/controles/controle-simulateur.js'], capture_output=True)
+if r.returncode:
+    erreurs += 1
+print('ERREUR : voir node outils/controles/controle-simulateur.js' if r.returncode else 'ok')
+
 if '--en-ligne' in sys.argv:
     print('\n== Site public ==')
     sha = git('rev-parse', 'HEAD').strip()
