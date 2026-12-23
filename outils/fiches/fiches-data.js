@@ -2179,6 +2179,174 @@ window.FICHES = [
     legende: 'Les LED du bargraphe s\'allument l\'une après l\'autre, comme un chenillard.',
   },
   {
+    t: 'grove_ledrgb_couleur',
+    titre: 'LED RGB sur … : allumer en …',
+    sert: 'Allume la **LED RGB Grove** (WS2813 Mini) dans la couleur choisie.',
+    util: [
+      'Choisissez la broche où le module est branché.',
+      'Choisissez la couleur dans la liste.',
+    ],
+    savoir: [
+      'La LED garde sa couleur jusqu\'au prochain ordre.',
+      'Plusieurs LED RGB peuvent servir ensemble, chacune sur sa broche.',
+    ],
+    legende: 'La LED RGB branchée sur P0 clignote en bleu.',
+  },
+  {
+    t: 'grove_ledrgb_rvb',
+    titre: 'LED RGB sur … : allumer en R … V … B …',
+    sert: 'Allume la **LED RGB Grove** avec une couleur que vous **composez**.',
+    util: [
+      'Choisissez la broche où le module est branché.',
+      'Écrivez les trois nombres de la couleur : rouge (R), vert (V) et bleu (B), de **0** à **255**.',
+    ],
+    savoir: [
+      '255, 255, 255 donne du blanc ; 0, 0, 0 éteint la LED.',
+      'Un nombre en dehors de 0 à 255 est ramené à 0 ou à 255.',
+    ],
+    legende: 'La LED RGB branchée sur P0 prend une couleur turquoise.',
+  },
+  {
+    t: 'grove_ledrgb_eteindre',
+    titre: 'LED RGB sur … : éteindre',
+    sert: '**Éteint** la LED RGB Grove branchée sur la broche choisie.',
+    util: [
+      'Choisissez la broche où le module est branché.',
+    ],
+    savoir: [
+      'Pour la faire clignoter, alternez « allumer », « attendre » et « éteindre » dans une boucle.',
+    ],
+    legende: 'La LED RGB branchée sur P0 clignote en bleu.',
+  },
+  {
+    t: 'grove_baton_couleur',
+    titre: 'bâton RGB sur … : tout allumer en …',
+    sert: 'Allume les **10 LED** du bâton RGB Grove dans la même couleur.',
+    util: [
+      'Choisissez la broche où le module est branché.',
+      'Choisissez la couleur dans la liste.',
+    ],
+    savoir: [
+      'Les LED gardent leur couleur jusqu\'au prochain ordre.',
+      '10 LED en blanc très lumineux demandent beaucoup de courant : préférez des couleurs douces, avec de petits nombres.',
+    ],
+    legende: 'Le bâton branché sur P1 s\'allume en vert deux secondes, puis s\'éteint.',
+  },
+  {
+    t: 'grove_baton_led',
+    titre: 'bâton RGB sur … : LED n° … en …',
+    sert: 'Allume **une seule LED** du bâton RGB Grove, sans toucher aux autres.',
+    util: [
+      'Choisissez la broche où le module est branché.',
+      'Écrivez le numéro de la LED, de **1 à 10**, puis choisissez sa couleur.',
+    ],
+    savoir: [
+      'La couleur **noir** éteint la LED.',
+      'Un numéro en dehors de 1 à 10 ne fait rien.',
+    ],
+    legende: 'La première LED du bâton branché sur P1 est rouge, la dernière est bleue.',
+  },
+  {
+    t: 'grove_baton_rvb',
+    titre: 'bâton RGB sur … : tout allumer en R … V … B …',
+    sert: 'Allume les **10 LED** du bâton avec une couleur que vous **composez**.',
+    util: [
+      'Choisissez la broche où le module est branché.',
+      'Écrivez les trois nombres de la couleur : rouge (R), vert (V) et bleu (B), de **0** à **255**.',
+    ],
+    savoir: [
+      'De petits nombres donnent une lumière douce.',
+      '10 LED en blanc très lumineux demandent beaucoup de courant : préférez des couleurs douces, avec de petits nombres.',
+    ],
+    legende: 'Le bâton branché sur P1 donne un orange peu lumineux.',
+  },
+  {
+    t: 'grove_baton_led_rvb',
+    titre: 'bâton RGB sur … : LED n° … en R … V … B …',
+    sert: 'Allume **une seule LED** du bâton avec une couleur que vous **composez**.',
+    util: [
+      'Choisissez la broche où le module est branché.',
+      'Écrivez le numéro de la LED, de **1 à 10**.',
+      'Écrivez les trois nombres de la couleur : rouge (R), vert (V) et bleu (B), de **0** à **255**.',
+    ],
+    savoir: [
+      '0, 0, 0 éteint la LED.',
+      'Un numéro en dehors de 1 à 10 ne fait rien.',
+    ],
+    legende: 'La LED n° 5 du bâton branché sur P1 prend une couleur violette.',
+  },
+  {
+    t: 'grove_baton_eteindre',
+    titre: 'bâton RGB sur … : éteindre',
+    sert: '**Éteint** les 10 LED du bâton RGB Grove.',
+    util: [
+      'Choisissez la broche où le module est branché.',
+    ],
+    savoir: [
+      'Pour éteindre une seule LED, choisissez la couleur **noir** dans le bloc « LED n° … en … ».',
+    ],
+    legende: 'Le bâton branché sur P1 s\'allume en vert deux secondes, puis s\'éteint.',
+  },
+  {
+    t: 'grove_chaine_couleur',
+    titre: 'LED chaînable sur … : LED n° … en …',
+    sert: 'Allume une **LED RGB chaînable Grove**, choisie par son numéro dans la chaîne.',
+    util: [
+      'Choisissez le **port** où la première LED est branchée, par sa prise **IN**.',
+      'Écrivez le numéro de la LED, puis choisissez sa couleur.',
+    ],
+    savoir: [
+      'La LED n° 2 se branche sur la prise **OUT** de la n° 1, la n° 3 sur la prise OUT de la n° 2, et ainsi de suite.',
+      'La chaîne occupe **deux broches**, quel que soit le nombre de LED.',
+      'La couleur **noir** éteint la LED.',
+    ],
+    legende: 'Sur le port P0 / P14, la LED n° 1 est rouge et la n° 2 est verte, pendant deux secondes.',
+  },
+  {
+    t: 'grove_chaine_rvb',
+    titre: 'LED chaînable sur … : LED n° … en R … V … B …',
+    sert: 'Allume une **LED RGB chaînable Grove** avec une couleur que vous **composez**.',
+    util: [
+      'Choisissez le **port** où la première LED est branchée, par sa prise **IN**.',
+      'Écrivez le numéro de la LED.',
+      'Écrivez les trois nombres de la couleur : rouge (R), vert (V) et bleu (B), de **0** à **255**.',
+    ],
+    savoir: [
+      'La LED n° 2 se branche sur la prise **OUT** de la n° 1, la n° 3 sur la prise OUT de la n° 2, et ainsi de suite.',
+      '0, 0, 0 éteint la LED.',
+    ],
+    legende: 'La LED n° 1 de la chaîne prend une couleur rose.',
+  },
+  {
+    t: 'grove_chaine_eteindre',
+    titre: 'LED chaînable sur … : éteindre',
+    sert: '**Éteint** toutes les LED RGB de la chaîne.',
+    util: [
+      'Choisissez le **port** où la chaîne est branchée.',
+    ],
+    savoir: [
+      'Pour éteindre une seule LED, choisissez la couleur **noir** dans le bloc « LED n° … en … ».',
+    ],
+    legende: 'Les deux LED de la chaîne s\'allument deux secondes, puis s\'éteignent.',
+  },
+  {
+    t: 'grove_infrarouge_surface',
+    titre: 'capteur infrarouge sur … : surface …',
+    sert: 'Renvoie **vrai** quand la surface devant le **capteur infrarouge Grove** est celle choisie : **claire**, ou **sombre ou absente**.',
+    valeur: 'logique',
+    util: [
+      'Choisissez la broche où le capteur est branché, puis la surface attendue.',
+      'Mettez ce bloc directement dans un bloc « si ».',
+    ],
+    savoir: [
+      'Le capteur voit de près : entre **4 et 15 mm**. Il ne mesure pas une distance.',
+      'Une surface claire renvoie la lumière infrarouge ; une surface noire ne la renvoie presque pas. Avec deux capteurs, un robot peut suivre une ligne noire.',
+      'Réglez la sensibilité avec le petit potentiomètre du module : son voyant s\'allume devant une surface claire.',
+      'Dans le simulateur, cliquez sur le capteur noir dans le montage, ou cochez « surface claire devant le capteur » dans « Réglages des capteurs ».',
+    ],
+    legende: 'Un cœur s\'affiche tant qu\'une feuille claire est devant le capteur branché sur P0.',
+  },
+  {
     t: 'grove_ruban_definir',
     titre: 'définir le ruban RGB sur … avec … LED(s)',
     sert: 'Indique sur quelle broche le **ruban de LED RGB** Grove est branché, et **combien de LED** il compte.',
@@ -2891,7 +3059,7 @@ window.FICHES = [
   // ═══════════════ Grove : capteurs simples ═══════════════
   {
     t: 'grove_ultrason_cm',
-    titre: 'distance (cm) sur …',
+    titre: 'distance mesurée (cm) sur …',
     sert: 'Renvoie la **distance** entre le capteur à ultrasons Grove et l\'obstacle le plus proche, en **centimètres**.',
     valeur: 'nombre',
     util: [
@@ -2907,14 +3075,14 @@ window.FICHES = [
   },
   {
     t: 'grove_ultrason_pouces',
-    titre: 'distance (pouces) sur …',
+    titre: 'distance mesurée (pouces) sur …',
     sert: 'Renvoie la **distance** entre le capteur à ultrasons Grove et l\'obstacle le plus proche, en **pouces** (1 pouce = 2,54 cm).',
     valeur: 'nombre',
     util: [
       'Choisissez la broche du capteur.',
     ],
     savoir: [
-      'En France, on mesure plutôt en centimètres : utilisez de préférence le bloc « distance (cm) sur … ».',
+      'En France, on mesure plutôt en centimètres : utilisez de préférence le bloc « distance mesurée (cm) sur … ».',
       'Le capteur Grove à ultrasons n\'utilise **qu\'une broche** : celle choisie dans le bloc.',
       'Il renvoie **0** quand l\'écho ne revient pas à temps.',
     ],

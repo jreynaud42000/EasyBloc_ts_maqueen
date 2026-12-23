@@ -450,7 +450,7 @@
           "indices": [
             "Le capteur à ultrasons est dans « Grove », sous-catégorie « Capteurs de distance ». Il donne une distance en cm.",
             "Pour montrer un nombre, utilise « matrice LED : afficher » de la catégorie « Matrice LED ».",
-            "Dans « répéter indéfiniment » : « matrice LED : afficher » avec « distance (cm) sur P0 », puis attendre 1 s."
+            "Dans « répéter indéfiniment » : « matrice LED : afficher » avec « distance mesurée (cm) sur P0 », puis attendre 1 s."
           ],
           "regle": {"tous": [{"bloc": "afficher_valeur", "ancetre": "boucle_infinie", "contient": "grove_ultrason_cm"}, {"bloc": "attendre_temps", "ancetre": "boucle_infinie"}]},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "grove_ultrason_cm", "fields": {"BROCHE": "pin0"}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}, "x": 40, "y": 40}]}
@@ -462,7 +462,7 @@
           "indices": [
             "Il faut tester la distance en permanence : un « si » dans « répéter indéfiniment ».",
             "La condition compare deux nombres : bloc « < » de la catégorie « Logique », avec la distance et 10.",
-            "Si « distance (cm) sur P0 » < 10, alors « bip du buzzer sur P1 pendant 200 ms »."
+            "Si « distance mesurée (cm) sur P0 » < 10, alors « bip du buzzer sur P1 pendant 200 ms »."
           ],
           "regle": {"ou": [{"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": [{"bloc": "logic_compare", "champ": {"OP": "LT"}, "entrees": {"B": 10}, "contient": {"bloc": "grove_ultrason_cm", "champ": {"BROCHE": "pin0"}}}, {"bloc": ["grove_buzzer_bip", "grove_buzzer_note_duree", "grove_buzzer_frequence_duree"], "champ": {"BROCHE": "pin1"}}]}, {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": [{"bloc": "logic_compare", "champ": {"OP": "GT"}, "entrees": {"A": 10}, "contient": {"bloc": "grove_ultrason_cm", "champ": {"BROCHE": "pin0"}}}, {"bloc": ["grove_buzzer_bip", "grove_buzzer_note_duree", "grove_buzzer_frequence_duree"], "champ": {"BROCHE": "pin1"}}]}]},
           "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "inputs": {"IF0": {"block": {"type": "logic_compare", "fields": {"OP": "LT"}, "inputs": {"A": {"block": {"type": "grove_ultrason_cm", "fields": {"BROCHE": "pin0"}}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 10}}}}}}, "DO0": {"block": {"type": "grove_buzzer_bip", "fields": {"BROCHE": "pin1"}, "inputs": {"DUREE": {"block": {"type": "math_number", "fields": {"NUM": 200}}}}}}}}}}}}, "x": 40, "y": 40}]}

@@ -1321,7 +1321,7 @@
     .montage-reglages-bascule[hidden] { display: none; }
     .montage-reglages-bascule:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
     #grove-panneau.montage-reglages > h4 { display: none; }
-    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-inter):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-coeur):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-kitronik):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-porte):not(#grove-sec-iotbit) { display: none !important; }
+    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-infrarouge):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-inter):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-coeur):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-kitronik):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-porte):not(#grove-sec-iotbit) { display: none !important; }
     /* Bouton poussoir : il s'actionne dans le montage ; seule la case « maintenu enfonce » reste a regler. */
     #grove-panneau.montage-reglages #grove-bouton-appui { display: none; }
     /* Interrupteur : son curseur bascule d'un clic dans le montage ; ici, la case suffit. */
@@ -1971,6 +1971,8 @@
                    padding: 5px; background: var(--fond-saisie); border-radius: 4px; }
     .grove-led { width: 11px; height: 11px; border-radius: 50%; background: #2a2a2a;
                  box-shadow: inset 0 0 2px #000; }
+    .ledsrgb-module { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 0; }
+    .ledsrgb-leds { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 4px 5px; background: var(--fond-saisie); border-radius: 4px; }
     .grove-vide { color: #6b7f93; font-style: italic; }
 
     /* Afficheur a sept segments : on dessine les segments reellement allumes,
@@ -3190,15 +3192,27 @@
           <div id="grove-ruban"><span class="grove-vide">non défini</span></div>
         </div>
 
+        <!-- LED RGB WS2813 Mini, baton de 10 LED et LED chainables P9813 (dec. 2026, un.js : dessinerLedsRgb) -->
+        <div class="grove-bloc" id="grove-sec-ledsrgb">
+          <span class="grove-titre">LED RGB</span>
+          <div id="grove-ledsrgb"><span class="grove-vide">aucun</span></div>
+        </div>
+
         <div class="grove-bloc" id="grove-sec-4digit">
           <span class="grove-titre">Afficheur 4 digits</span>
           <div id="grove-4digit"><div id="grove-4digit-ecran"></div></div>
         </div>
 
         <div class="grove-bloc" id="grove-sec-ultrason">
-          <span class="grove-titre">Ultrason (distance)</span>
+          <span class="grove-titre">Ultrasons (distance)</span>
           <div class="mesure-ligne"><svg class="mesure-module" viewBox="0 0 120 100" width="44" height="36" aria-hidden="true"><rect class="pot-carte" x="18" y="8" width="84" height="88" rx="6"/><circle cx="42" cy="50" r="17" fill="#c9cfd6"/><circle cx="42" cy="50" r="10" fill="#3b3f46"/><circle cx="78" cy="50" r="17" fill="#c9cfd6"/><circle cx="78" cy="50" r="10" fill="#3b3f46"/></svg><span class="mesure-lecture"><b id="grove-distance-val">50</b> cm</span></div>
           <input type="range" id="grove-distance" min="0" max="200" value="50" aria-label="Distance (cm)">
+        </div>
+
+        <!-- Capteur infrarouge a reflexion (dec. 2026, un.js : majInfrarouges) : une case par broche utilisee -->
+        <div class="grove-bloc" id="grove-sec-infrarouge">
+          <span class="grove-titre">Capteur infrarouge</span>
+          <div id="grove-infrarouges"></div>
         </div>
 
         <div class="grove-bloc" id="grove-sec-joystick">
@@ -4564,6 +4578,36 @@
                 self.leds[numero - 1] = 1 if etat else 0
                 self._afficher()
     def _grove_barre(donnee, horloge): return _grove_obj('barre', _BarreLEDMock)
+    # LED RGB WS2813, baton et LED chainables (dec. 2026) : couleurs « rrggbb » par module, cle « genre|broche ».
+    def _grove_rvb(rouge, vert, bleu):
+        r, v, b = [max(0, min(255, int(x))) for x in (rouge, vert, bleu)]
+        return (r << 16) + (v << 8) + b
+    class _LedsRgbMock:
+        def __init__(self, cle, nombre):
+            self.cle = cle
+            self.leds = [0] * nombre
+        def _afficher(self): window.simu_ledsRgb(self.cle, ','.join(['%06x' % c for c in self.leds]))
+        def led(self, numero, couleur):
+            numero = int(numero)
+            if 1 <= numero <= 50:
+                while len(self.leds) < numero: self.leds.append(0)
+                self.leds[numero - 1] = couleur
+                self._afficher()
+        def tout(self, couleur):
+            self.leds = [couleur] * len(self.leds)
+            self._afficher()
+        def eteindre(self): self.tout(0)
+    def _leds_rgb(genre, broche, nombre):
+        cle = genre + '|P' + str(broche.id_pin)
+        return _grove_obj(cle, lambda: _LedsRgbMock(cle, nombre))
+    def _grove_led_rgb(broche, couleur): _leds_rgb('ledrgb', broche, 1).tout(couleur)
+    def _grove_led_rgb_eteindre(broche): _leds_rgb('ledrgb', broche, 1).tout(0)
+    def _grove_baton(broche, couleur): _leds_rgb('baton', broche, 10).tout(couleur)
+    def _grove_baton_led(broche, numero, couleur):
+        if 1 <= int(numero) <= 10: _leds_rgb('baton', broche, 10).led(numero, couleur)
+    def _grove_baton_eteindre(broche): _leds_rgb('baton', broche, 10).tout(0)
+    def _grove_chaine(horloge, donnee): return _leds_rgb('ledchaine', horloge, 0)
+    def _grove_infrarouge(broche, surface): return int(window.simu_infrarouge('P' + str(broche.id_pin))) == surface
     class _CapteurBMP280Mock:
         def __init__(self): pass
         def mesure(self, grandeur):
@@ -5332,6 +5376,9 @@
             '_mp3_ordre': _mp3_ordre, '_mp3_piste': _mp3_piste, '_mp3_volume': _mp3_volume, '_mp3_mode': _mp3_mode,
             '_EcranOLED': _EcranOLEDMock, '_grove_oled': _grove_oled,
             '_BarreLED': _BarreLEDMock, '_grove_barre': _grove_barre,
+            '_grove_rvb': _grove_rvb, '_grove_led_rgb': _grove_led_rgb, '_grove_led_rgb_eteindre': _grove_led_rgb_eteindre,
+            '_grove_baton': _grove_baton, '_grove_baton_led': _grove_baton_led, '_grove_baton_eteindre': _grove_baton_eteindre,
+            '_grove_chaine': _grove_chaine, '_grove_infrarouge': _grove_infrarouge,
             '_CapteurBMP280': _CapteurBMP280Mock, '_grove_bmp280': _grove_bmp280,
             '_CapteurSGP30': _CapteurSGP30Mock, '_grove_sgp30': _grove_sgp30,
             '_HorlogeRTC': _HorlogeRTCMock, '_grove_rtc': _grove_rtc,
@@ -5549,6 +5596,7 @@
         # Un nouveau "Lancer" repart d'une console de simulation vierge (les
         # lignes venues de la vraie carte, elles, ne sont pas touchees).
         window.simu_effacerConsole('sim')
+        window.simu_eteindreMatrice()
         if _demarrer_session(code) == 'tours':
             window.simu_lancerTours(5)
 

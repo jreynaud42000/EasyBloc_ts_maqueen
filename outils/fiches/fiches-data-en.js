@@ -1904,6 +1904,161 @@ window.FICHES_EN = {
     ],
     legende: 'The LEDs of the bar light up one after the other, like a chaser.',
   },
+  grove_ledrgb_couleur: {
+    titre: 'RGB LED on … : light up in …',
+    sert: 'Lights the **Grove RGB LED** (WS2813 Mini) in the chosen colour.',
+    util: [
+      'Choose the pin where the module is plugged in.',
+      'Choose the colour in the list.',
+    ],
+    savoir: [
+      'The LED keeps its colour until the next order.',
+      'Several RGB LEDs can work together, each on its own pin.',
+    ],
+    legende: 'The RGB LED plugged into P0 blinks in blue.',
+  },
+  grove_ledrgb_rvb: {
+    titre: 'RGB LED on … : light up in R … G … B …',
+    sert: 'Lights the **Grove RGB LED** in a colour that you **mix**.',
+    util: [
+      'Choose the pin where the module is plugged in.',
+      'Type the three numbers of the colour: red (R), green (G) and blue (B), from **0** to **255**.',
+    ],
+    savoir: [
+      '255, 255, 255 gives white; 0, 0, 0 turns the LED off.',
+      'A number outside 0 to 255 is brought back to 0 or 255.',
+    ],
+    legende: 'The RGB LED plugged into P0 turns turquoise.',
+  },
+  grove_ledrgb_eteindre: {
+    titre: 'RGB LED on … : turn off',
+    sert: '**Turns off** the Grove RGB LED plugged into the chosen pin.',
+    util: [
+      'Choose the pin where the module is plugged in.',
+    ],
+    savoir: [
+      'To make it blink, alternate ‘light up’, ‘wait’ and ‘turn off’ in a loop.',
+    ],
+    legende: 'The RGB LED plugged into P0 blinks in blue.',
+  },
+  grove_baton_couleur: {
+    titre: 'RGB stick on … : light all in …',
+    sert: 'Lights the **10 LEDs** of the Grove RGB stick in the same colour.',
+    util: [
+      'Choose the pin where the module is plugged in.',
+      'Choose the colour in the list.',
+    ],
+    savoir: [
+      'The LEDs keep their colour until the next order.',
+      '10 LEDs in very bright white draw a lot of current: prefer soft colours, with small numbers.',
+    ],
+    legende: 'The stick plugged into P1 lights up in green for two seconds, then turns off.',
+  },
+  grove_baton_led: {
+    titre: 'RGB stick on … : LED no. … as …',
+    sert: 'Lights **one LED** of the Grove RGB stick, without touching the others.',
+    util: [
+      'Choose the pin where the module is plugged in.',
+      'Type the number of the LED, from **1 to 10**, then choose its colour.',
+    ],
+    savoir: [
+      'The colour **black** turns the LED off.',
+      'A number outside 1 to 10 does nothing.',
+    ],
+    legende: 'The first LED of the stick plugged into P1 is red, the last one is blue.',
+  },
+  grove_baton_rvb: {
+    titre: 'RGB stick on … : light all in R … G … B …',
+    sert: 'Lights the **10 LEDs** of the stick in a colour that you **mix**.',
+    util: [
+      'Choose the pin where the module is plugged in.',
+      'Type the three numbers of the colour: red (R), green (G) and blue (B), from **0** to **255**.',
+    ],
+    savoir: [
+      'Small numbers give a soft light.',
+      '10 LEDs in very bright white draw a lot of current: prefer soft colours, with small numbers.',
+    ],
+    legende: 'The stick plugged into P1 gives a dim orange.',
+  },
+  grove_baton_led_rvb: {
+    titre: 'RGB stick on … : LED no. … R … G … B …',
+    sert: 'Lights **one LED** of the stick in a colour that you **mix**.',
+    util: [
+      'Choose the pin where the module is plugged in.',
+      'Type the number of the LED, from **1 to 10**.',
+      'Type the three numbers of the colour: red (R), green (G) and blue (B), from **0** to **255**.',
+    ],
+    savoir: [
+      '0, 0, 0 turns the LED off.',
+      'A number outside 1 to 10 does nothing.',
+    ],
+    legende: 'LED no. 5 of the stick plugged into P1 turns purple.',
+  },
+  grove_baton_eteindre: {
+    titre: 'RGB stick on … : turn off',
+    sert: '**Turns off** the 10 LEDs of the Grove RGB stick.',
+    util: [
+      'Choose the pin where the module is plugged in.',
+    ],
+    savoir: [
+      'To turn off one LED only, choose the colour **black** in the ‘LED no. … as …’ block.',
+    ],
+    legende: 'The stick plugged into P1 lights up in green for two seconds, then turns off.',
+  },
+  grove_chaine_couleur: {
+    titre: 'chainable LED on … : LED no. … as …',
+    sert: 'Lights one **Grove chainable RGB LED**, chosen by its number in the chain.',
+    util: [
+      'Choose the **port** where the first LED is plugged in, through its **IN** socket.',
+      'Type the number of the LED, then choose its colour.',
+    ],
+    savoir: [
+      'LED no. 2 plugs into the **OUT** socket of no. 1, no. 3 into the OUT socket of no. 2, and so on.',
+      'The chain uses **two pins**, whatever the number of LEDs.',
+      'The colour **black** turns the LED off.',
+    ],
+    legende: 'On port P0 / P14, LED no. 1 is red and no. 2 is green, for two seconds.',
+  },
+  grove_chaine_rvb: {
+    titre: 'chainable LED on … : LED no. … R … G … B …',
+    sert: 'Lights one **Grove chainable RGB LED** in a colour that you **mix**.',
+    util: [
+      'Choose the **port** where the first LED is plugged in, through its **IN** socket.',
+      'Type the number of the LED.',
+      'Type the three numbers of the colour: red (R), green (G) and blue (B), from **0** to **255**.',
+    ],
+    savoir: [
+      'LED no. 2 plugs into the **OUT** socket of no. 1, no. 3 into the OUT socket of no. 2, and so on.',
+      '0, 0, 0 turns the LED off.',
+    ],
+    legende: 'LED no. 1 of the chain turns pink.',
+  },
+  grove_chaine_eteindre: {
+    titre: 'chainable LED on … : turn off',
+    sert: '**Turns off** all the RGB LEDs of the chain.',
+    util: [
+      'Choose the **port** where the chain is plugged in.',
+    ],
+    savoir: [
+      'To turn off one LED only, choose the colour **black** in the ‘LED no. … as …’ block.',
+    ],
+    legende: 'The two LEDs of the chain light up for two seconds, then turn off.',
+  },
+  grove_infrarouge_surface: {
+    titre: 'infrared sensor on … : surface …',
+    sert: 'Returns **true** when the surface in front of the **Grove infrared sensor** is the chosen one: **light**, or **dark or none**.',
+    util: [
+      'Choose the pin where the sensor is plugged in, then the expected surface.',
+      'Put this block straight into an ‘if’ block.',
+    ],
+    savoir: [
+      'The sensor sees things up close: from **4 to 15 mm**. It does not measure a distance.',
+      'A light surface reflects infrared light; a black one hardly does. With two sensors, a robot can follow a black line.',
+      'Set the sensitivity with the small potentiometer on the module: its indicator lights up in front of a light surface.',
+      'In the simulator, click the black sensor in the wiring, or tick ‘light surface in front of the sensor’ in ‘Sensor settings’.',
+    ],
+    legende: 'A heart shows as long as a light sheet of paper is in front of the sensor plugged into P0.',
+  },
   grove_ruban_definir: {
     titre: 'set the RGB Strip on … with … LED(s)',
     sert: 'Tells which pin the Grove **RGB LED strip** is plugged into, and **how many LEDs** it has.',
@@ -2540,7 +2695,7 @@ window.FICHES_EN = {
   },
   // ═══════════════ Grove: simple sensors ═══════════════
   grove_ultrason_cm: {
-    titre: 'distance (cm) on …',
+    titre: 'measured distance (cm) on …',
     sert: 'Returns the **distance** between the Grove ultrasonic sensor and the nearest obstacle, in **centimetres**.',
     util: [
       'Choose the sensor\'s pin.',
@@ -2554,13 +2709,13 @@ window.FICHES_EN = {
     legende: 'The distance measured by the sensor plugged into P0 shows every second.',
   },
   grove_ultrason_pouces: {
-    titre: 'distance (inches) on …',
+    titre: 'measured distance (inches) on …',
     sert: 'Returns the **distance** between the Grove ultrasonic sensor and the nearest obstacle, in **inches** (1 inch = 2.54 cm).',
     util: [
       'Choose the sensor\'s pin.',
     ],
     savoir: [
-      'Distances are usually measured in centimetres: prefer the ‘distance (cm) on …’ block.',
+      'Distances are usually measured in centimetres: prefer the ‘measured distance (cm) on …’ block.',
       'The Grove ultrasonic sensor uses **only one pin**: the one chosen in the block.',
       'It returns **0** when the echo does not come back in time.',
     ],

@@ -18,7 +18,7 @@
 // connecteur), la BitMaker V2 (57 x 70 mm) la photo de dessus du fabricant, la DFR0548 le schema « Board
 // Overview » de DFRobot, tournee d'un demi-tour pour que la micro:bit reste a l'endroit.
 
-import { K_MODULE, DESSINS_MODULES, HUB_PRISES, MUX_PRISES, HUB_BAS_PRISE, COULEURS_LED, defsModules, allumerLed, allumerRelais, allumerBouton, allumerInterrupteur, allumerLumiere, allumerPir, allumerPotentiometre, allumerJoystick, allumerBarreLed, allumerQuatreDigits, allumerRuban, allumerLcdRgb, allumerGestes, allumerServo } from './modules-dessins.js';
+import { K_MODULE, DESSINS_MODULES, HUB_PRISES, MUX_PRISES, HUB_BAS_PRISE, COULEURS_LED, defsModules, allumerLed, allumerRelais, allumerBouton, allumerInterrupteur, allumerLumiere, allumerPir, allumerPotentiometre, allumerJoystick, allumerBarreLed, allumerQuatreDigits, allumerRuban, allumerLcdRgb, allumerGestes, allumerServo, NB_CHAINE_DESSINEES } from './modules-dessins.js';
 
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -45,7 +45,12 @@ const MODULES = [
       defaut: ['pin0', 'pin1'], definir: 'grove_4d_definir' },
     { motif: /^grove_ruban_(couleur|effacer|couleur_index|effacer_index|perso|perso_index|luminosite)$/, nom: 'Ruban RGB', picto: 'ruban',
       large: true, defaut: ['pin1'], definir: 'grove_ruban_definir' },
-    { motif: /^grove_ultrason_/,              nom: 'Ultrason',              champs: ['BROCHE'], picto: 'ultrason', large: true },
+    // LED RGB (dec. 2026) : cle « picto|broche » dans « Peripheriques » (un.js, dessinerLedsRgb)
+    { motif: /^grove_ledrgb_/,                nom: 'LED RGB',               champs: ['BROCHE'], picto: 'ledrgb' },
+    { motif: /^grove_baton_/,                 nom: 'Bâton RGB',             champs: ['BROCHE'], picto: 'baton', large: true },
+    { motif: /^grove_chaine_/,                nom: 'LED RGB chaînable',     champs: ['PORT'], picto: 'ledchaine', large: true },
+    { motif: /^grove_infrarouge_/,            nom: 'Capteur infrarouge',    champs: ['BROCHE'], picto: 'infrarouge' },
+    { motif: /^grove_ultrason_/,              nom: 'Ultrasons',             champs: ['BROCHE'], picto: 'ultrason', large: true },
     { motif: /^grove_joystick_(valeur|bouton)$/, nom: 'Joystick',           champs: ['BROCHE'], picto: 'joystick' },
     { motif: /^grove_joystick_direction$/,    nom: 'Joystick',              champs: ['X', 'Y'], picto: 'joystick' },
     { motif: /^grove_potentiometre$/,         nom: 'Potentiomètre',         champs: ['BROCHE'], picto: 'pot' },
@@ -110,7 +115,7 @@ const BLOC_EXTENSION = /^(grove_|servo_|dfr_|motorbit_|mcc_|iotbit_|carte_|bitma
 const VIVANT = {
     'Capteur de pression': 'pression', 'Capteur COV': 'cov', 'Capteur de gestes': 'gestes', 'Température, humidité': 'th',
     'DHT11': 'th', 'DHT22': 'th', 'Capteur CO₂ SCD30': 'co2', 'Capteur CO₂ SCD41': 'co2', 'Horloge RTC': 'rtc',
-    'Capteur de couleur': 'couleur', 'Capteur de lumière': 'lumiere', 'Ultrason': 'ultrason', 'Potentiomètre': 'pot',
+    'Capteur de couleur': 'couleur', 'Capteur de lumière': 'lumiere', 'Ultrasons': 'ultrason', 'Potentiomètre': 'pot',
     'Détecteur de mouvement': 'pir', 'Bouton poussoir': 'bouton', 'Interrupteur': 'inter', 'Joystick': 'joystick', 'Carte servos PCA9685': 'servo16',
 };
 
@@ -519,6 +524,15 @@ function lireMontage() {
             bitmaker ? branchementBitmaker(pins) : branchementPincesGrove(pins));
         if (grove) m.note = 'pinces crocodile';
         ajouter(def.nom, m);
+    }
+
+    // LED chainables : autant de modules que le plus grand numero ecrit en nombre dans les blocs (dessin limite, voir la note).
+    for (const m of modules.values()) if (m.picto === 'ledchaine') {
+        const numeros = m.blocs.map(b => b.getInputTargetBlock && b.getInput('LED') && b.getInputTargetBlock('LED'))
+            .filter(c => c && c.type === 'math_number').map(c => Math.floor(Number(c.getFieldValue('NUM'))));
+        const nb = Math.max(1, ...numeros.filter(n => n <= 50));
+        m.nb = Math.min(nb, NB_CHAINE_DESSINEES);
+        if (nb > m.nb) m.note = nb + ' LED en chaîne';
     }
 
     // Deux modules sur le meme port (ou la meme broche) : possible dans le programme, pas sur la table.
@@ -1558,6 +1572,8 @@ function dessinerScene(etat) {
             ? ` role="button" tabindex="0" aria-label="${echap(m.nom)} ${echap(m.etiquette)} : maintenir pour appuyer"`
             : vivant === 'inter'
             ? ` role="switch" aria-checked="false" tabindex="0" aria-label="${echap(m.nom)} ${echap(m.etiquette)} : cliquer pour faire glisser le curseur (HIGH ou LOW)"`
+            : vivant === 'infrarouge'
+            ? ` role="switch" aria-checked="false" tabindex="0" aria-label="${echap(m.nom)} ${echap(m.etiquette)} : cliquer pour placer ou retirer une surface claire"`
             : pirDessine ? ` role="button" tabindex="0" aria-label="${echap(m.nom)} ${echap(m.etiquette)} : cliquer pour simuler un mouvement (un autre clic l'arrête)"` : '';
         // Potentiometre dessine : bouton noir tourne a la souris, fleches du clavier (role slider)
         const reglable = vivant === 'pot' && DESSINS_MODULES[m.picto]
@@ -2468,6 +2484,15 @@ const LECTEURS = {
         const allumees = leds.filter(l => l.style.background && !/42, 42, 42/.test(l.style.background)).length;
         return allumees + ' LED allumée' + (allumees > 1 ? 's' : '') + ' sur ' + leds.length;
     },
+    ledrgb: (g, cle) => ledsRgbVivantes(g, 'ledrgb|' + cle),
+    baton: (g, cle) => ledsRgbVivantes(g, 'baton|' + cle),
+    ledchaine: (g, cle) => ledsRgbVivantes(g, 'ledchaine|' + cle),
+    infrarouge(g, cle) {
+        const claire = !!(window.infrarouges && window.infrarouges.claire(cle));
+        allumerPir(g, claire);   // meme anneau vert que le detecteur de mouvement
+        g.setAttribute('aria-checked', String(claire));
+        return claire ? 'surface claire' : 'surface sombre ou absente';
+    },
     barre(g) {
         const leds = $$('#grove-barreled .barre-led');
         if (g.querySelector('.mv-segment')) allumerBarreLed(g, leds.map(l => l.classList.contains('on')));   // dessin du modele
@@ -2645,6 +2670,14 @@ const LECTEURS = {
         return 'X ' + x + ' · Y ' + y + (enfonce ? ' · appuyé' : '');
     },
 };
+/** Couleurs d'un module de LED RGB, recopiees de « Peripheriques » ; texte « n LED allumee(s) sur n ». */
+function ledsRgbVivantes(g, cle) {
+    const couleurs = $$('#grove-ledsrgb .ledsrgb-module').filter(e => e.dataset.cle === cle).flatMap(e => $$('.grove-led', e)).map(l => l.dataset.couleur || '');
+    allumerRuban(g, couleurs);
+    const n = couleurs.filter(Boolean).length, total = Math.max(couleurs.length, g.querySelectorAll('.mv-ruban-led').length);
+    if (total === 1) return n ? 'allumée' : 'éteinte';
+    return n + ' LED allumée' + (n > 1 ? 's' : '') + ' sur ' + total;
+}
 const texteDe = id => { const e = $(id); return e ? e.textContent.trim() : ''; };
 
 // Appui dans le montage : relaye au bouton de « Peripheriques » (bouton poussoir) ou a sa case (joystick).
@@ -2661,6 +2694,8 @@ function appuyerModule(g, enfonce) {
         if (!casePir || !enfonce) return;
         casePir.checked = !casePir.checked;
         casePir.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (g.dataset.vivant === 'infrarouge') {
+        if (enfonce && window.infrarouges) window.infrarouges.basculer(g.dataset.cle);   // bascule : claire, ou sombre
     } else if (g.dataset.vivant === 'inter') {
         // Interrupteur : un appui fait glisser le curseur, le relachement ne fait rien
         const caseInter = $('grove-inter');
@@ -3276,7 +3311,7 @@ function majVivant() {
 // Les actionneurs ne s'affichent plus que dans le montage ; la liste garde les reglages des capteurs, sous le
 // titre « Reglages des capteurs », qui la replie ou la deplie (memorise, depliee par defaut). Les sections
 // cachees restent a jour (un.js) : le montage les recopie.
-const SECTIONS_REGLAGES = ['grove-sec-ultrason', 'grove-sec-joystick', 'grove-sec-potentiometre', 'grove-sec-bouton', 'grove-sec-inter',
+const SECTIONS_REGLAGES = ['grove-sec-ultrason', 'grove-sec-infrarouge', 'grove-sec-joystick', 'grove-sec-potentiometre', 'grove-sec-bouton', 'grove-sec-inter',
     'grove-sec-lumiere', 'grove-sec-pir', 'grove-sec-coeur', 'grove-sec-pression', 'grove-sec-cov', 'grove-sec-gestes', 'grove-sec-th',
     'grove-sec-co2', 'grove-sec-couleur', 'grove-sec-radio'];
 // Extensions Kitronik : hors du volet repliable, toujours visibles (index.html les place avant le volet).

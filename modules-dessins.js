@@ -804,6 +804,100 @@ function dessinRuban(x, y, nb) {
     return s.join('\n');
 }
 
+/** LED WS2813 Mini soudee (3,5 mm) centree en (cx, cy) mm : halo, lentille coloree (allumerRuban), puce. */
+function ledWs2813(X, Y, k, cx, cy, i, r) {
+    return `<rect x="${X(cx - 1.75)}" y="${Y(cy - 1.75)}" width="${3.5 * k}" height="${3.5 * k}" rx="1.5" fill="#f3f1ea" stroke="#b9b4a6" stroke-width="0.8"/>
+            <circle class="mv-ruban-halo" data-i="${i}" cx="${X(cx)}" cy="${Y(cy)}" r="${r * k}" fill="#000" opacity="0" filter="url(#mod-halo)"/>
+            <circle class="mv-ruban-led" data-i="${i}" cx="${X(cx)}" cy="${Y(cy)}" r="${1.35 * k}" fill="#e8e2d6" stroke="#bdb6a8" stroke-width="0.8"/>
+            <rect class="mv-ruban-puce" x="${X(cx - 0.5)}" y="${Y(cy - 0.5)}" width="${k}" height="${k}" fill="#8a7f6a"/>`;
+}
+/** Encoche ronde d'un bord (haut, bas, gauche ou droite), centre (cx, cy) sur le bord, rayon r en mm. */
+function encoche(X, Y, k, cx, cy, r, bord) {
+    const R = r * k, x = X(cx), y = Y(cy), v = bord === 'haut' || bord === 'bas', d = bord === 'haut' || bord === 'gauche' ? -2 : 2;
+    const sens = bord === 'haut' || bord === 'droite' ? 0 : 1;
+    return v ? `<path class="mod-encoche" d="M ${x - R} ${y + d} V ${y} A ${R} ${R} 0 0 ${sens} ${x + R} ${y} V ${y + d} Z"/>
+                <path d="M ${x - R} ${y} A ${R} ${R} 0 0 ${sens} ${x + R} ${y}" fill="none" stroke="${C_MODULE.bord}" stroke-width="1"/>`
+             : `<path class="mod-encoche" d="M ${x + d} ${y - R} H ${x} A ${R} ${R} 0 0 ${sens} ${x} ${y + R} H ${x + d} Z"/>
+                <path d="M ${x} ${y - R} A ${R} ${R} 0 0 ${sens} ${x} ${y + R}" fill="none" stroke="${C_MODULE.bord}" stroke-width="1"/>`;
+}
+const pastille = (X, Y, k, cx, cy) => `<circle cx="${X(cx)}" cy="${Y(cy)}" r="${0.6 * k}" fill="#d9d9d9" stroke="#8b949b" stroke-width="0.8"/>`;
+const circuit = (X, Y, k, l, h) => `<rect x="${X(0)}" y="${Y(0)}" width="${l * k}" height="${h * k}" rx="${0.8 * k}" fill="${C_MODULE.pcb}" stroke="${C_MODULE.bord}" stroke-width="1.2"/>`;
+const boutPrise = (X, Y, k, x0, y0, l, h) => `<rect x="${X(x0)}" y="${Y(y0)}" width="${l * k}" height="${h * k}" rx="2" fill="#ece9e1" stroke="#9c978a" stroke-width="1.2"/>`;
+
+/** LED RGB Grove (WS2813 Mini, Seeed 104020169 ; photos du fabricant, dec. 2026) : circuit 20 x 20 mm, une LED au centre,
+    oreilles a gauche et a droite, encoches en haut et en bas ; prise soudee au dos, pres du bord haut. */
+function dessinLedRgb(x, y) {
+    const k = K_MODULE, X = v => x + v * k, Y = v => y + v * k;
+    const T = (tx, ty, t, taille, ancre) => serigraphie(X, Y, k, tx, ty, t, taille, ancre);
+    return [boutPrise(X, Y, k, 4.6, -2.6, 10.8, 4.0), oreille(X(-0.4), Y(9.9), 1.75 * k), oreille(X(20.4), Y(9.9), 1.75 * k), circuit(X, Y, k, 20, 20),
+        encoche(X, Y, k, 10, 20, 2.5, 'bas'), ...[[1.6, 1.6], [18.4, 1.6], [1.6, 18.4], [18.4, 18.4]].map(([a, b]) => pastille(X, Y, k, a, b)),
+        T(10, 4.6, 'RGB LED', 1.5, 'middle'), T(10, 15.6, 'WS2813 Mini', 1.2, 'middle'),
+        composantCMS(X, Y, k, 6.2, 9.1, 0.8, 1.7), ledWs2813(X, Y, k, 10, 10, 0, 4.6)].join('\n');
+}
+
+/** Baton RGB Grove (10 LED WS2813 Mini, Seeed 104020131 ; photos du fabricant, dec. 2026) : circuit 80 x 10 mm, une oreille
+    a chaque bout, une resistance entre deux LED ; prise soudee au dos, au milieu d'un grand bord (pose ici vers le haut,
+    face a la carte). Les photos ne disent pas de quel bout part la LED n° 1 : a gauche ici, a verifier sur le vrai baton. */
+function dessinBaton(x, y) {
+    const k = K_MODULE, X = v => x + v * k, Y = v => y + v * k;
+    const s = [boutPrise(X, Y, k, 34.0, -2.6, 11.8, 4.0), oreille(X(-0.4), Y(5), 1.6 * k), oreille(X(80.4), Y(5), 1.6 * k), circuit(X, Y, k, 80, 10)];
+    for (let i = 0; i < 10; i++) {
+        const cx = 5.1 + i * 7.75;
+        s.push(composantCMS(X, Y, k, cx - 3.4, 3.2, 0.9, 1.5), composantCMS(X, Y, k, cx - 3.4, 5.6, 0.9, 1.5), ledWs2813(X, Y, k, cx, 5, i, 3.4),
+               serigraphie(X, Y, k, cx, 8.4, String(i + 1), 1.3, 'middle'));
+    }
+    return s.join('\n');
+}
+
+/** LED RGB chainable Grove V2.0 (P9813, Seeed 104020048 ; photos du fabricant, dec. 2026) : circuit 40 x 20 mm, LED ronde
+    diffusante au centre, prises au dos : IN a gauche (CI, DI, VCC, GND de haut en bas), OUT a droite. nb modules : la
+    chaine se replie, un module sur deux tourne d'un demi-tour (OUT face a IN), avec son petit cable. */
+export const NB_CHAINE_DESSINEES = 4;
+const PAS_CHAINE = 25;
+function dessinLedChaine(x, y, nb) {
+    const k = K_MODULE, fils = ['#1b1b1b', '#d63a2f', '#f4f4f4', '#f2c230'], s = [];
+    for (let n = 0; n < nb; n++) {
+        const y0 = y + n * PAS_CHAINE * k, X = v => x + v * k, Y = v => y0 + v * k, tourne = n % 2 === 1;
+        const T = (tx, ty, t, taille, ancre) => serigraphie(X, Y, k, tx, ty, t, taille, ancre);
+        if (n + 1 < nb) {
+            // Cable OUT -> IN du module suivant : meme ordre des fils de haut en bas des deux cotes
+            const bord = tourne ? -1.6 : 41.6, dir = tourne ? -1 : 1;
+            [6.8, 9.0, 11.2, 13.2].forEach((v, i) => s.push(`<path d="M ${X(bord)} ${Y(v)} C ${X(bord + dir * (9 - i * 1.2))} ${Y(v)} ${X(bord + dir * (9 - i * 1.2))} ${Y(v + PAS_CHAINE)} ${X(bord)} ${Y(v + PAS_CHAINE)}"
+                fill="none" stroke="${tourne ? fils[3 - i] : fils[i]}" stroke-width="${0.7 * k}"/>`));
+        }
+        const m = [boutPrise(X, Y, k, -1.6, 4.4, 4.0, 11.2), boutPrise(X, Y, k, 37.6, 4.4, 4.0, 11.2),
+            oreille(X(10), Y(-0.3), 1.6 * k), oreille(X(10), Y(20.3), 1.6 * k), circuit(X, Y, k, 40, 20),
+            encoche(X, Y, k, 30, 0, 2.4, 'haut'), encoche(X, Y, k, 30, 20, 2.4, 'bas'),
+            ...[3.6, 6.2, 13.8, 16.4].flatMap(v => [pastille(X, Y, k, 1.8, v), pastille(X, Y, k, 38.2, v)])];
+        [['CIN', 3.6], ['DIN', 6.2], ['VCC', 13.8], ['GND', 16.4]].forEach(([t, v]) => m.push(T(3.0, v, t, 1.2)));
+        [['GND', 3.6], ['VCC', 6.2], ['DOUT', 13.8], ['COUT', 16.4]].forEach(([t, v]) => m.push(T(37.0, v, t, 1.2, 'end')));
+        m.push(T(20.5, 1.8, 'IN → OUT', 1.3, 'middle'), T(20.5, 17.6, 'Chainable RGB LED v2.0', 1.3, 'middle'));
+        s.push(tourne ? `<g transform="rotate(180 ${X(20)} ${Y(10)})">${m.join('\n')}</g>` : m.join('\n'));
+        const cx = X(tourne ? 19.5 : 20.5), cy = Y(tourne ? 10.4 : 9.6);
+        s.push(`<circle class="mv-ruban-halo" data-i="${n}" cx="${cx}" cy="${cy}" r="${6.4 * k}" fill="#000" opacity="0" filter="url(#mod-halo)"/>
+                <circle class="mv-ruban-led" data-i="${n}" cx="${cx}" cy="${cy}" r="${4.5 * k}" fill="#e8e2d6" stroke="#bdb6a8" stroke-width="0.8"/>
+                <text class="mv-ruban-puce" x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="Inter, Segoe UI, Arial" font-size="${3 * k}" font-weight="700" fill="#4a4538">${n + 1}</text>`);
+    }
+    return s.join('\n');
+}
+
+/** Capteur infrarouge a reflexion Grove v1.2 (RPR-220, Seeed 101020174 ; photos du fabricant, dec. 2026) : circuit
+    20 x 20 mm, capteur noir a deux lentilles en haut, oreilles a gauche et a droite, encoches en haut et en bas ; prise
+    au dos, au bord bas. Un clic sur le capteur place ou retire une surface claire (anneau vert : allumerPir). */
+function dessinInfrarouge(x, y) {
+    const k = K_MODULE, X = v => x + v * k, Y = v => y + v * k;
+    const T = (tx, ty, t, taille, ancre, rot) => serigraphie(X, Y, k, tx, ty, t, taille, ancre, rot);
+    return [boutPrise(X, Y, k, 4.6, 18.6, 10.8, 4.0), oreille(X(-0.4), Y(9.8), 1.75 * k), oreille(X(20.4), Y(9.8), 1.75 * k), circuit(X, Y, k, 20, 20),
+        encoche(X, Y, k, 10.2, 0, 2.2, 'haut'), T(3.6, 9, 'Infrared Reflective', 1.35, 'middle', 90), T(1.7, 7.4, 'Sensor v1.2', 1.35, 'middle', 90), T(15.2, 5.2, 'S1', 1.3),
+        ...[7.1, 9.0, 11.1, 13.1].map(v => pastille(X, Y, k, v, 16.4)), T(10.1, 14.2, 'SIG NC VCC GND', 1.0, 'middle'),
+        ...[[1.8, 18.2], [18.2, 18.2]].map(([a, b]) => pastille(X, Y, k, a, b)),
+        `<g class="mv-appui"><title>Cliquez pour placer une surface claire devant le capteur (un autre clic la retire).</title>
+           <rect class="mv-anneau" x="${X(5.4)}" y="${Y(2.0)}" width="${9.2 * k}" height="${7.4 * k}" rx="4" fill="none" stroke="#4caa3c" stroke-width="4" opacity="0"/>
+           <path d="M ${X(6.4)} ${Y(3.0)} H ${X(12.6)} L ${X(13.6)} ${Y(4.0)} V ${Y(8.4)} H ${X(6.4)} Z" fill="#161616" stroke="#3a3a3a" stroke-width="1"/>
+           ${[8.3, 11.6].map(v => `<circle cx="${X(v)}" cy="${Y(5.8)}" r="${1.05 * k}" fill="#05070d" stroke="#3f4654" stroke-width="1"/><circle cx="${X(v - 0.3)}" cy="${Y(5.5)}" r="${0.3 * k}" fill="#8fa3c8"/>`).join('')}
+         </g>`].join('\n');
+}
+
 /** Allume en direct les LED du ruban dessine : couleurs[i] = couleur CSS de la LED i, ou '' si eteinte. */
 export function allumerRuban(g, couleurs) {
     g.querySelectorAll('.mv-ruban-led').forEach(led => {
@@ -1905,6 +1999,19 @@ export const DESSINS_MODULES = {
     // Afficheur (jamais tourne) : prise sous le circuit au bord droit, GND en haut ... CLK en bas (fils CLK, DIO, VCC, GND)
     '4d': { largeur: 40, hauteur: 20, afficheur: true, connecteur: { x: 43.6, y: 9.5, sens: 'droite', contacts: [12.5, 10.5, 8.5, 6.5] },
            dessin: (x, y) => dessinQuatreDigits(x, y) },
+    // LED RGB : prise au dos, bord haut ; vue de face, GND a gauche et SIG a droite
+    ledrgb: { largeur: 20, hauteur: 20, deborde: 2.6, connecteur: { x: 10.0, y: -2.6, sens: 'haut', contacts: [13.0, 11.0, 9.0, 6.9] },
+           dessin: (x, y) => dessinLedRgb(x, y) },
+    // Baton de 10 LED (jamais tourne) : prise au dos, bord haut ; vue de face, SIG a droite
+    baton: { largeur: 80, hauteur: 10, deborde: 2.6, afficheur: true, connecteur: { x: 39.9, y: -2.6, sens: 'haut', contacts: [43.0, 41.0, 38.9, 36.8] },
+           dessin: (x, y) => dessinBaton(x, y) },
+    // LED chainables : hauteur selon leur nombre (m.nb) ; prise IN de la premiere a gauche (fils CI, DI, VCC, GND)
+    ledchaine: { taille: m => ({ largeur: 40, hauteur: 20 + (m.nb - 1) * PAS_CHAINE, deborde: m.nb > 1 ? 9 : 2 }),
+           connecteur: { x: -1.6, y: 10.0, sens: 'gauche', contacts: [6.8, 9.0, 11.2, 13.2] },
+           dessin: (x, y, m) => dessinLedChaine(x, y, m.nb) },
+    // Capteur infrarouge : prise au dos, bord bas, SIG a gauche
+    infrarouge: { largeur: 20, hauteur: 20, deborde: 2.6, connecteur: { x: 10.1, y: 22.6, sens: 'bas', contacts: [7.1, 9.0, 11.1, 13.1] },
+           dessin: (x, y) => dessinInfrarouge(x, y) },
     // Ruban : taille selon son nombre de LED (m.nb) ; jamais tourne, fixe au-dessus de la carte ; prise Grove au bout
     // de sa queue de cable, en bas a gauche (fils noir, rouge, blanc, jaune de gauche a droite)
     ruban: { afficheur: true, fixe: true,

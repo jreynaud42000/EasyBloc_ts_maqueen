@@ -2459,7 +2459,7 @@ try {
     }
 
     Blockly.Blocks['grove_ultrason_cm'] = { init: function() {
-        this.appendDummyInput().appendField("distance (cm) sur").appendField(menuBroche(), "BROCHE");
+        this.appendDummyInput().appendField("distance mesurée (cm) sur").appendField(menuBroche(), "BROCHE");
         this.setOutput(true, "Number");
         this.setColour(COULEUR_GROVE);
     }};
@@ -2469,7 +2469,7 @@ try {
     };
 
     Blockly.Blocks['grove_ultrason_pouces'] = { init: function() {
-        this.appendDummyInput().appendField("distance (pouces) sur").appendField(menuBroche(), "BROCHE");
+        this.appendDummyInput().appendField("distance mesurée (pouces) sur").appendField(menuBroche(), "BROCHE");
         this.setOutput(true, "Number");
         this.setColour(COULEUR_GROVE);
     }};
@@ -4844,6 +4844,179 @@ try {
                (P.valueToCode(block, 'LED', P.ORDER_NONE) || '1') + ', ' + block.getFieldValue('ETAT') + ')\n';
     };
 
+    // --- LED RGB WS2813 Mini (Grove, 1 LED), baton de 10 LED WS2813 Mini et LED RGB chainable P9813 (dec. 2026) ---
+    //
+    // WS2813 : meme protocole que le ruban (module neopixel), un seul fil de signal (jaune). Chaque module a sa broche :
+    // plusieurs peuvent servir ensemble, avec le ruban. P9813 : deux fils, horloge CI (jaune) et donnees DI (blanc) ;
+    // une trame de 32 zeros, puis par LED 11 + les 2 bits forts inverses de bleu, vert, rouge, puis bleu, vert, rouge.
+
+    function piloteRvb() {
+        pilote('rvb', [
+            '# Couleur composee : rouge, vert et bleu de 0 a 255.',
+            'def _grove_rvb(rouge, vert, bleu):',
+            '    r, v, b = [max(0, min(255, int(x))) for x in (rouge, vert, bleu)]',
+            '    return (r << 16) + (v << 8) + b',
+        ]);
+    }
+
+    function piloteLedsRgb() {
+        importerMicrobit();
+        importerModule('neopixel');
+        piloteRegistre();
+        pilote('ledsrgb', [
+            '# numero : 0 = toutes les LED, sinon de 1 a nombre.',
+            'def _grove_ws2813(broche, nombre, numero, couleur):',
+            '    leds = _grove_obj("ws2813" + str(id(broche)), lambda: neopixel.NeoPixel(broche, nombre))',
+            '    for i in range(nombre):',
+            '        if numero == 0 or i == numero - 1:',
+            '            leds[i] = ((couleur >> 16) & 255, (couleur >> 8) & 255, couleur & 255)',
+            '    leds.show()',
+            '',
+            'def _grove_led_rgb(broche, couleur):',
+            '    _grove_ws2813(broche, 1, 0, couleur)',
+            '',
+            'def _grove_led_rgb_eteindre(broche):',
+            '    _grove_ws2813(broche, 1, 0, 0)',
+            '',
+            'def _grove_baton(broche, couleur):',
+            '    _grove_ws2813(broche, 10, 0, couleur)',
+            '',
+            'def _grove_baton_led(broche, numero, couleur):',
+            '    if 1 <= int(numero) <= 10:',
+            '        _grove_ws2813(broche, 10, int(numero), couleur)',
+            '',
+            'def _grove_baton_eteindre(broche):',
+            '    _grove_ws2813(broche, 10, 0, 0)',
+        ]);
+    }
+
+    function piloteChaineRgb() {
+        importerMicrobit();
+        piloteRegistre();
+        pilote('chainergb', [
+            'class _ChaineRGB:',
+            '    def __init__(self, horloge, donnee):',
+            '        self.h = horloge',
+            '        self.d = donnee',
+            '        self.leds = []',
+            '',
+            '    def _octet(self, valeur):',
+            '        for i in range(8):',
+            '            self.h.write_digital(0)',
+            '            self.d.write_digital((valeur >> (7 - i)) & 1)',
+            '            self.h.write_digital(1)',
+            '',
+            '    def _afficher(self, leds):',
+            '        for i in range(4):',
+            '            self._octet(0)',
+            '        for c in leds:',
+            '            r, v, b = (c >> 16) & 255, (c >> 8) & 255, c & 255',
+            '            self._octet(0xC0 | ((255 - b) >> 6) << 4 | ((255 - v) >> 6) << 2 | ((255 - r) >> 6))',
+            '            self._octet(b)',
+            '            self._octet(v)',
+            '            self._octet(r)',
+            '        for i in range(4):',
+            '            self._octet(0)',
+            '',
+            '    # numero 1 : la LED branchee sur la carte ; la chaine va jusqu\'au plus grand numero utilise.',
+            '    def led(self, numero, couleur):',
+            '        numero = int(numero)',
+            '        if 1 <= numero <= 50:',
+            '            while len(self.leds) < numero:',
+            '                self.leds.append(0)',
+            '            self.leds[numero - 1] = couleur',
+            '            self._afficher(self.leds)',
+            '',
+            '    def eteindre(self):',
+            '        self.leds = [0] * len(self.leds)',
+            '        self._afficher([0] * max(10, len(self.leds)))',
+            '',
+            'def _grove_chaine(horloge, donnee):',
+            '    return _grove_obj("chaine" + str(id(horloge)), lambda: _ChaineRGB(horloge, donnee))',
+        ]);
+    }
+
+    const VERT_RVB = window.LANGUE === 'en' ? 'G' : 'V';
+    /** Un bloc « allumer » : couleur du menu, ou R V B composes. entete(bloc) pose la broche et le numero. */
+    function blocLedRgb(type, entete, appel, avecRvb, infobulle) {
+        Blockly.Blocks[type] = { init: function() {
+            entete(this, avecRvb ? 'en R' : 'en');
+            if (avecRvb) {
+                this.appendValueInput('R').setCheck('Number');
+                this.appendValueInput('V').setCheck('Number').appendField(VERT_RVB);
+                this.appendValueInput('B').setCheck('Number').appendField('B');
+            } else this.appendDummyInput().appendField(menuCouleur(), 'COULEUR');
+            this.setInputsInline(true);
+            this.setPreviousStatement(true, null);
+            this.setNextStatement(true, null);
+            this.setColour(COULEUR_GROVE);
+            this.setTooltip(infobulle);
+        }};
+        P.forBlock[type] = function(block) {
+            const v = nom => P.valueToCode(block, nom, P.ORDER_NONE) || '0';
+            if (avecRvb) piloteRvb();
+            return appel(block, avecRvb ? '_grove_rvb(' + v('R') + ', ' + v('V') + ', ' + v('B') + ')' : block.getFieldValue('COULEUR'));
+        };
+    }
+    function blocEteindreRgb(type, texte, champ, nomChamp, appel, infobulle) {
+        Blockly.Blocks[type] = { init: function() {
+            this.appendDummyInput().appendField(texte).appendField(champ(), nomChamp).appendField(': éteindre');
+            this.setPreviousStatement(true, null);
+            this.setNextStatement(true, null);
+            this.setColour(COULEUR_GROVE);
+            this.setTooltip(infobulle);
+        }};
+        P.forBlock[type] = appel;
+    }
+    const numeroLed = block => P.valueToCode(block, 'LED', P.ORDER_NONE) || '1';
+
+    const enteteLedRgb = (b, en) => b.appendDummyInput().appendField('LED RGB sur').appendField(menuBroche(), 'BROCHE').appendField(': allumer ' + en);
+    const appelLedRgb = (b, c) => { piloteLedsRgb(); return '_grove_led_rgb(' + b.getFieldValue('BROCHE') + ', ' + c + ')\n'; };
+    blocLedRgb('grove_ledrgb_couleur', enteteLedRgb, appelLedRgb, false, 'Allume la LED RGB Grove (WS2813 Mini) dans la couleur choisie.');
+    blocLedRgb('grove_ledrgb_rvb', enteteLedRgb, appelLedRgb, true, 'Allume la LED RGB Grove avec une couleur composée : rouge, vert et bleu, de 0 à 255.');
+    blocEteindreRgb('grove_ledrgb_eteindre', 'LED RGB sur', menuBroche, 'BROCHE',
+        b => { piloteLedsRgb(); return '_grove_led_rgb_eteindre(' + b.getFieldValue('BROCHE') + ')\n'; }, 'Éteint la LED RGB Grove.');
+
+    const enteteBaton = (b, en) => b.appendDummyInput().appendField('bâton RGB sur').appendField(menuBroche(), 'BROCHE').appendField(': tout allumer ' + en);
+    const appelBaton = (b, c) => { piloteLedsRgb(); return '_grove_baton(' + b.getFieldValue('BROCHE') + ', ' + c + ')\n'; };
+    const enteteBatonLed = (b, en) => { b.appendValueInput('LED').setCheck('Number').appendField('bâton RGB sur').appendField(menuBroche(), 'BROCHE').appendField(': LED n°');
+                                        b.appendDummyInput().appendField(en); };
+    const appelBatonLed = (b, c) => { piloteLedsRgb(); return '_grove_baton_led(' + b.getFieldValue('BROCHE') + ', ' + numeroLed(b) + ', ' + c + ')\n'; };
+    blocLedRgb('grove_baton_couleur', enteteBaton, appelBaton, false, 'Allume les 10 LED du bâton RGB Grove dans la couleur choisie.');
+    blocLedRgb('grove_baton_led', enteteBatonLed, appelBatonLed, false, 'Allume une seule LED du bâton (de 1 à 10), sans toucher aux autres. Couleur « noir » : LED éteinte.');
+    blocLedRgb('grove_baton_rvb', enteteBaton, appelBaton, true, 'Allume les 10 LED du bâton avec une couleur composée : rouge, vert et bleu, de 0 à 255.');
+    blocLedRgb('grove_baton_led_rvb', enteteBatonLed, appelBatonLed, true, 'Allume une seule LED du bâton (de 1 à 10) avec une couleur composée : rouge, vert et bleu, de 0 à 255.');
+    blocEteindreRgb('grove_baton_eteindre', 'bâton RGB sur', menuBroche, 'BROCHE',
+        b => { piloteLedsRgb(); return '_grove_baton_eteindre(' + b.getFieldValue('BROCHE') + ')\n'; }, 'Éteint les 10 LED du bâton RGB Grove.');
+
+    const enteteChaine = (b, en) => { b.appendValueInput('LED').setCheck('Number').appendField('LED chaînable sur').appendField(champPortGrove(), 'PORT').appendField(': LED n°');
+                                      b.appendDummyInput().appendField(en); };
+    const appelChaine = (b, c) => { piloteChaineRgb(); return '_grove_chaine(' + b.getFieldValue('PORT') + ').led(' + numeroLed(b) + ', ' + c + ')\n'; };
+    blocLedRgb('grove_chaine_couleur', enteteChaine, appelChaine, false, 'Allume une LED RGB chaînable Grove. La n° 1 est branchée sur la carte, la n° 2 sur la sortie OUT de la n° 1, et ainsi de suite.');
+    blocLedRgb('grove_chaine_rvb', enteteChaine, appelChaine, true, 'Allume une LED RGB chaînable Grove avec une couleur composée : rouge, vert et bleu, de 0 à 255.');
+    blocEteindreRgb('grove_chaine_eteindre', 'LED chaînable sur', champPortGrove, 'PORT',
+        b => { piloteChaineRgb(); return '_grove_chaine(' + b.getFieldValue('PORT') + ').eteindre()\n'; }, 'Éteint toutes les LED RGB de la chaîne.');
+
+    // --- Capteur infrarouge a reflexion (Grove Infrared Reflective Sensor v1.2, RPR-220 ; dec. 2026) ---
+    // Sortie numerique : niveau bas (0) quand la surface renvoie la lumiere, haut (1) si elle est sombre ou absente.
+
+    Blockly.Blocks['grove_infrarouge_surface'] = { init: function() {
+        this.appendDummyInput().appendField('capteur infrarouge sur').appendField(menuBroche(), 'BROCHE').appendField(': surface')
+            .appendField(new Blockly.FieldDropdown([['claire', '0'], ['sombre ou absente', '1']]), 'SURFACE');
+        this.setOutput(true, 'Boolean');
+        this.setColour(COULEUR_GROVE);
+        this.setTooltip('Vrai quand la surface devant le capteur (de 4 à 15 mm) est celle choisie. Le potentiomètre du module règle la sensibilité.');
+    }};
+    P.forBlock['grove_infrarouge_surface'] = function(block) {
+        importerMicrobit();
+        pilote('infrarouge', [
+            '# 0 : surface claire (elle renvoie la lumiere) ; 1 : surface sombre ou absente.',
+            'def _grove_infrarouge(broche, surface):',
+            '    return broche.read_digital() == surface',
+        ]);
+        return ['_grove_infrarouge(' + block.getFieldValue('BROCHE') + ', ' + block.getFieldValue('SURFACE') + ')', P.ORDER_FUNCTION_CALL];
+    };
+
     // --- Pression et temperature (Grove Barometer BMP280, I2C 0x77) ---
     //
     // Formules de compensation en virgule flottante de la fiche technique Bosch (BMP280, §8.1).
@@ -5358,7 +5531,7 @@ try {
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_GROVE);
-        this.setTooltip("AHT20 ou DHT20 : même puce, adresse I²C 0x38. Facultatif.");
+        this.setTooltip("Capteur DHT20, adresse I²C 0x38. Facultatif.");
     }};
     P.forBlock['grove_th_init'] = function(block) {
         piloteTempHum();
@@ -5654,7 +5827,7 @@ try {
             this.setColour(COULEUR_GROVE);
             this.setTooltip("Facultatif : sans ce bloc, le " + nomCapteur + " est pris sur P1. " +
                 "Sur micro:bit V2, lecture expérimentale : -1 si la mesure échoue (voir readme.txt §7). " +
-                "L'AHT20/DHT20 (I²C) reste le plus fiable.");
+                "Le DHT20 (I²C) reste le plus fiable.");
         }};
         P.forBlock[type] = function(block) {
             piloteDht();
@@ -5673,7 +5846,7 @@ try {
             this.setColour(COULEUR_GROVE);
             this.setTooltip("Mesure du capteur (une mesure par seconde au plus pour le DHT11, toutes les 2 s pour le DHT22). " +
                 "Sur micro:bit V2, lecture expérimentale : -1 si la mesure échoue, jamais une valeur fausse. " +
-                "L'AHT20/DHT20 (module I²C) reste le plus fiable.");
+                "Le DHT20 (module I²C) reste le plus fiable.");
         }};
         P.forBlock[type] = function(block) {
             piloteDht();
@@ -8691,6 +8864,20 @@ try {
               { "kind": "label", "text": "Bargraphe", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_barre_niveau", "inputs": { "NIVEAU": { "shadow": { "type": "math_number", "fields": { "NUM": "5" } } } } },
               { "kind": "block", "type": "grove_barre_led", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
+              { "kind": "label", "text": "LED RGB (WS2813 Mini)", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "grove_ledrgb_couleur" },
+              { "kind": "block", "type": "grove_ledrgb_rvb", "inputs": { "R": { "shadow": { "type": "math_number", "fields": { "NUM": "255" } } }, "V": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "block", "type": "grove_ledrgb_eteindre" },
+              { "kind": "label", "text": "Bâton RGB (10 LED WS2813 Mini)", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "grove_baton_couleur" },
+              { "kind": "block", "type": "grove_baton_led", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
+              { "kind": "block", "type": "grove_baton_rvb", "inputs": { "R": { "shadow": { "type": "math_number", "fields": { "NUM": "255" } } }, "V": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "block", "type": "grove_baton_led_rvb", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } }, "R": { "shadow": { "type": "math_number", "fields": { "NUM": "255" } } }, "V": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "block", "type": "grove_baton_eteindre" },
+              { "kind": "label", "text": "LED RGB chaînable (P9813)", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "grove_chaine_couleur", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
+              { "kind": "block", "type": "grove_chaine_rvb", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } }, "R": { "shadow": { "type": "math_number", "fields": { "NUM": "255" } } }, "V": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "block", "type": "grove_chaine_eteindre" },
               { "kind": "label", "text": "Ruban RGB (WS2813)", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_ruban_definir" },
               { "kind": "block", "type": "grove_ruban_couleur" },
@@ -8781,10 +8968,11 @@ try {
             // Un titre par module, comme « Environnement » (dec. 2026, demande de l'utilisateur).
             "kind": "category", "name": "Capteurs de distance", "colour": String(COULEUR_GROVE),
             "contents": [
-              { "kind": "label", "text": "Ultrason", "web-class": "groupe-flyout" },
+              { "kind": "label", "text": "Ultrasons", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_ultrason_cm" },
               { "kind": "block", "type": "grove_ultrason_pouces" },
-
+              { "kind": "label", "text": "Infrarouge réfléchi", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "grove_infrarouge_surface" }
               ]
             },
             {
@@ -8828,8 +9016,8 @@ try {
             "kind": "category", "name": "Capteur de gestes", "colour": String(COULEUR_GROVE),
             "contents": [
               { "kind": "block", "type": "grove_gestes_init" },
-              { "kind": "block", "type": "grove_gestes_est" },
               { "kind": "block", "type": "grove_gestes_lire" },
+              { "kind": "block", "type": "grove_gestes_est" },
 
               ]
             },
@@ -11895,6 +12083,18 @@ try {
             "niveau indiqué, de 0 (toutes éteintes) à 10 (toutes allumées). Pratique pour montrer une mesure, par exemple la " +
             "lumière divisée par 100. Choisir le port Grove où le bargraphe est branché (deux broches).",
         grove_barre_led: "Allume ou éteint une seule LED du bargraphe Grove, numérotée de 1 à 10, sans toucher aux autres.",
+        grove_ledrgb_couleur: "Allume la LED RGB Grove (une LED WS2813 Mini) dans la couleur choisie.",
+        grove_ledrgb_rvb: "Allume la LED RGB Grove avec une couleur composée de rouge, vert et bleu, chacun de 0 à 255.",
+        grove_ledrgb_eteindre: "Éteint la LED RGB Grove branchée sur la broche choisie.",
+        grove_baton_couleur: "Allume les 10 LED du bâton RGB Grove, toutes dans la même couleur.",
+        grove_baton_led: "Allume une seule LED du bâton RGB Grove, numérotée de 1 à 10, sans toucher aux autres.",
+        grove_baton_rvb: "Allume les 10 LED du bâton avec une couleur composée de rouge, vert et bleu, chacun de 0 à 255.",
+        grove_baton_led_rvb: "Allume une seule LED du bâton, numérotée de 1 à 10, avec une couleur composée de rouge, vert et bleu, chacun de 0 à 255.",
+        grove_baton_eteindre: "Éteint les 10 LED du bâton RGB Grove.",
+        grove_chaine_couleur: "Allume une LED RGB chaînable Grove. La LED n° 1 est branchée sur la carte ; la n° 2 se branche sur la sortie OUT de la n° 1, et ainsi de suite.",
+        grove_chaine_rvb: "Allume une LED RGB chaînable Grove, choisie par son numéro, avec une couleur composée de rouge, vert et bleu, chacun de 0 à 255.",
+        grove_chaine_eteindre: "Éteint toutes les LED RGB de la chaîne branchée sur le port choisi.",
+        grove_infrarouge_surface: "Vrai quand la surface devant le capteur infrarouge Grove est claire (elle renvoie la lumière), ou bien sombre ou absente, selon le choix. Distance : de 4 à 15 mm.",
         grove_bmp280: "Mesure du capteur Grove BMP280 (port I²C) : pression de l'air en hectopascals (environ 1013 hPa au " +
             "niveau de la mer), température en °C, ou altitude estimée en mètres d'après la pression. Dans le simulateur : " +
             "curseurs « Pression » et « Température » du panneau Grove.",
@@ -12347,6 +12547,28 @@ try {
     exemple(['grove_ultrason_pouces'], 'Distance en pouces',
         "Affiche chaque seconde la distance mesurée par le capteur branché sur P0.",
         exMesure(exB('grove_ultrason_pouces', { BROCHE: 'pin0' })));
+    exemple(['grove_ledrgb_couleur', 'grove_ledrgb_eteindre'], 'LED RGB qui clignote', "La LED RGB (P0) s'allume en bleu une seconde, puis s'éteint une seconde.",
+        [exLoop(exB('grove_ledrgb_couleur', { BROCHE: 'pin0', COULEUR: '0x0000FF' }), exWait(1), exB('grove_ledrgb_eteindre', { BROCHE: 'pin0' }), exWait(1))]);
+    exemple(['grove_ledrgb_rvb'], 'Une couleur turquoise', "La LED RGB (P0) mélange le vert et le bleu.",
+        [exStart(exB('grove_ledrgb_rvb', { BROCHE: 'pin0' }, { R: exN(0), V: exN(200), B: exN(150) }))]);
+    exemple(['grove_baton_couleur', 'grove_baton_eteindre'], 'Bâton vert, puis éteint', "Les 10 LED du bâton (P1) s'allument en vert deux secondes, puis s'éteignent.",
+        [exStart(exB('grove_baton_couleur', { BROCHE: 'pin1', COULEUR: '0x00FF00' }), exWait(2), exB('grove_baton_eteindre', { BROCHE: 'pin1' }))]);
+    exemple(['grove_baton_led'], 'Les deux bouts du bâton', "La première LED du bâton (P1) est rouge, la dernière est bleue.",
+        [exStart(exB('grove_baton_led', { BROCHE: 'pin1', COULEUR: '0xFF0000' }, { LED: exN(1) }),
+                 exB('grove_baton_led', { BROCHE: 'pin1', COULEUR: '0x0000FF' }, { LED: exN(10) }))]);
+    exemple(['grove_baton_rvb'], 'Une lumière douce', "Les 10 LED du bâton (P1) donnent un orange peu lumineux.",
+        [exStart(exB('grove_baton_rvb', { BROCHE: 'pin1' }, { R: exN(60), V: exN(25), B: exN(0) }))]);
+    exemple(['grove_baton_led_rvb'], 'Une LED en violet', "La LED n° 5 du bâton (P1) prend une couleur violette.",
+        [exStart(exB('grove_baton_led_rvb', { BROCHE: 'pin1' }, { LED: exN(5), R: exN(120), V: exN(0), B: exN(160) }))]);
+    exemple(['grove_chaine_couleur', 'grove_chaine_eteindre'], 'Deux LED chaînées', "Sur le port P0 / P14, la LED n° 1 est rouge et la n° 2 est verte ; tout s'éteint après deux secondes.",
+        [exStart(exB('grove_chaine_couleur', { PORT: 'pin0, pin14', COULEUR: '0xFF0000' }, { LED: exN(1) }),
+                 exB('grove_chaine_couleur', { PORT: 'pin0, pin14', COULEUR: '0x00FF00' }, { LED: exN(2) }),
+                 exWait(2), exB('grove_chaine_eteindre', { PORT: 'pin0, pin14' }))]);
+    exemple(['grove_chaine_rvb'], 'Une couleur rose', "La LED n° 1 de la chaîne (port P0 / P14) prend une couleur rose.",
+        [exStart(exB('grove_chaine_rvb', { PORT: 'pin0, pin14' }, { LED: exN(1), R: exN(255), V: exN(60), B: exN(120) }))]);
+    exemple(['grove_infrarouge_surface'], 'Feuille devant le capteur', "Un cœur s'affiche tant qu'une surface claire est devant le capteur infrarouge (P0) ; sinon, l'écran est vide.",
+        [exLoop(Object.assign(exB('controls_if', null, { IF0: exV(exB('grove_infrarouge_surface', { BROCHE: 'pin0', SURFACE: '0' })),
+            DO0: exDans(exIcone('HEART')), ELSE: exDans(exClear()) }), { extraState: { hasElse: true } }))]);
     exemple(['grove_joystick_direction'], 'Joystick vers le haut',
         "Un visage heureux s'affiche quand le joystick (axes sur P0 et P1) est poussé vers le haut.",
         [exLoop(exSi(exB('grove_joystick_direction', { X: 'pin0', Y: 'pin1', DIRECTION: 'haut' }), exIcone('HAPPY')))]);
@@ -14279,6 +14501,11 @@ try {
                 [0, 1].includes(Number(valeurConstante(noeud.args[1])))) {
                 return { type: 'grove_inter_etat', fields: { BROCHE: identifiantNom(noeud.args[0]), POSITION: String(valeurConstante(noeud.args[1])) } };
             }
+            // _grove_infrarouge(pinX, 0 ou 1) : capteur infrarouge a reflexion.
+            if (nomFonction === '_grove_infrarouge' && noeud.args.length === 2 && identifiantNom(noeud.args[0]) !== undefined &&
+                [0, 1].includes(valeurConstante(noeud.args[1]))) {
+                return { type: 'grove_infrarouge_surface', fields: { BROCHE: identifiantNom(noeud.args[0]), SURFACE: String(valeurConstante(noeud.args[1])) } };
+            }
             // _grove_bouton(pinX), _grove_pir(pinX), _grove_distance_cm(pinX)... : une broche nue.
             const SUR_BROCHE = { '_grove_bouton': 'grove_bouton_appuye', '_grove_pir': 'grove_pir',
                                  '_grove_coeur_bpm': 'grove_coeur_bpm', '_grove_coeur_battement': 'grove_coeur_battement',
@@ -14422,6 +14649,34 @@ try {
             appel.args[0]._type === 'Attribute' && appel.args[0].value._type === 'Name' &&
             appel.args[0].value.id === appel.func.value.id && appel.args[0].attr === 'CAPACITIVE') {
             return { bloc: null, consommees: 1 };
+        }
+
+        // ---- LED RGB WS2813, baton de 10 LED et LED chainables (dec. 2026). Couleur du menu, ou _grove_rvb(r, v, b). ----
+        const couleurRgb = (noeud, menu, compose, fields, inputs) => {
+            const choix = COULEURS_GROVE.find(([, hex]) => Number(hex) === valeurConstante(noeud));
+            if (choix) return { bloc: { type: menu, fields: Object.assign({ COULEUR: choix[1] }, fields), inputs }, consommees: 1 };
+            if (!estAppel(noeud, '_grove_rvb') || noeud.args.length !== 3) return null;
+            const rvb = {};
+            ['R', 'V', 'B'].forEach((n, k) => { rvb[n] = { block: reconstruireExpression(noeud.args[k]) }; });
+            return { bloc: { type: compose, fields, inputs: Object.assign(rvb, inputs) }, consommees: 1 };
+        };
+        if (appel._type === 'Call' && appel.func._type === 'Name' && appel.args.length && identifiantNom(appel.args[0]) !== undefined) {
+            const f = appel.func.id, a = appel.args, fields = { BROCHE: identifiantNom(a[0]) };
+            let bloc = null;
+            if (f === '_grove_led_rgb' && a.length === 2) bloc = couleurRgb(a[1], 'grove_ledrgb_couleur', 'grove_ledrgb_rvb', fields, {});
+            if (f === '_grove_baton' && a.length === 2) bloc = couleurRgb(a[1], 'grove_baton_couleur', 'grove_baton_rvb', fields, {});
+            if (f === '_grove_baton_led' && a.length === 3) bloc = couleurRgb(a[2], 'grove_baton_led', 'grove_baton_led_rvb', fields, { LED: { block: reconstruireExpression(a[1]) } });
+            if (f === '_grove_led_rgb_eteindre' && a.length === 1) bloc = { bloc: { type: 'grove_ledrgb_eteindre', fields }, consommees: 1 };
+            if (f === '_grove_baton_eteindre' && a.length === 1) bloc = { bloc: { type: 'grove_baton_eteindre', fields }, consommees: 1 };
+            if (bloc) return bloc;
+        }
+        const mc = appelMethodeGrove(appel, '_grove_chaine');
+        if (mc && mc[2].length === 2 && mc[2].every(n => identifiantNom(n) !== undefined)) {
+            const fields = { PORT: mc[2].map(identifiantNom).join(', ') };
+            if (mc[0] === 'eteindre' && !mc[1].length) return { bloc: { type: 'grove_chaine_eteindre', fields }, consommees: 1 };
+            const bloc = mc[0] === 'led' && mc[1].length === 2 &&
+                couleurRgb(mc[1][1], 'grove_chaine_couleur', 'grove_chaine_rvb', fields, { LED: { block: reconstruireExpression(mc[1][0]) } });
+            if (bloc) return bloc;
         }
 
         // ---- Deuxieme lot Grove : barre de LED, horloge, pilote 16 servos ----
@@ -15018,6 +15273,8 @@ try {
      * fonction dont ils ont besoin n'est pas regenere (dec. 2026, trouve par la relecture avant envoi).
      */
     function relectureIncomplete(origine) {
+        // Retour a la ligne dans un texte : aucun bloc ne le garde, le programme reste en texte
+        if (window.workspace.getAllBlocks(false).some(b => b.type === 'text' && /[\r\n]/.test(b.getFieldValue('TEXT')))) return true;
         if (!window.workspace.getAllBlocks(false).some(b => b.type === 'code_brut' || b.type === 'expression_brute')) return false;
         const refait = genererCodeDepuisBlocs();
         if (!JSON.parse(window.analyserCodePython(retirerPilotes(refait))).ok) return true;
@@ -15028,7 +15285,7 @@ try {
                 let m;
                 if ((m = /^\s*from\s+(\S+)\s+import\s+(.+)/.exec(l))) m[2].split(',').forEach(x => n.add(x.trim() === '*' ? '*' + m[1] : x.trim().split(/\s+as\s+/).pop()));
                 else if ((m = /^\s*import\s+(.+)/.exec(l))) m[1].split(',').forEach(x => n.add(x.trim().split(/\s+as\s+/).pop()));
-                else if ((m = /^(?:def|class)\s+(\w+)/.exec(l)) || (m = /^(\w+)\s*[=.]/.exec(l))) n.add(m[1]);
+                else if ((m = /^(?:def|class)\s+(\w+)/.exec(l)) || (m = /^(\w+)\s*=(?!=)/.exec(l))) n.add(m[1]);
             }
             return n;
         };
@@ -15531,6 +15788,12 @@ try {
 
     /** Demande une remise à zéro de la carte depuis le programme (bloc reset()). */
     window.simu_resetCarte = function() { window.simuQueue.push({ type: 'reset' }); };
+    /** Matrice eteinte tout de suite, au lancement : une vraie carte redemarre LED eteintes. */
+    window.simu_eteindreMatrice = function() {
+        leds.forEach(led => led.classList.remove('on'));
+        const texte = document.getElementById('led-text-container');
+        if (texte) texte.style.display = 'none';
+    };
     window.simu_effacerEcran = function() { window.simuQueue.push({ type: 'clear' }); };
     window.simu_afficherPoint = function(x, y, allume) { window.simuQueue.push({ type: 'pixel', index: y * 5 + x, allume: allume }); };
     window.simu_afficherIcone = function(icone) { window.simuQueue.push({ type: 'show', value: icone }); };
@@ -15853,6 +16116,47 @@ try {
     if (listePots) installerCartePot(listePots.querySelector('.pot-reglage'));
     // Lu par le montage (montage.js) : chaque potentiometre dessine lit et regle sa broche.
     window.potentiometres = { valeur: valeurPot, regler: reglerPot, texte: nom => textePot(valeurPot(nom)), majCartes: majCartesPots };
+    // LED RGB WS2813, baton et LED chainables (dec. 2026) : une ligne par module, cle « genre|P0 » (lue par montage.js).
+    const zoneLedsRgb = document.getElementById('grove-ledsrgb');
+    const NOMS_LEDS_RGB = { ledrgb: 'LED RGB', baton: 'Bâton RGB', ledchaine: 'LED RGB chaînable' };
+    let etatLedsRgb = {};
+    function dessinerLedsRgb() {
+        if (!zoneLedsRgb) return;
+        const cles = Object.keys(etatLedsRgb).sort();
+        zoneLedsRgb.innerHTML = cles.length ? cles.map(cle => {
+            const [genre, broche] = cle.split('|');
+            return '<div class="ledsrgb-module" data-cle="' + cle + '"><span class="led-nom">' + NOMS_LEDS_RGB[genre] + '</span> <span class="led-nom">' + broche + '</span>' +
+                '<span class="ledsrgb-leds">' + etatLedsRgb[cle].map((c, i) => '<span class="grove-led" title="LED n° ' + (i + 1) + '" data-couleur="' +
+                    (c === '000000' ? '' : '#' + c) + '"' + (c === '000000' ? '' : ' style="background:#' + c + ';box-shadow:0 0 6px #' + c + '"') + '></span>').join('') + '</span></div>';
+        }).join('') : '<span class="grove-vide">aucun</span>';
+    }
+    window.simu_ledsRgb = function(cle, couleurs) {
+        window.simuQueue.push({ type: 'ledsRgb', cle: String(cle), couleurs: String(couleurs) });
+    };
+    // Capteurs infrarouges a reflexion (dec. 2026) : une case par broche utilisee (deux capteurs pour suivre une ligne).
+    const zoneInfrarouges = document.getElementById('grove-infrarouges');
+    const surfacesClaires = {};
+    function majInfrarouges() {
+        if (!zoneInfrarouges) return;
+        const broches = [...new Set(window.workspace ? window.workspace.getAllBlocks(false).filter(b => b.type === 'grove_infrarouge_surface')
+            .map(b => 'P' + String(b.getFieldValue('BROCHE')).slice(3)) : [])].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+        if (zoneInfrarouges.dataset.broches === broches.join()) return;
+        zoneInfrarouges.dataset.broches = broches.join();
+        const libelle = window.tr ? window.tr('surface claire devant le capteur') : 'surface claire devant le capteur';
+        zoneInfrarouges.innerHTML = broches.map(b => '<label class="grove-case"><input type="checkbox" data-broche="' + b + '"' +
+            (surfacesClaires[b] ? ' checked' : '') + '> ' + b + ' : ' + libelle + '</label>').join('');
+    }
+    if (zoneInfrarouges) zoneInfrarouges.addEventListener('change', e => { surfacesClaires[e.target.dataset.broche] = e.target.checked; });
+    window.infrarouges = {
+        claire: nom => !!surfacesClaires[nom],
+        basculer: nom => {
+            const c = zoneInfrarouges && zoneInfrarouges.querySelector('[data-broche="' + nom + '"]');
+            if (c) { c.checked = !c.checked; c.dispatchEvent(new Event('change', { bubbles: true })); }
+        },
+    };
+    /** Niveau de la sortie du capteur, comme sur la carte : 0 devant une surface claire, 1 sinon. */
+    window.simu_infrarouge = nom => (surfacesClaires[String(nom)] ? 0 : 1);
+
     // Premier lot Grove : commandes et zones d'affichage du panneau.
     const boutonPoussoirGrove = document.getElementById('grove-bouton-appui');
     const caseBoutonPoussoir = document.getElementById('grove-bouton-maintenu');
@@ -16452,6 +16756,8 @@ try {
     const SECTIONS_GROVE = [
         ['grove-sec-led',      /^grove_led_/],
         ['grove-sec-ruban',    /^(grove_ruban_|bitmaker_led)/],
+        ['grove-sec-ledsrgb',  /^grove_(ledrgb|baton|chaine)_/],
+        ['grove-sec-infrarouge', /^grove_infrarouge_/],
         ['grove-sec-4digit',   /^grove_4d_/],
         ['grove-sec-ultrason', /^grove_ultrason_/],
         ['grove-sec-joystick', /^grove_joystick_/],
@@ -16518,6 +16824,7 @@ try {
         const panneau = document.getElementById('grove-panneau');
         if (panneau) panneau.classList.toggle('replie', !auMoinsUne);
         majCartesPots();   // une carte de reglage par potentiometre du programme (dec. 2026)
+        majInfrarouges();   // une case par capteur infrarouge
         // Au moins deux des trois kits (pergola, portail, porte d'entree) : une seule scene 3D (section « Maquettes »,
         // maquettes-3d.js) remplace leurs vues et ne montre que les kits utilises ; legendes et commandes restent.
         // Plusieurs exemplaires (dec. 2026) : nombre de chaque kit ; deux exemplaires du meme kit suffisent a la scene commune.
@@ -16801,6 +17108,8 @@ try {
         dessinerServos();
         etatSortiesGrove = { buzzer: {}, relais: {} };
         dessinerSortiesGrove();
+        etatLedsRgb = {};
+        dessinerLedsRgb();
         tamponOled = tamponOled.map(() => ' '.repeat(21));
         oledActif = false;
         oledInverse = false;
@@ -18664,6 +18973,11 @@ try {
         }
         else if (action.type === 'rubanDef') {
             dessinerRuban(action.nombre);
+            window.simu_playQueue();
+        }
+        else if (action.type === 'ledsRgb') {
+            etatLedsRgb[action.cle] = action.couleurs ? action.couleurs.split(',') : [];
+            dessinerLedsRgb();
             window.simu_playQueue();
         }
         else if (action.type === 'rubanShow') {

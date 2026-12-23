@@ -2805,3 +2805,15 @@ portail en simulation, montage, scenes Table et Jardin.
     fonction, ou si le code n'est plus valide, le programme s'ouvre en texte, complet (relectureIncomplete, un.js).
     Environ 210 blocs du menu ouvrent donc le programme en texte : la relecture ne sait pas encore les rendre en blocs.
     verifier-blocs.js le controle (listes « perdu » et « enTexte »), aussi avec chaque bloc de valeur dans un texte assemble.
+
+91. QUATRE MODULES GROVE, ULTRASONS, GESTES (23/12/2026, demande de l'utilisateur)
+    Capteur de gestes : initialiser, geste detecte, « geste est ... ». Capteurs de distance : « Ultrasons », blocs « distance
+    mesuree (cm | pouces) sur Px ». Infobulles d'Environnement : DHT20 seul (AHT20 retire).
+    Grove > LED : LED RGB WS2813 Mini (SKU 104020169), baton de 10 LED WS2813 Mini (104020131), LED RGB chainable V2.0
+    (104020048, P9813, deux fils : horloge = 1re broche du port, donnee = 2e). LED numerotees a partir de 1.
+    Grove > Capteurs de distance : capteur infrarouge reflechi v1.2 (101020174) : 0 = surface claire, 1 = sombre ou absente.
+    Pilotes rvb, ledsrgb, chainergb, infrarouge. Simulateur : LED colorees sur le montage, chaine dessinee jusqu'a 4 LED,
+    clic sur le capteur infrarouge pour changer la surface. A verifier avec le materiel : la LED WS2813 Mini et la LED
+    chainable sont annoncees en 5 V (la carte fournit 3,3 V) ; quel bout du baton porte la LED n° 1.
+    Relecture avant envoi : un texte qui contient un retour a la ligne, ou « import log » perdu, ouvre le programme en texte ;
+    la matrice du simulateur s'eteint a chaque lancement.
