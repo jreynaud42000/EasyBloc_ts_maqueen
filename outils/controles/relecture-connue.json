@@ -71,7 +71,6 @@
   "grove_mp3_ordre",
   "grove_mp3_volume",
   "grove_mp3_mode",
-  "grove_joystick_valeur",
   "grove_joystick_direction",
   "grove_joystick_bouton",
   "scene_avancer",

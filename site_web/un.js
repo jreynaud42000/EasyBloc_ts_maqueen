@@ -2498,21 +2498,39 @@ try {
         ]);
     }
 
+    // Axe choisi dans le bloc (dec. 2026, demande de l'utilisateur) : la broche decide de la mesure ; l'axe sert a relire
+    // le bloc et au simulateur.
+    function piloteJoystickAxe() {
+        importerMicrobit();
+        pilote('joystickaxe', [
+            'def _grove_joystick_axe(broche, axe):',
+            '    return broche.read_analog()',
+        ]);
+    }
+
     Blockly.Blocks['grove_joystick_valeur'] = { init: function() {
-        this.appendDummyInput().appendField("valeur du joystick sur").appendField(menuBroche(), "BROCHE");
+        // Espaces insecables : sinon Blockly sort du menu les mots communs aux deux choix.
+        const axe = new Blockly.FieldDropdown([["de\u00a0l'axe\u00a0X", "x"], ["de\u00a0l'axe\u00a0Y", "y"]]), broche = menuBroche();
+        this.appendDummyInput().appendField("valeur").appendField(axe, "AXE")
+            .appendField("du joystick sur la broche").appendField(broche, "BROCHE");
+        // Programme enregistre avant le choix de l'axe : P1 etait lu comme l'axe Y par le simulateur, le reste comme l'axe X.
+        let axeLu = false;
+        const lireAxe = axe.loadState.bind(axe), lireBroche = broche.loadState.bind(broche);
+        axe.loadState = etat => { axeLu = true; lireAxe(etat); };
+        broche.loadState = etat => { lireBroche(etat); if (!axeLu) axe.setValue(etat === 'pin1' ? 'y' : 'x'); };
         this.setOutput(true, "Number");
         this.setColour(COULEUR_GROVE);
-        this.setTooltip("De 0 à 1023. Un axe par broche.");
+        this.setTooltip("Position d'un axe du joystick Grove, de 0 à 1023 (environ 512 au repos). Chaque axe a sa propre broche.");
     }};
     P.forBlock['grove_joystick_valeur'] = function(block) {
-        importerMicrobit();
-        return [block.getFieldValue('BROCHE') + '.read_analog()', P.ORDER_FUNCTION_CALL];
+        piloteJoystickAxe();
+        return ['_grove_joystick_axe(' + block.getFieldValue('BROCHE') + ', "' + block.getFieldValue('AXE') + '")', P.ORDER_FUNCTION_CALL];
     };
 
     Blockly.Blocks['grove_joystick_direction'] = { init: function() {
         this.appendDummyInput().appendField("joystick X").appendField(menuBroche(), "X")
             .appendField("Y").appendField(menuBroche(), "Y")
-            .appendField("vers").appendField(new Blockly.FieldDropdown([
+            .appendField("orienté vers").appendField(new Blockly.FieldDropdown([
                 ["le haut", "haut"], ["le bas", "bas"],
                 ["la gauche", "gauche"], ["la droite", "droite"], ["le centre", "centre"]
             ]), "DIRECTION");
@@ -2857,7 +2875,8 @@ try {
     /** Duree du bloc convertie dans l'unite du pilote (« s » ou « ms »). */
     function dureeBuzzer(block, unitePilote, defaut) {
         if (block.getFieldValue('UNITE') === unitePilote) return P.valueToCode(block, 'DUREE', P.ORDER_NONE) || defaut;
-        return (P.valueToCode(block, 'DUREE', P.ORDER_MULTIPLICATIVE) || '0') + (unitePilote === 's' ? ' / 1000' : ' * 1000');
+        const duree = P.valueToCode(block, 'DUREE', P.ORDER_MULTIPLICATIVE);
+        return duree ? duree + (unitePilote === 's' ? ' / 1000' : ' * 1000') : defaut;   // sans nombre : meme duree dans les deux unites
     }
     const NOTES_BUZZER = [["Do", "262"], ["Do#", "277"], ["Ré", "294"], ["Ré#", "311"], ["Mi", "330"], ["Fa", "349"],
         ["Fa#", "370"], ["Sol", "392"], ["Sol#", "415"], ["La", "440"], ["La#", "466"], ["Si", "494"], ["Do aigu", "523"]];
@@ -12756,7 +12775,7 @@ try {
                  exB('grove_4d_luminosite', null, { NIVEAU: exN(3) }),
                  exB('grove_4d_nombre', null, { VALEUR: exN(1234) }))]);
     exemple(['grove_joystick_valeur'], 'Valeur de l\'axe X', exTexteMesure,
-        exMesure(exB('grove_joystick_valeur', { BROCHE: 'pin0' })));
+        exMesure(exB('grove_joystick_valeur', { AXE: 'x', BROCHE: 'pin0' })));
     exemple(['grove_barre_niveau'], 'Bargraphe de lumière', "Le bargraphe (port P0 / P14) montre la lumière mesurée sur P1 : " +
         "plus il y a de lumière, plus il y a de LED allumées.",
         [exLoop(exB('grove_barre_niveau', { PORT: 'pin0, pin14' }, { NIVEAU: exV(exB('math_arithmetic', { OP: 'DIVIDE' },
@@ -14501,6 +14520,11 @@ try {
                     inputs[nomEntree] = { block: reconstruireExpression(noeud.args[i]) };
                 });
                 return { type: typeBloc, inputs };
+            }
+            // _grove_joystick_axe(pinX, "x" ou "y")
+            if (nomFonction === '_grove_joystick_axe' && noeud.args.length === 2 &&
+                identifiantNom(noeud.args[0]) !== undefined && /^[xy]$/.test(valeurConstante(noeud.args[1]))) {
+                return { type: 'grove_joystick_valeur', fields: { AXE: valeurConstante(noeud.args[1]), BROCHE: identifiantNom(noeud.args[0]) } };
             }
             // _grove_potentiometre(pinX, "unite"), _grove_lumiere(pinX, "unite") : broche nue et unite en texte.
             const AVEC_UNITE = { '_grove_potentiometre': 'grove_potentiometre', '_grove_lumiere': 'grove_lumiere' };
@@ -18715,6 +18739,12 @@ try {
     /** Potentiometre Grove : reglage de sa broche (0 a 1023) ; un reglage par broche depuis dec. 2026. */
     window.simu_potentiometre = function(nom) {
         return valeurPot(String(nom || 'P0'));
+    };
+    /** Un axe du joystick (« x » ou « y »), de 0 a 1023 ; l'appui sur le manche met l'axe X a zero. */
+    window.simu_joystickAxe = function(axe) {
+        if (String(axe) === 'y') return curseurJY ? Number(curseurJY.value) : 512;
+        if (caseBoutonJoystick && caseBoutonJoystick.checked) return 0;
+        return curseurJX ? Number(curseurJX.value) : 512;
     };
     window.simu_joystickDirection = function(direction) {
         const x = caseBoutonJoystick && caseBoutonJoystick.checked ? 0 : Number(curseurJX.value);

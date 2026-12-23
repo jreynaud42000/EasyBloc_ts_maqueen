@@ -2724,20 +2724,22 @@ window.FICHES_EN = {
     legende: 'The distance measured by the sensor plugged into P0 shows every second.',
   },
   grove_joystick_valeur: {
-    titre: 'joystick value on …',
+    titre: 'value … of the joystick on pin …',
     sert: 'Returns the **position of one axis** of the Grove joystick, from **0 to 1023**: about 512 when the stick is at rest.',
     util: [
-      'Choose the pin of the axis to read: each axis (X or Y) has its own pin.',
+      'Choose the axis to read: **X** or **Y**.',
+      'Choose the pin where this axis is plugged in: each axis has its own pin.',
     ],
     savoir: [
       'The joystick plugs into analogue inputs: **P0, P1 or P2**.',
       'Pressing the stick makes the X axis drop almost to 0.',
+      'On the board, the **pin** decides which axis is measured: check that it matches the axis you chose.',
       'In the simulator, push the stick drawn in the wiring, or use the sliders in ‘Sensor settings’, below the simulator.',
     ],
     legende: 'The value of the X axis (pin P0) shows every second.',
   },
   grove_joystick_direction: {
-    titre: 'joystick X … Y … towards …',
+    titre: 'joystick X … Y … pointing towards …',
     sert: 'Returns **true** when the joystick is pushed in the chosen **direction** (up, down, left, right), or when it is **in the centre**.',
     util: [
       'Choose the pins of the **X** and **Y** axes, then the direction.',
@@ -2745,7 +2747,7 @@ window.FICHES_EN = {
     ],
     savoir: [
       'The joystick counts as pushed when the axis goes **below 350** or **above 700** (out of 1023).',
-      'For finer control, read the exact value with the ‘joystick value on …’ block.',
+      'For finer control, read the exact value with the ‘value … of the joystick on pin …’ block.',
     ],
     legende: 'A happy face shows when the joystick (axes on P0 and P1) is pushed up.',
   },

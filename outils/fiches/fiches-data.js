@@ -3092,22 +3092,24 @@ window.FICHES = [
   },
   {
     t: 'grove_joystick_valeur',
-    titre: 'valeur du joystick sur …',
+    titre: 'valeur … du joystick sur la broche …',
     sert: 'Renvoie la **position d\'un axe** du joystick Grove, de **0 à 1023** : environ 512 quand le manche est au repos.',
     valeur: 'nombre',
     util: [
-      'Choisissez la broche de l\'axe à lire : chaque axe (X ou Y) a sa propre broche.',
+      'Choisissez l\'axe à lire : **X** ou **Y**.',
+      'Choisissez la broche où cet axe est branché : chaque axe a sa propre broche.',
     ],
     savoir: [
       'Le joystick se branche sur des entrées analogiques : **P0, P1 ou P2**.',
       'Un appui sur le manche fait tomber l\'axe X presque à 0.',
+      'Sur la carte, c\'est la **broche** qui décide de l\'axe mesuré : vérifiez qu\'elle correspond bien à l\'axe choisi.',
       'Dans le simulateur, poussez le manche dessiné dans le montage, ou utilisez les curseurs de « Réglages des capteurs », sous le simulateur.',
     ],
     legende: 'La valeur de l\'axe X (broche P0) s\'affiche chaque seconde.',
   },
   {
     t: 'grove_joystick_direction',
-    titre: 'joystick X … Y … vers …',
+    titre: 'joystick X … Y … orienté vers …',
     sert: 'Renvoie **vrai** quand le joystick est poussé dans la **direction** choisie (haut, bas, gauche, droite), ou quand il est **au centre**.',
     valeur: 'logique',
     util: [
@@ -3116,7 +3118,7 @@ window.FICHES = [
     ],
     savoir: [
       'Le joystick compte comme poussé quand l\'axe passe **sous 350** ou **au-dessus de 700** (sur 1023).',
-      'Pour une commande plus fine, lisez la valeur exacte avec le bloc « valeur du joystick sur … ».',
+      'Pour une commande plus fine, lisez la valeur exacte avec le bloc « valeur … du joystick sur la broche … ».',
     ],
     legende: 'Un visage heureux s\'affiche quand le joystick (axes sur P0 et P1) est poussé vers le haut.',
   },

@@ -4561,6 +4561,7 @@
 
     def _grove_distance_cm(broche): return int(window.simu_distanceCm())
     def _grove_distance_pouces(broche): return int(int(window.simu_distanceCm()) / 2.54)
+    def _grove_joystick_axe(broche, axe): return int(window.simu_joystickAxe(axe))
     def _grove_joystick(bx, by, direction): return bool(window.simu_joystickDirection(direction))
     # Deuxieme lot Grove : substituts des pilotes I2C et de la barre de LED.
     class _BarreLEDMock:
@@ -5356,7 +5357,7 @@
             '_grove_teinte': _grove_teinte, '_Afficheur4': _Afficheur4Mock,
             '_grove_distance_cm': _grove_distance_cm,
             '_grove_distance_pouces': _grove_distance_pouces,
-            '_grove_joystick': _grove_joystick,
+            '_grove_joystick': _grove_joystick, '_grove_joystick_axe': _grove_joystick_axe,
             '_grove_potentiometre': _grove_potentiometre,
             '_grove_bouton': _grove_bouton, '_grove_bouton_front': _grove_bouton_front,
             '_grove_inter': _grove_inter, '_grove_inter_passe': _grove_inter_passe,

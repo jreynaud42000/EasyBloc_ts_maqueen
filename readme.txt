@@ -2824,3 +2824,10 @@ portail en simulation, montage, scenes Table et Jardin.
     Grove > Musique > Buzzer : « bip du buzzer » passe en 2e position. Duree en s ou en ms, au choix, dans les trois blocs
     a duree (note, frequence, bip : champ UNITE). Un ancien programme garde son unite : ms pour le bip, s pour les autres.
     Le pilote ne change pas : le bloc ecrit « 500 / 1000 » (note, frequence en ms) ou « 0.5 * 1000 » (bip en s), relu tel quel.
+
+93. JOYSTICK GROVE : CHOIX DE L'AXE, « ORIENTE VERS » (23/12/2026, demande de l'utilisateur)
+    « valeur [de l'axe X | de l'axe Y] du joystick sur la broche Px » (grove_joystick_valeur, champ AXE) et « joystick X Px Y Py
+    oriente vers le haut ». Sur la carte, la broche decide de la mesure ; l'axe est ecrit dans le code
+    (_grove_joystick_axe(pin0, "x"), pilote joystickaxe) pour la relecture d'un .py et pour le simulateur, qui lit l'axe choisi
+    quelle que soit la broche. Un ancien programme sans axe : P1 = axe Y, les autres = axe X (comme le simulateur avant).
+    Buzzer : un bloc sans nombre garde la meme duree en s et en ms (trouve par la relecture avant envoi).
