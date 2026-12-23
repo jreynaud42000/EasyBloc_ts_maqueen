@@ -2178,10 +2178,11 @@ window.FICHES_EN = {
     legende: 'Button A plays the note A on the buzzer plugged into P0; button B stops the sound.',
   },
   grove_buzzer_note_duree: {
-    titre: 'play note … for … s on pin …',
+    titre: 'play note … for … … on pin …',
     sert: 'Plays a **note** on the Grove buzzer for the chosen **time**, then stops it.',
     util: [
-      'Choose the note, type the time in **seconds** (0.5 = half a second), then choose the buzzer\'s pin.',
+      'Choose the note, type the time and choose its unit: **s** (seconds) or **ms** (milliseconds). 0.5 s = 500 ms.',
+      'Choose the buzzer\'s pin.',
       'Put several blocks one after another to make a **melody**.',
     ],
     savoir: [
@@ -2206,10 +2207,11 @@ window.FICHES_EN = {
     legende: 'Button A plays a low sound on the buzzer plugged into P0, button B a high sound.',
   },
   grove_buzzer_frequence_duree: {
-    titre: 'play frequency … Hz for … s on pin …',
+    titre: 'play frequency … Hz for … … on pin …',
     sert: 'Plays a sound of the chosen **frequency**, in hertz (Hz), for the chosen **time**, then stops it.',
     util: [
-      'Type the frequency and the time in **seconds**, then choose the buzzer\'s pin.',
+      'Type the frequency and the time, then choose the unit of the time: **s** (seconds) or **ms** (milliseconds). 0.5 s = 500 ms.',
+      'Choose the buzzer\'s pin.',
       'The **greater** the frequency, the **higher** the sound.',
     ],
     savoir: [
@@ -2231,10 +2233,10 @@ window.FICHES_EN = {
     legende: 'Button A plays the note A on the buzzer plugged into P0; button B stops the sound.',
   },
   grove_buzzer_bip: {
-    titre: 'beep the buzzer on … for … ms',
+    titre: 'beep the buzzer on … for … …',
     sert: 'Makes the Grove buzzer **sound** for the chosen **time**, then stops it.',
     util: [
-      'Choose the buzzer\'s pin, then type the time in **milliseconds** (1000 ms = 1 second).',
+      'Choose the buzzer\'s pin, then type the time and choose its unit: **s** (seconds) or **ms** (milliseconds). 1 s = 1000 ms.',
     ],
     savoir: [
       'The program **waits for the end of the beep** before moving on to the next block.',

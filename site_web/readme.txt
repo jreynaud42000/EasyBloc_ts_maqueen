@@ -2809,11 +2809,18 @@ portail en simulation, montage, scenes Table et Jardin.
 91. QUATRE MODULES GROVE, ULTRASONS, GESTES (23/12/2026, demande de l'utilisateur)
     Capteur de gestes : initialiser, geste detecte, « geste est ... ». Capteurs de distance : « Ultrasons », blocs « distance
     mesuree (cm | pouces) sur Px ». Infobulles d'Environnement : DHT20 seul (AHT20 retire).
-    Grove > LED : LED RGB WS2813 Mini (SKU 104020169), baton de 10 LED WS2813 Mini (104020131), LED RGB chainable V2.0
+    Grove > LED : LED RGB WS2813 Mini (SKU 104020169), barre de 10 LED WS2813 Mini (104020131), LED RGB chainable V2.0
     (104020048, P9813, deux fils : horloge = 1re broche du port, donnee = 2e). LED numerotees a partir de 1.
     Grove > Capteurs de distance : capteur infrarouge reflechi v1.2 (101020174) : 0 = surface claire, 1 = sombre ou absente.
     Pilotes rvb, ledsrgb, chainergb, infrarouge. Simulateur : LED colorees sur le montage, chaine dessinee jusqu'a 4 LED,
     clic sur le capteur infrarouge pour changer la surface. A verifier avec le materiel : la LED WS2813 Mini et la LED
-    chainable sont annoncees en 5 V (la carte fournit 3,3 V) ; quel bout du baton porte la LED n° 1.
+    chainable sont annoncees en 5 V (la carte fournit 3,3 V) ; quel bout de la barre porte la LED n° 1.
     Relecture avant envoi : un texte qui contient un retour a la ligne, ou « import log » perdu, ouvre le programme en texte ;
     la matrice du simulateur s'eteint a chaque lancement.
+
+92. GROVE > LED ET BUZZER : ORDRE, « BARRE RGB », UNITE DE DUREE (23/12/2026, demande de l'utilisateur)
+    Grove > LED : LED, LED RGB, LED RGB chainable, Barre RGB (ex « Baton RGB »), Ruban RGB, Bargraphe. Types de blocs
+    (grove_baton_*) et code Python inchanges ; en anglais, « RGB stick », le nom du fabricant.
+    Grove > Musique > Buzzer : « bip du buzzer » passe en 2e position. Duree en s ou en ms, au choix, dans les trois blocs
+    a duree (note, frequence, bip : champ UNITE). Un ancien programme garde son unite : ms pour le bip, s pour les autres.
+    Le pilote ne change pas : le bloc ecrit « 500 / 1000 » (note, frequence en ms) ou « 0.5 * 1000 » (bip en s), relu tel quel.

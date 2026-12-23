@@ -2220,8 +2220,8 @@ window.FICHES = [
   },
   {
     t: 'grove_baton_couleur',
-    titre: 'bâton RGB sur … : tout allumer en …',
-    sert: 'Allume les **10 LED** du bâton RGB Grove dans la même couleur.',
+    titre: 'barre RGB sur … : tout allumer en …',
+    sert: 'Allume les **10 LED** de la barre RGB Grove dans la même couleur.',
     util: [
       'Choisissez la broche où le module est branché.',
       'Choisissez la couleur dans la liste.',
@@ -2230,12 +2230,12 @@ window.FICHES = [
       'Les LED gardent leur couleur jusqu\'au prochain ordre.',
       '10 LED en blanc très lumineux demandent beaucoup de courant : préférez des couleurs douces, avec de petits nombres.',
     ],
-    legende: 'Le bâton branché sur P1 s\'allume en vert deux secondes, puis s\'éteint.',
+    legende: 'La barre branchée sur P1 s\'allume en vert deux secondes, puis s\'éteint.',
   },
   {
     t: 'grove_baton_led',
-    titre: 'bâton RGB sur … : LED n° … en …',
-    sert: 'Allume **une seule LED** du bâton RGB Grove, sans toucher aux autres.',
+    titre: 'barre RGB sur … : LED n° … en …',
+    sert: 'Allume **une seule LED** de la barre RGB Grove, sans toucher aux autres.',
     util: [
       'Choisissez la broche où le module est branché.',
       'Écrivez le numéro de la LED, de **1 à 10**, puis choisissez sa couleur.',
@@ -2244,12 +2244,12 @@ window.FICHES = [
       'La couleur **noir** éteint la LED.',
       'Un numéro en dehors de 1 à 10 ne fait rien.',
     ],
-    legende: 'La première LED du bâton branché sur P1 est rouge, la dernière est bleue.',
+    legende: 'La première LED de la barre branchée sur P1 est rouge, la dernière est bleue.',
   },
   {
     t: 'grove_baton_rvb',
-    titre: 'bâton RGB sur … : tout allumer en R … V … B …',
-    sert: 'Allume les **10 LED** du bâton avec une couleur que vous **composez**.',
+    titre: 'barre RGB sur … : tout allumer en R … V … B …',
+    sert: 'Allume les **10 LED** de la barre avec une couleur que vous **composez**.',
     util: [
       'Choisissez la broche où le module est branché.',
       'Écrivez les trois nombres de la couleur : rouge (R), vert (V) et bleu (B), de **0** à **255**.',
@@ -2258,12 +2258,12 @@ window.FICHES = [
       'De petits nombres donnent une lumière douce.',
       '10 LED en blanc très lumineux demandent beaucoup de courant : préférez des couleurs douces, avec de petits nombres.',
     ],
-    legende: 'Le bâton branché sur P1 donne un orange peu lumineux.',
+    legende: 'La barre branchée sur P1 donne un orange peu lumineux.',
   },
   {
     t: 'grove_baton_led_rvb',
-    titre: 'bâton RGB sur … : LED n° … en R … V … B …',
-    sert: 'Allume **une seule LED** du bâton avec une couleur que vous **composez**.',
+    titre: 'barre RGB sur … : LED n° … en R … V … B …',
+    sert: 'Allume **une seule LED** de la barre avec une couleur que vous **composez**.',
     util: [
       'Choisissez la broche où le module est branché.',
       'Écrivez le numéro de la LED, de **1 à 10**.',
@@ -2273,19 +2273,19 @@ window.FICHES = [
       '0, 0, 0 éteint la LED.',
       'Un numéro en dehors de 1 à 10 ne fait rien.',
     ],
-    legende: 'La LED n° 5 du bâton branché sur P1 prend une couleur violette.',
+    legende: 'La LED n° 5 de la barre branchée sur P1 prend une couleur violette.',
   },
   {
     t: 'grove_baton_eteindre',
-    titre: 'bâton RGB sur … : éteindre',
-    sert: '**Éteint** les 10 LED du bâton RGB Grove.',
+    titre: 'barre RGB sur … : éteindre',
+    sert: '**Éteint** les 10 LED de la barre RGB Grove.',
     util: [
       'Choisissez la broche où le module est branché.',
     ],
     savoir: [
       'Pour éteindre une seule LED, choisissez la couleur **noir** dans le bloc « LED n° … en … ».',
     ],
-    legende: 'Le bâton branché sur P1 s\'allume en vert deux secondes, puis s\'éteint.',
+    legende: 'La barre branchée sur P1 s\'allume en vert deux secondes, puis s\'éteint.',
   },
   {
     t: 'grove_chaine_couleur',
@@ -2476,10 +2476,11 @@ window.FICHES = [
   },
   {
     t: 'grove_buzzer_note_duree',
-    titre: 'jouer la note … pendant … s sur la broche …',
+    titre: 'jouer la note … pendant … … sur la broche …',
     sert: 'Joue une **note** sur le buzzer Grove pendant la **durée** choisie, puis l\'arrête.',
     util: [
-      'Choisissez la note, écrivez la durée en **secondes** (0.5 = une demi-seconde), puis choisissez la broche du buzzer.',
+      'Choisissez la note, écrivez la durée et choisissez son unité : **s** (secondes) ou **ms** (millisecondes). 0.5 s = 500 ms.',
+      'Choisissez la broche du buzzer.',
       'Mettez plusieurs blocs à la suite pour faire une **mélodie**.',
     ],
     savoir: [
@@ -2506,10 +2507,11 @@ window.FICHES = [
   },
   {
     t: 'grove_buzzer_frequence_duree',
-    titre: 'jouer la fréquence … Hz pendant … s sur la broche …',
+    titre: 'jouer la fréquence … Hz pendant … … sur la broche …',
     sert: 'Joue un son de la **fréquence** choisie, en hertz (Hz), pendant la **durée** choisie, puis l\'arrête.',
     util: [
-      'Écrivez la fréquence et la durée en **secondes**, puis choisissez la broche du buzzer.',
+      'Écrivez la fréquence et la durée, puis choisissez l\'unité de la durée : **s** (secondes) ou **ms** (millisecondes). 0.5 s = 500 ms.',
+      'Choisissez la broche du buzzer.',
       'Plus la fréquence est **grande**, plus le son est **aigu**.',
     ],
     savoir: [
@@ -2533,10 +2535,10 @@ window.FICHES = [
   },
   {
     t: 'grove_buzzer_bip',
-    titre: 'bip du buzzer sur … pendant … ms',
+    titre: 'bip du buzzer sur … pendant … …',
     sert: 'Fait **sonner** le buzzer Grove pendant la **durée** choisie, puis l\'arrête.',
     util: [
-      'Choisissez la broche du buzzer, puis écrivez la durée en **millisecondes** (1000 ms = 1 seconde).',
+      'Choisissez la broche du buzzer, puis écrivez la durée et choisissez son unité : **s** (secondes) ou **ms** (millisecondes). 1 s = 1000 ms.',
     ],
     savoir: [
       'Le programme **attend la fin du bip** avant de passer au bloc suivant.',

@@ -47,7 +47,7 @@ const MODULES = [
       large: true, defaut: ['pin1'], definir: 'grove_ruban_definir' },
     // LED RGB (dec. 2026) : cle « picto|broche » dans « Peripheriques » (un.js, dessinerLedsRgb)
     { motif: /^grove_ledrgb_/,                nom: 'LED RGB',               champs: ['BROCHE'], picto: 'ledrgb' },
-    { motif: /^grove_baton_/,                 nom: 'Bâton RGB',             champs: ['BROCHE'], picto: 'baton', large: true },
+    { motif: /^grove_baton_/,                 nom: 'Barre RGB',             champs: ['BROCHE'], picto: 'baton', large: true },
     { motif: /^grove_chaine_/,                nom: 'LED RGB chaînable',     champs: ['PORT'], picto: 'ledchaine', large: true },
     { motif: /^grove_infrarouge_/,            nom: 'Capteur infrarouge',    champs: ['BROCHE'], picto: 'infrarouge' },
     { motif: /^grove_ultrason_/,              nom: 'Ultrasons',             champs: ['BROCHE'], picto: 'ultrason', large: true },

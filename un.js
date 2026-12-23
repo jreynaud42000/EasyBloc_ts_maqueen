@@ -2810,17 +2810,17 @@ try {
     Blockly.Blocks['grove_buzzer_bip'] = { init: function() {
         this.appendValueInput("DUREE").setCheck("Number").appendField("bip du buzzer sur")
             .appendField(menuBroche(), "BROCHE").appendField("pendant");
-        this.appendDummyInput().appendField("ms");
+        this.appendDummyInput().appendField(menuUniteDuree('ms'), "UNITE");
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_GROVE);
-        this.setTooltip("Fait sonner le buzzer Grove pendant la durée indiquée (en millisecondes), puis l'arrête.");
+        this.setTooltip("Fait sonner le buzzer Grove pendant la durée indiquée (en secondes ou en millisecondes), puis l'arrête.");
     }};
     P.forBlock['grove_buzzer_bip'] = function(block) {
         piloteBuzzer();
         return '_grove_buzzer_bip(' + block.getFieldValue('BROCHE') + ', ' +
-               (P.valueToCode(block, 'DUREE', P.ORDER_NONE) || '200') + ')\n';
+               dureeBuzzer(block, 'ms', '200') + ')\n';
     };
 
     // --- Notes et frequences du buzzer (dec. 2026, demande de l'utilisateur : memes blocs que l'editeur EasyBloc R4) ---
@@ -2847,6 +2847,18 @@ try {
             '    broche.write_digital(0)',
         ]);
     }
+    // Unite de la duree, s ou ms (dec. 2026, demande de l'utilisateur). Un programme enregistre avant ce choix garde la
+    // sienne : ms pour le bip, s pour les notes et les frequences.
+    function menuUniteDuree(defaut) {
+        const menu = new Blockly.FieldDropdown([["s", "s"], ["ms", "ms"]]);
+        menu.setValue(defaut);
+        return menu;
+    }
+    /** Duree du bloc convertie dans l'unite du pilote (« s » ou « ms »). */
+    function dureeBuzzer(block, unitePilote, defaut) {
+        if (block.getFieldValue('UNITE') === unitePilote) return P.valueToCode(block, 'DUREE', P.ORDER_NONE) || defaut;
+        return (P.valueToCode(block, 'DUREE', P.ORDER_MULTIPLICATIVE) || '0') + (unitePilote === 's' ? ' / 1000' : ' * 1000');
+    }
     const NOTES_BUZZER = [["Do", "262"], ["Do#", "277"], ["Ré", "294"], ["Ré#", "311"], ["Mi", "330"], ["Fa", "349"],
         ["Fa#", "370"], ["Sol", "392"], ["Sol#", "415"], ["La", "440"], ["La#", "466"], ["Si", "494"], ["Do aigu", "523"]];
     /** Fin commune aux blocs du buzzer : empilables, couleur Grove, infobulle. */
@@ -2871,13 +2883,13 @@ try {
     Blockly.Blocks['grove_buzzer_note_duree'] = { init: function() {
         this.appendValueInput("DUREE").setCheck("Number").appendField("jouer la note")
             .appendField(new Blockly.FieldDropdown(NOTES_BUZZER), "NOTE").appendField("pendant");
-        this.appendDummyInput().appendField("s sur la broche").appendField(menuBroche(), "BROCHE");
-        finirBlocBuzzer(this, "Joue une note sur le buzzer Grove pendant la durée indiquée (en secondes), puis l'arrête.");
+        this.appendDummyInput().appendField(menuUniteDuree('s'), "UNITE").appendField("sur la broche").appendField(menuBroche(), "BROCHE");
+        finirBlocBuzzer(this, "Joue une note sur le buzzer Grove pendant la durée indiquée (en secondes ou en millisecondes), puis l'arrête.");
     }};
     P.forBlock['grove_buzzer_note_duree'] = function(block) {
         piloteBuzzerNotes();
         return '_grove_buzzer_note(' + block.getFieldValue('BROCHE') + ', ' + block.getFieldValue('NOTE') + ', ' +
-               (P.valueToCode(block, 'DUREE', P.ORDER_NONE) || '0.5') + ')\n';
+               dureeBuzzer(block, 's', '0.5') + ')\n';
     };
 
     Blockly.Blocks['grove_buzzer_frequence'] = { init: function() {
@@ -2895,14 +2907,14 @@ try {
     Blockly.Blocks['grove_buzzer_frequence_duree'] = { init: function() {
         this.appendValueInput("FREQUENCE").setCheck("Number").appendField("jouer la fréquence");
         this.appendValueInput("DUREE").setCheck("Number").appendField("Hz pendant");
-        this.appendDummyInput().appendField("s sur la broche").appendField(menuBroche(), "BROCHE");
-        finirBlocBuzzer(this, "Joue un son de la fréquence indiquée (en hertz) sur le buzzer Grove pendant la durée indiquée (en secondes), puis l'arrête.");
+        this.appendDummyInput().appendField(menuUniteDuree('s'), "UNITE").appendField("sur la broche").appendField(menuBroche(), "BROCHE");
+        finirBlocBuzzer(this, "Joue un son de la fréquence indiquée (en hertz) sur le buzzer Grove pendant la durée indiquée (en secondes ou en millisecondes), puis l'arrête.");
     }};
     P.forBlock['grove_buzzer_frequence_duree'] = function(block) {
         piloteBuzzerNotes();
         return '_grove_buzzer_frequence(' + block.getFieldValue('BROCHE') + ', ' +
                (P.valueToCode(block, 'FREQUENCE', P.ORDER_NONE) || '1000') + ', ' +
-               (P.valueToCode(block, 'DUREE', P.ORDER_NONE) || '0.5') + ')\n';
+               dureeBuzzer(block, 's', '0.5') + ')\n';
     };
 
     Blockly.Blocks['grove_buzzer_arret'] = { init: function() {
@@ -4977,17 +4989,17 @@ try {
     blocEteindreRgb('grove_ledrgb_eteindre', 'LED RGB sur', menuBroche, 'BROCHE',
         b => { piloteLedsRgb(); return '_grove_led_rgb_eteindre(' + b.getFieldValue('BROCHE') + ')\n'; }, 'Éteint la LED RGB Grove.');
 
-    const enteteBaton = (b, en) => b.appendDummyInput().appendField('bâton RGB sur').appendField(menuBroche(), 'BROCHE').appendField(': tout allumer ' + en);
+    const enteteBaton = (b, en) => b.appendDummyInput().appendField('barre RGB sur').appendField(menuBroche(), 'BROCHE').appendField(': tout allumer ' + en);
     const appelBaton = (b, c) => { piloteLedsRgb(); return '_grove_baton(' + b.getFieldValue('BROCHE') + ', ' + c + ')\n'; };
-    const enteteBatonLed = (b, en) => { b.appendValueInput('LED').setCheck('Number').appendField('bâton RGB sur').appendField(menuBroche(), 'BROCHE').appendField(': LED n°');
+    const enteteBatonLed = (b, en) => { b.appendValueInput('LED').setCheck('Number').appendField('barre RGB sur').appendField(menuBroche(), 'BROCHE').appendField(': LED n°');
                                         b.appendDummyInput().appendField(en); };
     const appelBatonLed = (b, c) => { piloteLedsRgb(); return '_grove_baton_led(' + b.getFieldValue('BROCHE') + ', ' + numeroLed(b) + ', ' + c + ')\n'; };
-    blocLedRgb('grove_baton_couleur', enteteBaton, appelBaton, false, 'Allume les 10 LED du bâton RGB Grove dans la couleur choisie.');
-    blocLedRgb('grove_baton_led', enteteBatonLed, appelBatonLed, false, 'Allume une seule LED du bâton (de 1 à 10), sans toucher aux autres. Couleur « noir » : LED éteinte.');
-    blocLedRgb('grove_baton_rvb', enteteBaton, appelBaton, true, 'Allume les 10 LED du bâton avec une couleur composée : rouge, vert et bleu, de 0 à 255.');
-    blocLedRgb('grove_baton_led_rvb', enteteBatonLed, appelBatonLed, true, 'Allume une seule LED du bâton (de 1 à 10) avec une couleur composée : rouge, vert et bleu, de 0 à 255.');
-    blocEteindreRgb('grove_baton_eteindre', 'bâton RGB sur', menuBroche, 'BROCHE',
-        b => { piloteLedsRgb(); return '_grove_baton_eteindre(' + b.getFieldValue('BROCHE') + ')\n'; }, 'Éteint les 10 LED du bâton RGB Grove.');
+    blocLedRgb('grove_baton_couleur', enteteBaton, appelBaton, false, 'Allume les 10 LED de la barre RGB Grove dans la couleur choisie.');
+    blocLedRgb('grove_baton_led', enteteBatonLed, appelBatonLed, false, 'Allume une seule LED de la barre (de 1 à 10), sans toucher aux autres. Couleur « noir » : LED éteinte.');
+    blocLedRgb('grove_baton_rvb', enteteBaton, appelBaton, true, 'Allume les 10 LED de la barre avec une couleur composée : rouge, vert et bleu, de 0 à 255.');
+    blocLedRgb('grove_baton_led_rvb', enteteBatonLed, appelBatonLed, true, 'Allume une seule LED de la barre (de 1 à 10) avec une couleur composée : rouge, vert et bleu, de 0 à 255.');
+    blocEteindreRgb('grove_baton_eteindre', 'barre RGB sur', menuBroche, 'BROCHE',
+        b => { piloteLedsRgb(); return '_grove_baton_eteindre(' + b.getFieldValue('BROCHE') + ')\n'; }, 'Éteint les 10 LED de la barre RGB Grove.');
 
     const enteteChaine = (b, en) => { b.appendValueInput('LED').setCheck('Number').appendField('LED chaînable sur').appendField(champPortGrove(), 'PORT').appendField(': LED n°');
                                       b.appendDummyInput().appendField(en); };
@@ -8855,29 +8867,26 @@ try {
             "kind": "category", "name": "Grove", "colour": String(COULEUR_GROVE),
             "contents": [
             {
-            // LED, barre de LED et ruban RGB reunis : un titre par module, un trait fin entre deux modules (comme « Affichage »).
+            // LED, LED et barre RGB, ruban et bargraphe reunis : un titre par module, un trait fin entre deux modules (comme « Affichage »).
             "kind": "category", "name": "LED", "colour": String(COULEUR_GROVE),
             "contents": [
               { "kind": "label", "text": "LED", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_led_etat" },
               { "kind": "block", "type": "grove_led_luminosite", "inputs": { "NIVEAU": { "shadow": { "type": "math_number", "fields": { "NUM": "1023" } } } } },
-              { "kind": "label", "text": "Bargraphe", "web-class": "groupe-flyout" },
-              { "kind": "block", "type": "grove_barre_niveau", "inputs": { "NIVEAU": { "shadow": { "type": "math_number", "fields": { "NUM": "5" } } } } },
-              { "kind": "block", "type": "grove_barre_led", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
               { "kind": "label", "text": "LED RGB (WS2813 Mini)", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_ledrgb_couleur" },
               { "kind": "block", "type": "grove_ledrgb_rvb", "inputs": { "R": { "shadow": { "type": "math_number", "fields": { "NUM": "255" } } }, "V": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "block", "type": "grove_ledrgb_eteindre" },
-              { "kind": "label", "text": "Bâton RGB (10 LED WS2813 Mini)", "web-class": "groupe-flyout" },
+              { "kind": "label", "text": "LED RGB chaînable (P9813)", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "grove_chaine_couleur", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
+              { "kind": "block", "type": "grove_chaine_rvb", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } }, "R": { "shadow": { "type": "math_number", "fields": { "NUM": "255" } } }, "V": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "block", "type": "grove_chaine_eteindre" },
+              { "kind": "label", "text": "Barre RGB (10 LED WS2813 Mini)", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_baton_couleur" },
               { "kind": "block", "type": "grove_baton_led", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
               { "kind": "block", "type": "grove_baton_rvb", "inputs": { "R": { "shadow": { "type": "math_number", "fields": { "NUM": "255" } } }, "V": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "block", "type": "grove_baton_led_rvb", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } }, "R": { "shadow": { "type": "math_number", "fields": { "NUM": "255" } } }, "V": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "block", "type": "grove_baton_eteindre" },
-              { "kind": "label", "text": "LED RGB chaînable (P9813)", "web-class": "groupe-flyout" },
-              { "kind": "block", "type": "grove_chaine_couleur", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
-              { "kind": "block", "type": "grove_chaine_rvb", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } }, "R": { "shadow": { "type": "math_number", "fields": { "NUM": "255" } } }, "V": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
-              { "kind": "block", "type": "grove_chaine_eteindre" },
               { "kind": "label", "text": "Ruban RGB (WS2813)", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_ruban_definir" },
               { "kind": "block", "type": "grove_ruban_couleur" },
@@ -8886,7 +8895,10 @@ try {
               { "kind": "block", "type": "grove_ruban_effacer_index", "inputs": { "INDEX": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "block", "type": "grove_ruban_perso", "inputs": { "R": { "shadow": { "type": "math_number", "fields": { "NUM": "255" } } }, "V": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "block", "type": "grove_ruban_perso_index", "inputs": { "INDEX": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "R": { "shadow": { "type": "math_number", "fields": { "NUM": "255" } } }, "V": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
-              { "kind": "block", "type": "grove_ruban_luminosite", "inputs": { "NIVEAU": { "shadow": { "type": "math_number", "fields": { "NUM": "100" } } } } }
+              { "kind": "block", "type": "grove_ruban_luminosite", "inputs": { "NIVEAU": { "shadow": { "type": "math_number", "fields": { "NUM": "100" } } } } },
+              { "kind": "label", "text": "Bargraphe", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "grove_barre_niveau", "inputs": { "NIVEAU": { "shadow": { "type": "math_number", "fields": { "NUM": "5" } } } } },
+              { "kind": "block", "type": "grove_barre_led", "inputs": { "LED": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } }
             ]
             },
             {
@@ -8896,12 +8908,12 @@ try {
             "contents": [
               { "kind": "label", "text": "Buzzer", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_buzzer_etat" },
+              { "kind": "block", "type": "grove_buzzer_bip", "inputs": { "DUREE": { "shadow": { "type": "math_number", "fields": { "NUM": "200" } } } } },
               { "kind": "block", "type": "grove_buzzer_note" },
               { "kind": "block", "type": "grove_buzzer_note_duree", "inputs": { "DUREE": { "shadow": { "type": "math_number", "fields": { "NUM": "0.5" } } } } },
               { "kind": "block", "type": "grove_buzzer_frequence", "inputs": { "FREQUENCE": { "shadow": { "type": "math_number", "fields": { "NUM": "1000" } } } } },
               { "kind": "block", "type": "grove_buzzer_frequence_duree", "inputs": { "FREQUENCE": { "shadow": { "type": "math_number", "fields": { "NUM": "1000" } } }, "DUREE": { "shadow": { "type": "math_number", "fields": { "NUM": "0.5" } } } } },
               { "kind": "block", "type": "grove_buzzer_arret" },
-              { "kind": "block", "type": "grove_buzzer_bip", "inputs": { "DUREE": { "shadow": { "type": "math_number", "fields": { "NUM": "200" } } } } },
               { "kind": "label", "text": "Lecteur MP3-V3", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_mp3_piste", "inputs": { "PISTE": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
               { "kind": "block", "type": "grove_mp3_ordre" },
@@ -12086,11 +12098,11 @@ try {
         grove_ledrgb_couleur: "Allume la LED RGB Grove (une LED WS2813 Mini) dans la couleur choisie.",
         grove_ledrgb_rvb: "Allume la LED RGB Grove avec une couleur composée de rouge, vert et bleu, chacun de 0 à 255.",
         grove_ledrgb_eteindre: "Éteint la LED RGB Grove branchée sur la broche choisie.",
-        grove_baton_couleur: "Allume les 10 LED du bâton RGB Grove, toutes dans la même couleur.",
-        grove_baton_led: "Allume une seule LED du bâton RGB Grove, numérotée de 1 à 10, sans toucher aux autres.",
-        grove_baton_rvb: "Allume les 10 LED du bâton avec une couleur composée de rouge, vert et bleu, chacun de 0 à 255.",
-        grove_baton_led_rvb: "Allume une seule LED du bâton, numérotée de 1 à 10, avec une couleur composée de rouge, vert et bleu, chacun de 0 à 255.",
-        grove_baton_eteindre: "Éteint les 10 LED du bâton RGB Grove.",
+        grove_baton_couleur: "Allume les 10 LED de la barre RGB Grove, toutes dans la même couleur.",
+        grove_baton_led: "Allume une seule LED de la barre RGB Grove, numérotée de 1 à 10, sans toucher aux autres.",
+        grove_baton_rvb: "Allume les 10 LED de la barre avec une couleur composée de rouge, vert et bleu, chacun de 0 à 255.",
+        grove_baton_led_rvb: "Allume une seule LED de la barre, numérotée de 1 à 10, avec une couleur composée de rouge, vert et bleu, chacun de 0 à 255.",
+        grove_baton_eteindre: "Éteint les 10 LED de la barre RGB Grove.",
         grove_chaine_couleur: "Allume une LED RGB chaînable Grove. La LED n° 1 est branchée sur la carte ; la n° 2 se branche sur la sortie OUT de la n° 1, et ainsi de suite.",
         grove_chaine_rvb: "Allume une LED RGB chaînable Grove, choisie par son numéro, avec une couleur composée de rouge, vert et bleu, chacun de 0 à 255.",
         grove_chaine_eteindre: "Éteint toutes les LED RGB de la chaîne branchée sur le port choisi.",
@@ -12150,16 +12162,16 @@ try {
             "quelques secondes après le mouvement). Dans le simulateur, case « mouvement détecté » du panneau Grove.",
         grove_buzzer_note: "Joue la note choisie sur le buzzer Grove. Le programme continue pendant que la note sonne : elle " +
             "s'arrête au bloc « arrêter le son », ou quand une autre note commence.",
-        grove_buzzer_note_duree: "Joue la note choisie sur le buzzer Grove pendant la durée indiquée en secondes, puis l'arrête. Le " +
+        grove_buzzer_note_duree: "Joue la note choisie sur le buzzer Grove pendant la durée indiquée, en secondes (s) ou en millisecondes (ms), puis l'arrête. Le " +
             "programme attend la fin de la note avant de continuer : plusieurs blocs à la suite font une mélodie.",
         grove_buzzer_frequence: "Joue un son de la fréquence indiquée en hertz (Hz) sur le buzzer Grove : plus elle est grande, plus le " +
             "son est aigu. Le son continue jusqu'au bloc « arrêter le son », ou jusqu'au son suivant.",
-        grove_buzzer_frequence_duree: "Joue un son de la fréquence indiquée en hertz (Hz) pendant la durée indiquée en secondes, puis " +
+        grove_buzzer_frequence_duree: "Joue un son de la fréquence indiquée en hertz (Hz) pendant la durée indiquée, en secondes (s) ou en millisecondes (ms), puis " +
             "l'arrête. Le programme attend la fin du son avant de continuer.",
         grove_buzzer_arret: "Fait taire le buzzer Grove : arrête la note, la fréquence ou l'état HAUT en cours.",
         grove_buzzer_etat: "Fait sonner le buzzer Grove (état HAUT) ou le fait taire (état BAS). Il sonne tant qu'on ne l'arrête " +
             "pas. Dans le simulateur, une pastille orange vibre et un bip retentit.",
-        grove_buzzer_bip: "Fait sonner le buzzer Grove pendant la durée indiquée en millisecondes (1000 ms = 1 s), puis " +
+        grove_buzzer_bip: "Fait sonner le buzzer Grove pendant la durée indiquée, en secondes (s) ou en millisecondes (ms), puis " +
             "l'arrête. Le programme attend la fin du bip avant de continuer.",
         stopbit_etat: "Met le feu tricolore Kitronik STOP:bit dans l'un des quatre états d'un feu de circulation : " +
             "Stop (rouge), Prêt à démarrer (rouge et orange), Passez (vert), Prêt à s'arrêter (orange). Les feux qui ne " +
@@ -12551,14 +12563,14 @@ try {
         [exLoop(exB('grove_ledrgb_couleur', { BROCHE: 'pin0', COULEUR: '0x0000FF' }), exWait(1), exB('grove_ledrgb_eteindre', { BROCHE: 'pin0' }), exWait(1))]);
     exemple(['grove_ledrgb_rvb'], 'Une couleur turquoise', "La LED RGB (P0) mélange le vert et le bleu.",
         [exStart(exB('grove_ledrgb_rvb', { BROCHE: 'pin0' }, { R: exN(0), V: exN(200), B: exN(150) }))]);
-    exemple(['grove_baton_couleur', 'grove_baton_eteindre'], 'Bâton vert, puis éteint', "Les 10 LED du bâton (P1) s'allument en vert deux secondes, puis s'éteignent.",
+    exemple(['grove_baton_couleur', 'grove_baton_eteindre'], 'Barre verte, puis éteinte', "Les 10 LED de la barre (P1) s'allument en vert deux secondes, puis s'éteignent.",
         [exStart(exB('grove_baton_couleur', { BROCHE: 'pin1', COULEUR: '0x00FF00' }), exWait(2), exB('grove_baton_eteindre', { BROCHE: 'pin1' }))]);
-    exemple(['grove_baton_led'], 'Les deux bouts du bâton', "La première LED du bâton (P1) est rouge, la dernière est bleue.",
+    exemple(['grove_baton_led'], 'Les deux bouts de la barre', "La première LED de la barre (P1) est rouge, la dernière est bleue.",
         [exStart(exB('grove_baton_led', { BROCHE: 'pin1', COULEUR: '0xFF0000' }, { LED: exN(1) }),
                  exB('grove_baton_led', { BROCHE: 'pin1', COULEUR: '0x0000FF' }, { LED: exN(10) }))]);
-    exemple(['grove_baton_rvb'], 'Une lumière douce', "Les 10 LED du bâton (P1) donnent un orange peu lumineux.",
+    exemple(['grove_baton_rvb'], 'Une lumière douce', "Les 10 LED de la barre (P1) donnent un orange peu lumineux.",
         [exStart(exB('grove_baton_rvb', { BROCHE: 'pin1' }, { R: exN(60), V: exN(25), B: exN(0) }))]);
-    exemple(['grove_baton_led_rvb'], 'Une LED en violet', "La LED n° 5 du bâton (P1) prend une couleur violette.",
+    exemple(['grove_baton_led_rvb'], 'Une LED en violet', "La LED n° 5 de la barre (P1) prend une couleur violette.",
         [exStart(exB('grove_baton_led_rvb', { BROCHE: 'pin1' }, { LED: exN(5), R: exN(120), V: exN(0), B: exN(160) }))]);
     exemple(['grove_chaine_couleur', 'grove_chaine_eteindre'], 'Deux LED chaînées', "Sur le port P0 / P14, la LED n° 1 est rouge et la n° 2 est verte ; tout s'éteint après deux secondes.",
         [exStart(exB('grove_chaine_couleur', { PORT: 'pin0, pin14', COULEUR: '0xFF0000' }, { LED: exN(1) }),
@@ -14810,6 +14822,9 @@ try {
                 if (methode === 'effacer' && !a.length) return bloc('grove_4d_effacer');
             }
         }
+        // Duree du buzzer : « x / 1000 » (secondes du pilote) vient d'un bloc en ms, « x * 1000 » (ms du pilote) d'un bloc en s.
+        const dureeRelue = (noeud, operation, unite, autre) => noeud._type === 'BinOp' && noeud.op._type === operation && valeurConstante(noeud.right) === 1000
+            ? { unite: autre, entree: { block: reconstruireExpression(noeud.left) } } : { unite, entree: { block: reconstruireExpression(noeud) } };
         // ---- Notes et frequences du buzzer : _grove_buzzer_note / _frequence(pinX, hertz[, secondes]), _stop(pinX). Une
         // hauteur absente du menu des notes devient un bloc « frequence ». ----
         if (estAppel(appel, '_grove_buzzer_stop') && appel.args.length === 1 && identifiantNom(appel.args[0]) !== undefined) {
@@ -14824,7 +14839,9 @@ try {
             else bloc.inputs.FREQUENCE = { block: reconstruireExpression(appel.args[1]) };
             if (appel.args.length === 3) {
                 bloc.type += '_duree';
-                bloc.inputs.DUREE = { block: reconstruireExpression(appel.args[2]) };
+                const d = dureeRelue(appel.args[2], 'Div', 's', 'ms');
+                bloc.fields.UNITE = d.unite;
+                bloc.inputs.DUREE = d.entree;
             }
             return { bloc, consommees: 1 };
         }
@@ -14836,8 +14853,8 @@ try {
                                  fields: { BROCHE: broche, ETAT: String(etat) } }, consommees: 1 };
             }
             if (appel.func.id === '_grove_buzzer_bip') {
-                return { bloc: { type: 'grove_buzzer_bip', fields: { BROCHE: broche },
-                                 inputs: { DUREE: { block: reconstruireExpression(appel.args[1]) } } }, consommees: 1 };
+                const d = dureeRelue(appel.args[1], 'Mult', 'ms', 's');
+                return { bloc: { type: 'grove_buzzer_bip', fields: { BROCHE: broche, UNITE: d.unite }, inputs: { DUREE: d.entree } }, consommees: 1 };
             }
         }
 
@@ -16118,7 +16135,7 @@ try {
     window.potentiometres = { valeur: valeurPot, regler: reglerPot, texte: nom => textePot(valeurPot(nom)), majCartes: majCartesPots };
     // LED RGB WS2813, baton et LED chainables (dec. 2026) : une ligne par module, cle « genre|P0 » (lue par montage.js).
     const zoneLedsRgb = document.getElementById('grove-ledsrgb');
-    const NOMS_LEDS_RGB = { ledrgb: 'LED RGB', baton: 'Bâton RGB', ledchaine: 'LED RGB chaînable' };
+    const NOMS_LEDS_RGB = { ledrgb: 'LED RGB', baton: 'Barre RGB', ledchaine: 'LED RGB chaînable' };
     let etatLedsRgb = {};
     function dessinerLedsRgb() {
         if (!zoneLedsRgb) return;
