@@ -14049,6 +14049,29 @@ try {
         if (estAppel(noeud, 'str') && noeud.args.length === 1) return noeud.args[0];
         return noeud;
     }
+    /** Appel `''.join([...])` ou `''.join([str(x) for x in [...]])` (3 morceaux et plus) : liste des morceaux, sinon null. */
+    function morceauxJoin(noeud) {
+        if (!noeud || noeud._type !== 'Call' || !noeud.func || noeud.func._type !== 'Attribute' || noeud.func.attr !== 'join' ||
+            valeurConstante(noeud.func.value) !== '' || noeud.args.length !== 1) return null;
+        const a = noeud.args[0], g = a._type === 'ListComp' && a.generators.length === 1 ? a.generators[0] : null;
+        if (a._type === 'List') return a.elts;
+        if (g && g.iter._type === 'List' && !g.ifs.length && g.target._type === 'Name' && estAppel(a.elt, 'str') &&
+            identifiantNom(sansStr(a.elt)) === g.target.id) return g.iter.elts;
+        return null;
+    }
+    /** Vrai si l'expression donne a coup sur du texte : le « + » y colle des textes au lieu de calculer. */
+    function estTexte(noeud) {
+        if (!noeud) return false;
+        if (typeof valeurConstante(noeud) === 'string' || estAppel(noeud, 'str') || morceauxJoin(noeud)) return true;
+        return noeud._type === 'BinOp' && noeud.op._type === 'Add' && (estTexte(noeud.left) || estTexte(noeud.right));
+    }
+    /** `a + b + c` entre textes : [a, b, c] ; toute autre expression : [elle-meme]. */
+    function morceauxTexte(noeud) {
+        if (noeud._type === 'BinOp' && noeud.op._type === 'Add' && estTexte(noeud)) {
+            return morceauxTexte(noeud.left).concat(morceauxTexte(noeud.right));
+        }
+        return [noeud];
+    }
     function valeurConstante(noeud) {
         return noeud && noeud._type === 'Constant' ? noeud.value : undefined;
     }
@@ -14118,8 +14141,6 @@ try {
         'abs': ['math_absolue', ['NUM']],
         '_mq_distance': ['maqueen_distance', []],
         '_ml_distance': ['maqueenlite_distance', []],
-        '_grove_distance_cm': ['grove_ultrason_cm', []],
-        '_grove_distance_pouces': ['grove_ultrason_pouces', []],
     };
     /** Idem, mais le premier argument est un CHAMP texte (menu deroulant), pas une valeur. */
     const APPELS_VALEUR_AVEC_CHAMP = {
@@ -14147,7 +14168,15 @@ try {
             return { type: 'variables_get', fields: variableImport(noeud.id) };
         }
 
-        if (noeud._type === 'BinOp' && OP_ARITH[noeud.op._type]) {
+        // Textes assembles (dec. 2026) : bloc « créer un texte avec ». Pris pour une addition, le texte etait refuse par
+        // l'entree « nombre » et tout le programme s'ouvrait en edition manuelle.
+        const morceaux = morceauxJoin(noeud) || (estTexte(noeud) ? morceauxTexte(noeud) : []);
+        if (morceaux.length > 1) {
+            const inputs = {};
+            morceaux.forEach((m, i) => { inputs['ADD' + i] = { block: reconstruireExpression(sansStr(m)) }; });
+            return { type: 'text_join', extraState: { itemCount: morceaux.length }, inputs };
+        }
+        if (noeud._type === 'BinOp' && OP_ARITH[noeud.op._type] && !estTexte(noeud.left) && !estTexte(noeud.right)) {
             return { type: 'math_arithmetic', fields: { OP: OP_ARITH[noeud.op._type] },
                 inputs: { A: { block: reconstruireExpression(noeud.left) },
                           B: { block: reconstruireExpression(noeud.right) } } };
@@ -14209,9 +14238,10 @@ try {
                 [0, 1].includes(Number(valeurConstante(noeud.args[1])))) {
                 return { type: 'grove_inter_etat', fields: { BROCHE: identifiantNom(noeud.args[0]), POSITION: String(valeurConstante(noeud.args[1])) } };
             }
-            // _grove_bouton(pinX), _grove_pir(pinX) : une broche nue.
+            // _grove_bouton(pinX), _grove_pir(pinX), _grove_distance_cm(pinX)... : une broche nue.
             const SUR_BROCHE = { '_grove_bouton': 'grove_bouton_appuye', '_grove_pir': 'grove_pir',
-                                 '_grove_coeur_bpm': 'grove_coeur_bpm', '_grove_coeur_battement': 'grove_coeur_battement' };
+                                 '_grove_coeur_bpm': 'grove_coeur_bpm', '_grove_coeur_battement': 'grove_coeur_battement',
+                                 '_grove_distance_cm': 'grove_ultrason_cm', '_grove_distance_pouces': 'grove_ultrason_pouces' };
             if (SUR_BROCHE[nomFonction] && noeud.args.length === 1 && identifiantNom(noeud.args[0]) !== undefined) {
                 return { type: SUR_BROCHE[nomFonction], fields: { BROCHE: identifiantNom(noeud.args[0]) } };
             }
@@ -14324,7 +14354,7 @@ try {
             return null;
         }
         // « x += valeur » : bloc « ajouter à x ».
-        if (n._type === 'AugAssign' && n.op._type === 'Add' && n.target._type === 'Name' && !n.target.id.startsWith('_')) {
+        if (n._type === 'AugAssign' && n.op._type === 'Add' && n.target._type === 'Name' && !n.target.id.startsWith('_') && !estTexte(n.value)) {
             return { bloc: { type: 'math_change', fields: variableImport(n.target.id),
                              inputs: { DELTA: { block: reconstruireExpression(n.value) } } }, consommees: 1 };
         }
@@ -14526,6 +14556,18 @@ try {
                 inputs: { TEMPS: { block: reconstruireExpression(arg) } } }, consommees: 1 };
         }
 
+        // ---- Graphique : print('#G|P|courbe|' + str(X) + '|' + str(Y)) ; X = temps ecoule -> « tracer » ----
+        if (estAppel(appel, 'print') && appel.args.length === 1 && !(appel.keywords && appel.keywords.length)) {
+            const m = morceauxTexte(appel.args[0]), courbe = /^#G\|P\|([^|]+)\|$/.exec(valeurConstante(m[0]));
+            if (courbe && m.length === 4 && valeurConstante(m[2]) === '|' && estAppel(m[1], 'str') && estAppel(m[3], 'str') &&
+                !estTexte(sansStr(m[1])) && !estTexte(sansStr(m[3]))) {
+                const x = sansStr(m[1]), y = { block: reconstruireExpression(sansStr(m[3])) }, fields = { COURBE: courbe[1] };
+                const temps = x._type === 'BinOp' && x.op._type === 'Div' && estAppel(x.left, 'running_time') && valeurConstante(x.right) === 1000;
+                return { bloc: temps ? { type: 'graph_tracer', fields, inputs: { VAL: y } }
+                    : { type: 'graph_point', fields, inputs: { X: { block: reconstruireExpression(x) }, Y: y } }, consommees: 1 };
+            }
+        }
+
         // ---- print(x) : afficher_console ----
         if (estAppel(appel, 'print') && appel.args.length === 1 && !(appel.keywords && appel.keywords.length)) {
             return { bloc: { type: 'afficher_console', inputs: { VALEUR: { block: reconstruireExpression(appel.args[0]) } } }, consommees: 1 };
@@ -14576,6 +14618,12 @@ try {
             return { bloc: { type: 'radio_activer' }, consommees: 1 };
         }
         if (estAppelAttribut(appel, 'radio', 'send') && appel.args.length === 1) {
+            // radio.send(str(nom) + "=" + str(valeur)) : bloc « envoyer la valeur … »
+            const m = morceauxTexte(appel.args[0]);
+            if (m.length === 3 && valeurConstante(m[1]) === '=' && estAppel(m[0], 'str') && estAppel(m[2], 'str')) {
+                return { bloc: { type: 'radio_envoyer_valeur', inputs: { NOM: { block: reconstruireExpression(sansStr(m[0])) },
+                                                                         VALEUR: { block: reconstruireExpression(sansStr(m[2])) } } }, consommees: 1 };
+            }
             return { bloc: { type: 'radio_envoyer_texte', inputs: { MESSAGE: { block: reconstruireExpression(sansStr(appel.args[0])) } } }, consommees: 1 };
         }
         if (estAppelAttribut(appel, 'radio', 'config') && appel.keywords && appel.keywords.length === 1 &&
