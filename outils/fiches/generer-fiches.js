@@ -124,7 +124,7 @@ function ficheHTML(f, dessin, programme) {
         : '')
     + '<h2>' + g.exemple + '</h2>\n'
     + '<div class="aide-exemple">' + dessin + '\n'
-    + '<div class="aide-legende">' + enrichir(f.legende) + '</div>\n'
+    + '<div class="aide-legende">' + [].concat(f.legende).map(enrichir).join('<br>\n') + '</div>\n'
     + '<button class="aide-essayer" type="button" onclick="essayerExemple(\'programme-exemple\')">' + g.essayer + '</button></div>\n'
     + '<script type="application/json" id="programme-exemple">' + JSON.stringify(programme).replace(/</g, '\\u003c') + '</script>\n'
     + '<script>\n' + scriptEssayer() + '</script>\n'

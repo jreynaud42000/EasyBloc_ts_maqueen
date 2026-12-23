@@ -8121,13 +8121,13 @@ try {
     const CATEGORIE_LISTES = {
         "kind": "category", "name": "Listes", "colour": "260",
         "contents": [
-            { "kind": "block", "type": "lists_create_with", "extraState": { "itemCount": 3 } },
             { "kind": "block", "type": "lists_create_with", "extraState": { "itemCount": 0 } },
+            { "kind": "block", "type": "lists_create_with", "extraState": { "itemCount": 3 } },
             { "kind": "block", "type": "lists_length" },
             { "kind": "block", "type": "lists_isEmpty" },
             { "kind": "block", "type": "lists_getIndex" },
-            { "kind": "block", "type": "lists_setIndex" },
             { "kind": "block", "type": "lists_getSublist" },
+            { "kind": "block", "type": "lists_setIndex" },
             // Comme EasyBloc R4 WiFi (dec. 2026) : la liste arrive deja branchee, l'eleve voit ou la mettre.
             { "kind": "block", "type": "controls_forEach", "inputs": { "LIST": { "block": { "type": "variables_get", "fields": { "VAR": { "name": "liste" } } } } } }
         ]
@@ -9174,8 +9174,8 @@ try {
             "contents": [
               { "kind": "block", "type": "text" },
               { "kind": "block", "type": "text_join" },
-              { "kind": "block", "type": "text_isEmpty", "inputs": { "VALUE": { "shadow": { "type": "text", "fields": { "TEXT": "" } } } } },
-              { "kind": "block", "type": "texte_nb_caracteres", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } }
+              { "kind": "block", "type": "texte_nb_caracteres", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } },
+              { "kind": "block", "type": "text_isEmpty", "inputs": { "VALUE": { "shadow": { "type": "text", "fields": { "TEXT": "" } } } } }
             ]
           }
         ]

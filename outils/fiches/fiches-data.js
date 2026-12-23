@@ -8,7 +8,7 @@
      valeur   pour un bloc rond : 'nombre', 'logique', 'texte' ou 'liste'
      util     « Comment l'utiliser ? » (replié à l'ouverture)
      savoir   « À savoir » : broches, plages, unités, temps, pièges (replié à l'ouverture)
-     legende  ce que fait le programme d'exemple
+     legende  ce que fait le programme d'exemple (texte, ou tableau de lignes)
      exemple  programme d'exemple COMPLET (blocs au format Blockly, liste des blocs de tête) ;
               sans « exemple », celui de l'aide d'avant (exempleDe, ou le type du bloc) est repris.
    Dans les textes, **mot** s'affiche en gras.
@@ -3963,7 +3963,7 @@ window.FICHES = [
     ],
     savoir: [
       'Le bloc de la fonction se pose **seul** dans l\'espace de travail.',
-      'Pour donner des **paramètres** à la fonction, cliquez sur sa roue dentée.',
+      'Cette fonction exécute des blocs, sans rien recevoir ni renvoyer. Pour une fonction qui reçoit des valeurs et donne une **réponse**, prenez le bloc avec « retourner », sous « Avancé ».',
       'Une fonction évite de recopier plusieurs fois les mêmes blocs : on la corrige à un seul endroit.',
     ],
     legende: 'La fonction « clignoter » fait clignoter le cœur une fois ; elle est lancée trois fois au démarrage.',
@@ -3973,21 +3973,34 @@ window.FICHES = [
   {
     t: 'procedures_defreturn',
     titre: 'pour faire quelque chose … retourner …',
-    sert: '**Crée une fonction qui renvoie une valeur** : elle fait un calcul et donne le résultat au bloc qui l\'a lancée.',
+    sert: [
+      '**Crée une fonction qui calcule et donne une réponse.** Elle reçoit une ou plusieurs valeurs, fait son calcul, puis renvoie le résultat.',
+      'Pensez à une machine : on y met **4**, elle multiplie par 2, il en sort **8**.',
+      'Ce bloc **prépare** la fonction. Rien ne se passe tant qu\'un autre bloc ne la lance pas.',
+    ],
     util: [
-      'Donnez un nom clair à la fonction, puis placez dans le bloc les blocs du calcul.',
-      'Accrochez dans « retourner » la valeur à renvoyer.',
-      'Pour donner des **paramètres** à la fonction (les valeurs qu\'elle reçoit), cliquez sur sa roue dentée.',
+      '**1.** Posez ce bloc seul dans l\'espace de travail.',
+      '**2.** Cliquez sur « faire quelque chose » et écrivez le nom de la fonction, par exemple « double ».',
+      '**3.** Pour que la fonction reçoive une valeur, cliquez sur la **roue dentée** : glissez le bloc « nom de l\'entrée : x » dans le bloc « entrées ». Cliquez encore sur la roue dentée pour fermer la fenêtre.',
+      '**4.** L\'entrée « x » est maintenant une variable : prenez le bloc « x » dans la catégorie « Variables » et mettez-le dans votre calcul.',
+      '**5.** Branchez le calcul à droite de « retourner » : c\'est la réponse de la fonction.',
+      '**6.** Ouvrez la catégorie « Fonctions » : le bloc « double avec : x » est apparu sous « Mes fonctions ». Branchez-y un nombre, puis placez-le là où vous voulez la réponse.',
     ],
     savoir: [
-      'Le bloc qui lance la fonction est un bloc **rond** : il se place là où une valeur est attendue.',
-      'Le bloc « si … retourner » permet de renvoyer une valeur plus tôt.',
+      'Une **entrée** (on dit aussi « paramètre ») est une valeur donnée à la fonction. Elle peut changer à chaque fois : « double » de 4 donne 8, « double » de 10 donne 20.',
+      '**Retourner** ne veut pas dire afficher : la réponse est donnée au programme. Pour la voir, branchez le bloc « double » dans un bloc « matrice LED : afficher … ».',
+      'Le creux au milieu du bloc sert aux étapes à faire **avant** de répondre. Il peut rester vide.',
+      'Si la fonction doit seulement **exécuter des blocs**, sans donner de réponse, prenez plutôt le bloc « pour faire quelque chose », en haut de la catégorie.',
     ],
-    legende: 'La fonction « limiter » renvoie le nombre reçu, mais jamais plus de 9 : 25 donne 9, qui s\'affiche.',
-    exemple: [Object.assign(B('procedures_defreturn', { NAME: 'limiter' }, {
-        STACK: { block: Object.assign(B('procedures_ifreturn', null, { CONDITION: V(B('logic_compare', { OP: 'GT' }, { A: V(VAR('x')), B: N(9) })), VALUE: N(9) }), { extraState: '<mutation value="1"></mutation>' }) },
-        RETURN: V(VAR('x')) }), { extraState: { params: [{ name: 'x' }] } }),
-      START(AFF(Object.assign(B('procedures_callreturn', null, { ARG0: N(25) }), { extraState: { name: 'limiter', params: ['x'] } })))],
+    legende: [
+      'Ce qui se passe, dans l\'ordre :',
+      '**1.** Au démarrage, « double » est lancée avec 4 : x vaut 4.',
+      '**2.** La fonction calcule 4 × 2.',
+      '**3.** Elle retourne 8, et la matrice de LED affiche 8.',
+    ],
+    exemple: [Object.assign(B('procedures_defreturn', { NAME: 'double' }, {
+        RETURN: V(B('math_arithmetic', { OP: 'MULTIPLY' }, { A: V(VAR('x')), B: N(2) })) }), { extraState: { params: [{ name: 'x' }] } }),
+      START(AFF(Object.assign(B('procedures_callreturn', null, { ARG0: N(4) }), { extraState: { name: 'double', params: ['x'] } })))],
   },
   {
     t: 'procedures_callnoreturn',
@@ -4007,31 +4020,61 @@ window.FICHES = [
   {
     t: 'procedures_callreturn',
     titre: 'faire quelque chose (avec résultat)',
-    sert: '**Lance une fonction qui renvoie une valeur**, et renvoie ce résultat.',
+    sert: [
+      '**Lance une fonction qui donne une réponse**, et prend la place de cette réponse dans le programme.',
+      'Par exemple, le bloc « double avec : x = 4 » vaut **8** : on peut l\'afficher, le comparer ou le ranger dans une variable.',
+    ],
     valeur: 'nombre',
     util: [
-      'Prenez ce bloc dans la catégorie « Fonctions », puis placez-le là où une valeur est attendue.',
-      'Si la fonction a des paramètres, accrochez une valeur dans chaque case du bloc.',
+      '**1.** Créez d\'abord la fonction avec le bloc « pour faire quelque chose … retourner … », sous « Avancé ».',
+      '**2.** Ouvrez la catégorie « Fonctions » : le bloc qui porte le nom de la fonction est sous « Mes fonctions ».',
+      '**3.** Branchez une valeur dans chaque entrée du bloc (x dans l\'exemple).',
+      '**4.** Placez le bloc là où il faut la réponse : dans un bloc « afficher », « si » ou « définir … à … ».',
     ],
     savoir: [
-      'Le type du résultat dépend de ce que la fonction renvoie : un nombre, un texte…',
+      'Vous pouvez utiliser ce bloc plusieurs fois, avec une valeur différente à chaque fois.',
+      'La réponse est ce que la fonction retourne : un nombre, un texte, ou vrai / faux.',
+      'Si vous changez le nom de la fonction, le nom change aussi dans ce bloc.',
     ],
-    legende: 'La fonction « limiter » renvoie le nombre reçu, mais jamais plus de 9 : 25 donne 9, qui s\'affiche.',
+    legende: [
+      'Ce qui se passe, dans l\'ordre :',
+      '**1.** Au démarrage, « double » est lancée avec 4 : x vaut 4.',
+      '**2.** La fonction calcule 4 × 2.',
+      '**3.** Elle retourne 8, et la matrice de LED affiche 8.',
+    ],
     exempleDe: 'procedures_defreturn',
   },
   {
     t: 'procedures_ifreturn',
     titre: 'si … retourner …',
-    sert: 'Dans une fonction qui renvoie une valeur, **renvoie tout de suite** la valeur indiquée **si** la condition est vraie ; la suite de la fonction n\'est alors pas exécutée.',
+    sert: [
+      'Dans une fonction, **donne la réponse tout de suite et arrête la fonction**, si la condition est vraie.',
+      'Si la condition est fausse, le bloc ne fait rien : la fonction continue avec la suite.',
+      'Par exemple : « si x est plus grand que 9, la réponse est 9 ».',
+    ],
     util: [
-      'Placez ce bloc **à l\'intérieur** d\'un bloc « pour faire quelque chose … retourner ».',
-      'Accrochez la condition, puis la valeur à renvoyer.',
+      '**1.** Créez une fonction avec le bloc « pour faire quelque chose … retourner … ».',
+      '**2.** Placez le bloc « si … retourner … » **dans le creux** de cette fonction.',
+      '**3.** À droite de « si », branchez la condition, par exemple « x > 9 » (catégorie « Logique »).',
+      '**4.** À droite de « retourner », branchez la réponse à donner dans ce cas.',
+      '**5.** Tout en bas de la fonction, branchez au grand « retourner » la réponse à donner dans les autres cas.',
     ],
     savoir: [
-      'Ce bloc ne peut être utilisé que dans une fonction.',
+      'En dehors d\'une fonction, ce bloc est **grisé** et ne fait rien.',
+      'Vous pouvez en mettre plusieurs à la suite : la **première** condition vraie donne la réponse, les suivantes ne sont pas regardées.',
+      'Dans une fonction sans réponse (« pour faire quelque chose »), la case de la valeur disparaît : le bloc arrête simplement la fonction.',
     ],
-    legende: 'La fonction « limiter » renvoie le nombre reçu, mais jamais plus de 9 : 25 donne 9, qui s\'affiche.',
-    exempleDe: 'procedures_defreturn',
+    legende: [
+      'Ce qui se passe, dans l\'ordre :',
+      '**1.** Au démarrage, « limiter » est lancée avec 25 : x vaut 25.',
+      '**2.** 25 est plus grand que 9 : la fonction retourne 9 et s\'arrête là.',
+      '**3.** La matrice de LED affiche 9.',
+      'Avec 4 à la place de 25, la condition serait fausse : la fonction irait jusqu\'en bas et retournerait x, donc 4.',
+    ],
+    exemple: [Object.assign(B('procedures_defreturn', { NAME: 'limiter' }, {
+        STACK: { block: Object.assign(B('procedures_ifreturn', null, { CONDITION: V(B('logic_compare', { OP: 'GT' }, { A: V(VAR('x')), B: N(9) })), VALUE: N(9) }), { extraState: '<mutation value="1"></mutation>' }) },
+        RETURN: V(VAR('x')) }), { extraState: { params: [{ name: 'x' }] } }),
+      START(AFF(Object.assign(B('procedures_callreturn', null, { ARG0: N(25) }), { extraState: { name: 'limiter', params: ['x'] } })))],
   },
   {
     t: 'maqueen_v3_mode_T',

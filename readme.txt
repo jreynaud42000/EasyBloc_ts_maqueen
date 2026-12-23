@@ -2831,3 +2831,9 @@ portail en simulation, montage, scenes Table et Jardin.
     (_grove_joystick_axe(pin0, "x"), pilote joystickaxe) pour la relecture d'un .py et pour le simulateur, qui lit l'axe choisi
     quelle que soit la broche. Un ancien programme sans axe : P1 = axe Y, les autres = axe X (comme le simulateur avant).
     Buzzer : un bloc sans nombre garde la meme duree en s et en ms (trouve par la relecture avant envoi).
+
+94. TEXTE ET LISTES : ORDRE ; FICHES DES FONCTIONS « AVANCE » (23/12/2026, demande de l'utilisateur)
+    Texte : « nombre de caracteres de » passe avant « est vide ». Listes : liste vide, liste avec, longueur, est vide, obtenir,
+    sous-liste, mettre, pour chaque. Types de blocs et code Python inchanges.
+    Fiches « pour ... retourner », « si ... retourner » et appel avec reponse reecrites : etapes numerotees, exemple « double »
+    (4 donne 8), deroule du programme pas a pas. Dans fiches-data.js, « legende » accepte un tableau de lignes.
