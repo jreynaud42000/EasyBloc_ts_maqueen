@@ -3990,6 +3990,7 @@ window.FICHES = [
       'Une **entrée** (on dit aussi « paramètre ») est une valeur donnée à la fonction. Elle peut changer à chaque fois : « double » de 4 donne 8, « double » de 10 donne 20.',
       '**Retourner** ne veut pas dire afficher : la réponse est donnée au programme. Pour la voir, branchez le bloc « double » dans un bloc « matrice LED : afficher … ».',
       'Le creux au milieu du bloc sert aux étapes à faire **avant** de répondre. Il peut rester vide.',
+      'Dans la fenêtre de la roue dentée, laissez la case « autoriser les ordres » **cochée** : si vous la décochez, ce creux disparaît, et la fonction ne peut plus que retourner une réponse.',
       'Si la fonction doit seulement **exécuter des blocs**, sans donner de réponse, prenez plutôt le bloc « pour faire quelque chose », en haut de la catégorie.',
     ],
     legende: [

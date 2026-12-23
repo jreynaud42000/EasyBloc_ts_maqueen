@@ -2837,3 +2837,4 @@ portail en simulation, montage, scenes Table et Jardin.
     sous-liste, mettre, pour chaque. Types de blocs et code Python inchanges.
     Fiches « pour ... retourner », « si ... retourner » et appel avec reponse reecrites : etapes numerotees, exemple « double »
     (4 donne 8), deroule du programme pas a pas. Dans fiches-data.js, « legende » accepte un tableau de lignes.
+    La fiche « pour ... retourner » explique aussi la case « autoriser les ordres » de la roue dentee : la laisser cochee.

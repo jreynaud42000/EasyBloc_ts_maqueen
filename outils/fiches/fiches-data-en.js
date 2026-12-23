@@ -3491,6 +3491,7 @@ window.FICHES_EN = {
       'An **input** (also called a ‘parameter’) is a value given to the function. It can change each time: ‘double’ of 4 gives 8, ‘double’ of 10 gives 20.',
       '**Return** does not mean show: the answer is given to the program. To see it, attach the ‘double’ block to a block that shows a value on the LED matrix.',
       'The gap in the middle of the block is for steps to do **before** answering. It can stay empty.',
+      'In the gear window, leave the ‘allow statements’ box **ticked**: if you untick it, this gap disappears, and the function can only return an answer.',
       'If the function only has to **run blocks**, without giving an answer, take the ‘to do something’ block instead, at the top of the category.',
     ],
     legende: [
