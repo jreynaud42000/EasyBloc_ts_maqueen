@@ -1379,6 +1379,16 @@ try {
         return ['math.' + op + '(' + num + ')', P.ORDER_FUNCTION_CALL];
     };
 
+    // « sin / cos / tan / asin / acos / atan » (dec. 2026, demande de l'utilisateur) : bloc math_trig de Blockly, angles en
+    // DEGRES. Code plus lisible que celui de Blockly (« 90 / 180.0 * math.pi ») et relu tel quel (reconstruireExpression).
+    P.forBlock['math_trig'] = function(block) {
+        importerModule('math');
+        const num = P.valueToCode(block, 'NUM', P.ORDER_NONE) || '0';
+        const op = block.getFieldValue('OP').toLowerCase();
+        return [op[0] === 'a' ? 'math.degrees(math.' + op + '(' + num + '))' : 'math.' + op + '(math.radians(' + num + '))',
+                P.ORDER_FUNCTION_CALL];
+    };
+
     Blockly.Blocks['math_random_bool'] = { init: function() {
         this.appendDummyInput().appendField("choisir au hasard vrai ou faux");
         this.setOutput(true, "Boolean");
@@ -1467,7 +1477,7 @@ try {
     };
 
     Blockly.Blocks['math_map'] = { init: function() {
-        this.appendValueInput("VAL").setCheck("Number").appendField("transformer la valeur");
+        this.appendValueInput("VAL").setCheck("Number").appendField("convertir la valeur");
         this.appendValueInput("FROMLOW").setCheck("Number").appendField("de");
         this.appendValueInput("FROMHIGH").setCheck("Number").appendField("à");
         this.appendValueInput("TOLOW").setCheck("Number").appendField("vers");
@@ -9158,6 +9168,7 @@ try {
               { "kind": "block", "type": "math_absolue", "inputs": { "NUM": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "block", "type": "math_racine", "inputs": { "NUM": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "block", "type": "math_arrondi_custom", "inputs": { "NUM": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "block", "type": "math_trig", "inputs": { "NUM": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "block", "type": "math_constrain", "inputs": { "VALUE": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "LOW": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "HIGH": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "label", "text": "Hasard", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "math_random_int", "inputs": { "FROM": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "TO": { "shadow": { "type": "math_number", "fields": { "NUM": "10" } } } } },
@@ -12076,6 +12087,7 @@ try {
             "l'exponentielle (e^) ou la puissance de 10 (10^) d'un nombre, au choix dans le menu.",
         math_arrondi_custom: "Arrondit un nombre à l'entier le plus proche, au-dessus (supérieur) ou en dessous " +
             "(inférieur).",
+        math_trig: "Renvoie le sinus, le cosinus ou la tangente d'un angle en degrés. asin, acos et atan font l'inverse : ils retrouvent l'angle, en degrés.",
         math_convert: "Convertit un angle de degrés en radians, ou de radians en degrés.",
         text_isEmpty: "Vrai si le texte ne contient aucun caractère (texte vide « »), faux sinon.",
         texte_nb_caracteres: "Compte le nombre de caractères d'un texte, espaces et ponctuation compris. Par exemple, « Bonjour ! » en compte 9.",
@@ -12537,6 +12549,7 @@ try {
     exCalcul('math_absolue', exB('math_absolue', null, { NUM: exN(-5) }), 'Valeur absolue de −5');
     exCalcul('math_racine', exB('math_racine', { OP: 'sqrt' }, { NUM: exN(16) }), 'Racine carrée de 16');
     exCalcul('math_arrondi_custom', exB('math_arrondi_custom', { OP: 'round' }, { NUM: exN(3.7) }), 'Arrondir 3,7');
+    exCalcul('math_trig', exB('math_trig', { OP: 'SIN' }, { NUM: exN(90) }), 'Sinus de 90 degrés');
     exCalcul('math_convert', exB('math_convert', { OP: 'radians' }, { NUM: exN(180) }), '180 degrés en radians');
     exCalcul('text_isEmpty', exB('text_isEmpty', null, { VALUE: exT('') }), 'Un texte vide est-il vide ?');
     exCalcul('texte_nb_caracteres', exB('texte_nb_caracteres', null, { TEXTE: exT('Bonjour !') }), 'Nombre de caractères de « Bonjour ! »');
@@ -14474,6 +14487,16 @@ try {
             return { type: 'math_arithmetic', fields: { OP: OP_ARITH[noeud.op._type] },
                 inputs: { A: { block: reconstruireExpression(noeud.left) },
                           B: { block: reconstruireExpression(noeud.right) } } };
+        }
+        // sin, cos, tan : math.sin(math.radians(x)) ; asin, acos, atan : math.degrees(math.asin(x)). Bloc math_trig.
+        const appelMath = n => n && n._type === 'Call' && n.func._type === 'Attribute' && n.func.value._type === 'Name' &&
+            n.func.value.id === 'math' && n.args.length === 1 && !(n.keywords && n.keywords.length) ? n.func.attr : '';
+        const externe = appelMath(noeud), interne = externe && appelMath(noeud.args[0]);
+        const trigo = /^(sin|cos|tan)$/.test(externe) && interne === 'radians' ? externe
+            : externe === 'degrees' && /^a(sin|cos|tan)$/.test(interne) ? interne : '';
+        if (trigo) {
+            return { type: 'math_trig', fields: { OP: trigo.toUpperCase() },
+                inputs: { NUM: { block: reconstruireExpression(noeud.args[0].args[0]) } } };
         }
         if (noeud._type === 'Compare' && noeud.ops.length === 1 && OP_COMPARE[noeud.ops[0]._type]) {
             return { type: 'logic_compare', fields: { OP: OP_COMPARE[noeud.ops[0]._type] },

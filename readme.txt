@@ -2838,3 +2838,8 @@ portail en simulation, montage, scenes Table et Jardin.
     Fiches « pour ... retourner », « si ... retourner » et appel avec reponse reecrites : etapes numerotees, exemple « double »
     (4 donne 8), deroule du programme pas a pas. Dans fiches-data.js, « legende » accepte un tableau de lignes.
     La fiche « pour ... retourner » explique aussi la case « autoriser les ordres » de la roue dentee : la laisser cochee.
+
+95. MATHS : SIN, COS, TAN ; « CONVERTIR LA VALEUR » (23/12/2026, demande de l'utilisateur)
+    Maths > Nombres et calculs, apres « arrondir » : bloc math_trig de Blockly (sin, cos, tan, asin, acos, atan), angles en
+    degres. Code : math.sin(math.radians(x)) ou math.degrees(math.asin(x)), relu en bloc depuis un .py. Fiche FR et EN.
+    Maths > Conversions : « transformer la valeur » (math_map) devient « convertir la valeur ». Code et anglais inchanges.

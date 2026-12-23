@@ -3282,6 +3282,27 @@ window.FICHES_EN = {
     ],
     legende: 'At start, 3.7 rounded (that is 4) shows.',
   },
+  math_trig: {
+    titre: 'sin / cos / tan …',
+    sert: [
+      'Makes a **trigonometry** calculation, with angles **in degrees**.',
+      '**sin**, **cos** and **tan** start from an angle and give a number. **asin**, **acos** and **atan** do the reverse: they start from a number and find the angle.',
+    ],
+    util: [
+      '**1.** Choose the function in the menu: **sin** (sine), **cos** (cosine), **tan** (tangent), or **asin**, **acos**, **atan** to find an angle.',
+      '**2.** For sin, cos and tan, attach an angle in degrees. For asin, acos and atan, attach a number.',
+      '**3.** Put the block where a number is expected: in a calculation, a ‘show’ block or a variable.',
+    ],
+    savoir: [
+      'In a right-angled triangle: sin = opposite side ÷ hypotenuse, cos = adjacent side ÷ hypotenuse, tan = opposite side ÷ adjacent side.',
+      'sin and cos always give a number between **−1** and **1**: sin of 90 gives 1, cos of 60 gives 0.5.',
+      'asin and acos only accept a number between **−1** and **1**: beyond that, the program stops with an error.',
+      'The result is a decimal number, **very slightly approximate**: cos of 90 may give a tiny number instead of 0. Before showing or comparing it, multiply it by 100 and use the ‘round’ block.',
+      'The tangent of 90 does not exist: the block then gives a huge, meaningless number.',
+      'There is no need for the ‘convert … degrees to radians’ block: the angles are already in degrees.',
+    ],
+    legende: 'At start, the sine of 90 degrees (that is 1) shows.',
+  },
   math_constrain: {
     titre: 'constrain … low … high …',
     sert: 'Returns a number **brought back between two limits**: if it is too small, it becomes the low limit; too big, the high limit.',

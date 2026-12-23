@@ -3739,6 +3739,29 @@ window.FICHES = [
     legende: 'Au démarrage, 3,7 arrondi (soit 4) s\'affiche.',
   },
   {
+    t: 'math_trig',
+    titre: 'sin / cos / tan …',
+    sert: [
+      'Fait un calcul de **trigonométrie**, avec des angles **en degrés**.',
+      '**sin**, **cos** et **tan** partent d\'un angle et donnent un nombre. **asin**, **acos** et **atan** font l\'inverse : ils partent d\'un nombre et retrouvent l\'angle.',
+    ],
+    valeur: 'nombre',
+    util: [
+      '**1.** Choisissez la fonction dans le menu : **sin** (sinus), **cos** (cosinus), **tan** (tangente), ou **asin**, **acos**, **atan** pour retrouver un angle.',
+      '**2.** Pour sin, cos et tan, accrochez un angle en degrés. Pour asin, acos et atan, accrochez un nombre.',
+      '**3.** Placez le bloc là où un nombre est attendu : dans un calcul, un bloc « afficher » ou une variable.',
+    ],
+    savoir: [
+      'Dans un triangle rectangle : sin = côté opposé ÷ hypoténuse, cos = côté adjacent ÷ hypoténuse, tan = côté opposé ÷ côté adjacent.',
+      'sin et cos donnent toujours un nombre entre **−1** et **1** : sin de 90 donne 1, cos de 60 donne 0,5.',
+      'asin et acos n\'acceptent qu\'un nombre entre **−1** et **1** : au-delà, le programme s\'arrête avec une erreur.',
+      'Le résultat est un nombre à virgule, **très légèrement approché** : cos de 90 peut donner un nombre minuscule au lieu de 0. Avant d\'afficher ou de comparer, multipliez-le par 100 et utilisez le bloc « arrondir ».',
+      'La tangente de 90 n\'existe pas : le bloc donne alors un nombre énorme, sans signification.',
+      'Il n\'y a pas besoin du bloc « convertir … des degrés en radians » : les angles sont déjà en degrés.',
+    ],
+    legende: 'Au démarrage, le sinus de 90 degrés (soit 1) s\'affiche.',
+  },
+  {
     t: 'math_constrain',
     titre: 'contraindre … entre … et …',
     sert: 'Renvoie un nombre **ramené entre deux limites** : s\'il est trop petit, il devient la limite basse ; trop grand, la limite haute.',
@@ -3783,8 +3806,8 @@ window.FICHES = [
   },
   {
     t: 'math_map',
-    titre: 'transformer la valeur … de … à … vers … à …',
-    sert: 'Transforme une valeur d\'une **plage** de départ vers une autre plage : par exemple une mesure de 0 à 1023 en une valeur de 0 à 4.',
+    titre: 'convertir la valeur … de … à … vers … à …',
+    sert: 'Convertit une valeur d\'une **plage** de départ vers une autre plage : par exemple une mesure de 0 à 1023 en une valeur de 0 à 4.',
     valeur: 'nombre',
     util: [
       'Accrochez la valeur, puis les deux limites de la plage de départ, puis les deux limites de la plage d\'arrivée.',
@@ -3793,7 +3816,7 @@ window.FICHES = [
       'Le résultat est souvent un nombre à **virgule** : arrondissez-le avec le bloc « arrondi » si besoin.',
       'Une valeur **hors** de la plage de départ donne un résultat hors de la plage d\'arrivée : utilisez le bloc « contraindre » pour le limiter.',
     ],
-    legende: 'Le niveau de lumière (0 à 255) est transformé en une valeur de 0 à 4, qui s\'affiche chaque seconde.',
+    legende: 'Le niveau de lumière (0 à 255) est converti en une valeur de 0 à 4, qui s\'affiche chaque seconde.',
   },
   {
     t: 'math_convert',
